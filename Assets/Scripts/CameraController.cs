@@ -54,6 +54,13 @@ public class CameraController : MonoBehaviour
     private void HandleZoom()
     {
         if (Mouse.current == null) return;
+
+        // Prevent camera zoom if mouse is hovering over a UI element (like the Detective Log)
+        if (UnityEngine.EventSystems.EventSystem.current != null && 
+            UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+        {
+            return;
+        }
         
         Vector2 scrollValue = Mouse.current.scroll.ReadValue();
         float scrollInput = scrollValue.y;

@@ -34,6 +34,9 @@ public class DetectiveGameManager : MonoBehaviour
     private bool isSwitcherOpen = false;
     private Coroutine switcherToggleCoroutine;
     
+    private AudioSource correctAudioSource;
+    private AudioSource wrongAudioSource;
+    
     private GameObject bagTray;
     private GameObject bagContentPanel;
     private GameObject bagButtonObj;
@@ -54,6 +57,9 @@ public class DetectiveGameManager : MonoBehaviour
     private TextMeshProUGUI inspectorText;
 
     private GameObject notebookPanel;
+    private CanvasGroup notebookCanvasGroup;
+    private bool isNotebookOpen = false;
+    private Coroutine notebookToggleCoroutine;
     private TextMeshProUGUI notebookLogText;
     private Button solveButton;
 
@@ -91,7 +97,7 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void Start()
     {
-        if (GameObject.Find("Canvas") != null && GameObject.Find("HUDCanvas") == null)
+        if (GameObject.Find("Canvas") != null)
         {
             InitializeGame();
         }
@@ -122,11 +128,285 @@ public class DetectiveGameManager : MonoBehaviour
             boardStates.Add(new BoardState { suspectId = "EldestSonPhoto" });
             boardStates.Add(new BoardState { suspectId = "YoungestSonPhoto" });
             boardStates.Add(new BoardState { suspectId = "ManagerPhoto" });
+            boardStates.Add(new BoardState { suspectId = "MaidPhoto" });
         }
 
-        CreateHUD();
+        // Try to bind to existing HUD Canvas in the scene instead of creating it
+        GameObject existingHUDCanvas = GameObject.Find("HUDCanvas");
+        if (existingHUDCanvas != null)
+        {
+            hudCanvas = existingHUDCanvas;
+            
+            // Resolve all references to pre-existing UI elements
+            notificationToast = hudCanvas.transform.Find("ToastToast")?.GetComponent<TextMeshProUGUI>();
+            
+            notebookPanel = hudCanvas.transform.Find("NotebookPanel")?.gameObject;
+            if (notebookPanel != null)
+            {
+                notebookCanvasGroup = notebookPanel.GetComponent<CanvasGroup>();
+                if (notebookCanvasGroup == null) notebookCanvasGroup = notebookPanel.AddComponent<CanvasGroup>();
+
+                // Initialize Notebook closed state (right side popup)
+                notebookPanel.SetActive(true); // Keep active for animations
+                RectTransform nbRect = notebookPanel.GetComponent<RectTransform>();
+                if (nbRect != null)
+                {
+                    nbRect.anchorMin = new Vector2(1f, 0.5f);
+                    nbRect.anchorMax = new Vector2(1f, 0.5f);
+                    nbRect.pivot = new Vector2(1f, 0.5f);
+                    nbRect.anchoredPosition = new Vector2(-30f, 0f);
+                    nbRect.sizeDelta = new Vector2(500f, 600f);
+                    nbRect.localScale = Vector3.zero; // Starts minimized
+                }
+                notebookCanvasGroup.alpha = 0f;
+                notebookCanvasGroup.blocksRaycasts = false;
+                isNotebookOpen = false;
+
+                // Force Theme Styling dynamically at runtime to match the bag tray
+                Image notebookBg = notebookPanel.GetComponent<Image>();
+                if (notebookBg != null)
+                {
+                    notebookBg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f); // Dark charcoal
+                }
+                Outline notebookOutline = notebookPanel.GetComponent<Outline>();
+                if (notebookOutline == null) notebookOutline = notebookPanel.AddComponent<Outline>();
+                notebookOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold outline
+                notebookOutline.effectDistance = new Vector2(1.5f, 1.5f);
+
+                Transform nbTitle = notebookPanel.transform.Find("NotebookTitle");
+                if (nbTitle != null)
+                {
+                    TextMeshProUGUI nbTitleTxt = nbTitle.GetComponent<TextMeshProUGUI>();
+                    if (nbTitleTxt != null)
+                    {
+                        nbTitleTxt.color = new Color(0.85f, 0.65f, 0.13f, 1f); // Gold title text
+                    }
+                }
+
+                Button nbClose = notebookPanel.transform.Find("NotebookCloseBtn")?.GetComponent<Button>();
+                if (nbClose != null)
+                {
+                    nbClose.onClick.RemoveAllListeners();
+                    nbClose.onClick.AddListener(ToggleNotebook);
+                    
+                    Image closeImg = nbClose.GetComponent<Image>();
+                    if (closeImg != null)
+                    {
+                        closeImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
+                    }
+                    Outline closeOutline = nbClose.GetComponent<Outline>();
+                    if (closeOutline == null) closeOutline = nbClose.gameObject.AddComponent<Outline>();
+                    closeOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
+                }
+
+                notebookLogText = notebookPanel.transform.Find("LogScrollView/Viewport/Content")?.GetComponent<TextMeshProUGUI>();
+                if (notebookLogText == null)
+                {
+                    notebookLogText = notebookPanel.transform.Find("NotebookLog")?.GetComponent<TextMeshProUGUI>();
+                }
+                if (notebookLogText != null)
+                {
+                    notebookLogText.color = new Color(0.9f, 0.9f, 0.9f, 1f); // Off-white log text
+                }
+                
+                Transform solveBtnTransform = notebookPanel.transform.Find("SolveButton");
+                if (solveBtnTransform != null)
+                {
+                    solveButton = solveBtnTransform.GetComponent<Button>();
+                    solveBtnTransform.gameObject.SetActive(false);
+                }
+            }
+            
+            Transform toggleBtnTransform = hudCanvas.transform.Find("ToggleNotebookButton");
+            if (toggleBtnTransform != null)
+            {
+                Button toggleBtn = toggleBtnTransform.GetComponent<Button>();
+                if (toggleBtn != null)
+                {
+                    toggleBtn.onClick.RemoveAllListeners();
+                    toggleBtn.onClick.AddListener(() => {
+                        if (notebookPanel != null)
+                        {
+                            notebookPanel.transform.SetAsLastSibling();
+                            ToggleNotebook();
+                        }
+                    });
+                }
+            }
+            
+            inspectorBg = hudCanvas.transform.Find("InspectorBg")?.gameObject;
+            if (inspectorBg != null)
+            {
+                Button bgBtn = inspectorBg.GetComponent<Button>();
+                if (bgBtn != null)
+                {
+                    bgBtn.onClick.RemoveAllListeners();
+                    bgBtn.onClick.AddListener(() => {
+                        if (inspectorPanel != null) inspectorPanel.SetActive(false);
+                        inspectorBg.SetActive(false);
+                    });
+                }
+            }
+            
+            inspectorPanel = hudCanvas.transform.Find("InspectorPanel")?.gameObject;
+            if (inspectorPanel != null)
+            {
+                inspectorArt = inspectorPanel.transform.Find("InspectorArt")?.GetComponent<Image>();
+                inspectorTitle = inspectorPanel.transform.Find("InspectorTitle")?.GetComponent<TextMeshProUGUI>();
+                inspectorText = inspectorPanel.transform.Find("InspectorText")?.GetComponent<TextMeshProUGUI>();
+                
+                // Position panel on leftmost side of the screen with a 30px gap
+                RectTransform inspRect = inspectorPanel.GetComponent<RectTransform>();
+                if (inspRect != null)
+                {
+                    inspRect.anchorMin = new Vector2(0f, 0.5f);
+                    inspRect.anchorMax = new Vector2(0f, 0.5f);
+                    inspRect.pivot = new Vector2(0f, 0.5f);
+                    inspRect.anchoredPosition = new Vector2(30f, 0f);
+                    inspRect.sizeDelta = new Vector2(340f, 600f);
+                }
+
+                // Force Theme Styling dynamically at runtime to match the bag tray/case logs
+                Image inspBg = inspectorPanel.GetComponent<Image>();
+                if (inspBg != null)
+                {
+                    inspBg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f); // Dark charcoal
+                }
+                Outline inspOutline = inspectorPanel.GetComponent<Outline>();
+                if (inspOutline == null) inspOutline = inspectorPanel.AddComponent<Outline>();
+                inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold outline
+                inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
+
+                // Enable word wrapping and overflow settings on the description text
+                if (inspectorText != null)
+                {
+                    inspectorText.enableWordWrapping = true;
+                    inspectorText.overflowMode = TextOverflowModes.Overflow;
+                    
+                    RectTransform textRect = inspectorText.GetComponent<RectTransform>();
+                    if (textRect != null)
+                    {
+                        textRect.anchorMin = new Vector2(0.5f, 0.5f);
+                        textRect.anchorMax = new Vector2(0.5f, 0.5f);
+                        textRect.anchoredPosition = new Vector2(0f, -140f);
+                        textRect.sizeDelta = new Vector2(280f, 200f);
+                    }
+                }
+
+                Button insClose = inspectorPanel.transform.Find("CloseBtn")?.GetComponent<Button>();
+                if (insClose != null)
+                {
+                    insClose.onClick.RemoveAllListeners();
+                    insClose.onClick.AddListener(() => {
+                        inspectorPanel.SetActive(false);
+                        if (inspectorBg != null) inspectorBg.SetActive(false);
+                    });
+                }
+            }
+            
+            victoryPanel = hudCanvas.transform.Find("VictoryPanel")?.gameObject;
+            if (victoryPanel != null)
+            {
+                victoryText = victoryPanel.transform.Find("VictoryText")?.GetComponent<TextMeshProUGUI>();
+                if (victoryText != null)
+                {
+                    victoryText.enableWordWrapping = true;
+                    victoryText.overflowMode = TextOverflowModes.Overflow;
+                }
+                Button restBtn = victoryPanel.transform.Find("RestartButton")?.GetComponent<Button>();
+                if (restBtn != null)
+                {
+                    restBtn.onClick.RemoveAllListeners();
+                    restBtn.onClick.AddListener(() => UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name));
+                }
+            }
+            
+            bagButtonObj = hudCanvas.transform.Find("BagButton")?.gameObject;
+            if (bagButtonObj != null)
+            {
+                bagCounterText = bagButtonObj.transform.Find("BadgeBg/BadgeText")?.GetComponent<TextMeshProUGUI>();
+                Button bagBtn = bagButtonObj.GetComponent<Button>();
+                if (bagBtn != null)
+                {
+                    bagBtn.onClick.RemoveAllListeners();
+                    bagBtn.onClick.AddListener(ToggleBag);
+                }
+            }
+            
+            bagTray = hudCanvas.transform.Find("BagTray")?.gameObject;
+            if (bagTray != null)
+            {
+                bagContentPanel = bagTray.transform.Find("Viewport/BagContent")?.gameObject;
+                Button trayClose = bagTray.transform.Find("BagCloseBtn")?.GetComponent<Button>();
+                if (trayClose != null)
+                {
+                    trayClose.onClick.RemoveAllListeners();
+                    trayClose.onClick.AddListener(ToggleBag);
+                }
+            }
+            
+            GameObject finalSuspectCard = hudCanvas.transform.Find("FinalSuspectCard")?.gameObject;
+            if (finalSuspectCard != null)
+            {
+                finalSuspectSlotRect = finalSuspectCard.GetComponent<RectTransform>();
+            }
+            
+            bagClosedSprite = LoadTransparentSpriteFromDisk("clue_bag_closed");
+            bagOpenSprite = LoadTransparentSpriteFromDisk("clue_bag_open");
+            
+            // Scan for audio feedback sources in hierarchy
+            GameObject correctObj = GameObject.Find("CorrectAudio");
+            if (correctObj != null)
+            {
+                correctAudioSource = correctObj.GetComponent<AudioSource>();
+                if (correctAudioSource != null)
+                {
+                    correctAudioSource.playOnAwake = false;
+                    correctAudioSource.Stop();
+                }
+            }
+            GameObject wrongObj = GameObject.Find("WrongAudio");
+            if (wrongObj != null)
+            {
+                wrongAudioSource = wrongObj.GetComponent<AudioSource>();
+                if (wrongAudioSource != null)
+                {
+                    wrongAudioSource.playOnAwake = false;
+                    wrongAudioSource.Stop();
+                }
+            }
+            
+            EvaluateAllBoardDeductions();
+        }
+        else
+        {
+            CreateHUD();
+            
+            GameObject correctObj = GameObject.Find("CorrectAudio");
+            if (correctObj != null)
+            {
+                correctAudioSource = correctObj.GetComponent<AudioSource>();
+                if (correctAudioSource != null)
+                {
+                    correctAudioSource.playOnAwake = false;
+                    correctAudioSource.Stop();
+                }
+            }
+            GameObject wrongObj = GameObject.Find("WrongAudio");
+            if (wrongObj != null)
+            {
+                wrongAudioSource = wrongObj.GetComponent<AudioSource>();
+                if (wrongAudioSource != null)
+                {
+                    wrongAudioSource.playOnAwake = false;
+                    wrongAudioSource.Stop();
+                }
+            }
+        }
+
         SetupBoardElements();
         SetupCamera();
+        UpdateCardVisibilityState();
         ShowToast("Welcome, Detective. Click CASE LOGS (top-right) for your checklist. Drag suspects into the FINAL SUSPECT box to accuse them!");
     }
 
@@ -149,6 +429,8 @@ public class DetectiveGameManager : MonoBehaviour
                 notificationToast.gameObject.SetActive(false);
             }
         }
+
+        UpdateGlowHighlights();
     }
 
     private void InitializeClueDatabase()
@@ -233,9 +515,127 @@ public class DetectiveGameManager : MonoBehaviour
             isSuspect = true
         });
 
+        clueDatabase.Add(new ClueData
+        {
+            id = "PoisonVial",
+            displayName = "Cyanide Vial",
+            shortDescription = "An empty glass vial with poison residue, found discarded in the estate gardens.",
+            detailedTranscript = "Chemical analysis confirms traces of Potassium Cyanide. Fingerprints on the glass match Akhil (the Youngest Son), who bought it under an alias from a local chemist.",
+            artwork = LoadSpriteSecure("poison_vial"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "WillDraft",
+            displayName = "Will Alteration Draft",
+            shortDescription = "A draft document found on the victim's desk, preparing to change his estate heirs.",
+            detailedTranscript = "The draft shows Rajappan intended to alter his will: \"I hereby disinherit my youngest son, Akhil, due to his reckless debts, and name my eldest son, Vikram, as sole heir.\" Vikram found this draft in the safe, giving him relief, but Akhil saw it and acted quickly before it could be signed.",
+            artwork = LoadSpriteSecure("will_draft"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "RegistryLog",
+            displayName = "Registry Ledger Log",
+            shortDescription = "An audit log of the estate registry showing signatures of land transfers.",
+            detailedTranscript = "The registry log documents that Mr. Pillai (Manager) signed off on unauthorized land deeds. When Mr. Rajappan scheduled a meeting to audit this log, Mr. Pillai became desperate to stall or silence him.",
+            artwork = LoadSpriteSecure("registry_log"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "TeaCup",
+            displayName = "Poisoned Tea Cup",
+            shortDescription = "The porcelain tea cup the victim drank from prior to his death.",
+            detailedTranscript = "Forensics found high concentrations of Potassium Cyanide mixed with the tea. Forensic swabs show Akhil's DNA on the cup handle, indicating he personally spiked his father's tea and handed it to him.",
+            artwork = LoadSpriteSecure("tea_cup"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "BribeEnvelope",
+            displayName = "Bribe Envelope",
+            shortDescription = "An envelope containing substantial cash and a brief note to leave the kitchen.",
+            detailedTranscript = "The note reads: 'Leave the kitchen unattended between 9:00 PM and 9:15 PM tonight. No questions asked.' Sreeja (the Maid) received this envelope in secret. Financial records reveal Akhil (the Youngest Son) withdrew this exact cash sum earlier that day, proving he bribed the maid to clear his path to poison the tea.",
+            artwork = LoadSpriteSecure("bribe_envelope"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "StainedApron",
+            displayName = "Stained Apron",
+            shortDescription = "Sreeja's maid apron, stained with dark tea residue.",
+            detailedTranscript = "Chemical analysis of the dark stains confirms they contain high concentrations of Potassium Cyanide matching the poisoned tea cup. Sreeja claims she spilled the tea accidentally when finding Rajappan collapsed, but her fear of disinheritance or suspicion kept her quiet about the spilled poison.",
+            artwork = LoadSpriteSecure("stained_apron"),
+            isSuspect = false
+        });
+
         foreach (var clue in clueDatabase)
         {
             clueLookup[clue.id] = clue;
+        }
+    }
+
+    public bool IsConnectionCorrectForActiveBoard(string cardA, string cardB, int boardIndex)
+    {
+        string c1 = cardA;
+        string c2 = cardB;
+        bool Match(string clue, string suspect)
+        {
+            return (c1 == clue && c2 == suspect) || (c2 == clue && c1 == suspect);
+        }
+
+        if (boardIndex == 0) // Vikram's Board (Eldest Son)
+        {
+            if (Match("PhotoEvidence", "EldestSonPhoto")) return true;
+            if (Match("WillDraft", "EldestSonPhoto")) return true;
+        }
+        else if (boardIndex == 1) // Akhil's Board (Youngest Son)
+        {
+            if (Match("Diary", "YoungestSonPhoto")) return true;
+            if (Match("Letter", "YoungestSonPhoto")) return true;
+            if (Match("PoisonVial", "YoungestSonPhoto")) return true;
+            if (Match("TeaCup", "YoungestSonPhoto")) return true;
+        }
+        else if (boardIndex == 2) // Mr. Pillai's Board (Manager)
+        {
+            if (Match("LandRecord", "ManagerPhoto")) return true;
+            if (Match("RegistryLog", "ManagerPhoto")) return true;
+        }
+        else if (boardIndex == 3) // Sreeja's Board (Maid)
+        {
+            if (Match("BribeEnvelope", "MaidPhoto")) return true;
+            if (Match("StainedApron", "MaidPhoto")) return true;
+        }
+
+        return false;
+    }
+
+    public void CheckAndPlayConnectionAudio(string cardA, string cardB)
+    {
+        if (correctAudioSource == null || wrongAudioSource == null)
+        {
+            GameObject correctObj = GameObject.Find("CorrectAudio");
+            if (correctObj != null) correctAudioSource = correctObj.GetComponent<AudioSource>();
+            
+            GameObject wrongObj = GameObject.Find("WrongAudio");
+            if (wrongObj != null) wrongAudioSource = wrongObj.GetComponent<AudioSource>();
+        }
+
+        if (IsConnectionCorrectForActiveBoard(cardA, cardB, activeBoardIndex))
+        {
+            if (correctAudioSource != null) correctAudioSource.Play();
+            else Debug.LogWarning("[DetectiveGameManager] CorrectAudio Source not found in hierarchy.");
+        }
+        else
+        {
+            if (wrongAudioSource != null) wrongAudioSource.Play();
+            else Debug.LogWarning("[DetectiveGameManager] WrongAudio Source not found in hierarchy.");
         }
     }
 
@@ -278,8 +678,8 @@ public class DetectiveGameManager : MonoBehaviour
                         boardMat.SetTexture("_BaseMap", sprite.texture);
                     }
                     
-                    // Dim the background board texture slightly to make interactive cards pop
-                    Color dimColor = new Color(0.72f, 0.68f, 0.64f, 1f); // Muted warm grey
+                    // Make the background board texture dim and dark initially
+                    Color dimColor = new Color(0.2f, 0.18f, 0.16f, 1f); // Very dim dark brown
                     boardMat.color = dimColor;
                     if (boardMat.HasProperty("_BaseColor"))
                     {
@@ -337,16 +737,22 @@ public class DetectiveGameManager : MonoBehaviour
         SetCardProperties("YoungestSonPhoto", new Vector2(300f, 135f), new Vector2(162f, 198f));
 
         // Evidence Bottom Row (99 x 119 - reduced 10%) - Shifted left to separate from Final Suspect Slot
-        SetCardProperties("Letter", new Vector2(-320f, -120f), new Vector2(99f, 119f));
-        SetCardProperties("Diary", new Vector2(-180f, -120f), new Vector2(99f, 119f));
-        SetCardProperties("LandRecord", new Vector2(-40f, -120f), new Vector2(99f, 119f));
-        SetCardProperties("PhotoEvidence", new Vector2(100f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("Letter", new Vector2(-450f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("Diary", new Vector2(-350f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("LandRecord", new Vector2(-250f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("PhotoEvidence", new Vector2(-150f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("PoisonVial", new Vector2(-50f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("WillDraft", new Vector2(50f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("RegistryLog", new Vector2(150f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("TeaCup", new Vector2(250f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("BribeEnvelope", new Vector2(350f, -120f), new Vector2(99f, 119f));
+        SetCardProperties("StainedApron", new Vector2(450f, -120f), new Vector2(99f, 119f));
 
         // Attach scripts and pushpins
         Sprite pushpinSprite = LoadSpriteSecure("pushpin");
         TMP_FontAsset font = FindObjectOfType<TextMeshProUGUI>()?.font;
 
-        string[] cardIds = { "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", "Letter", "Diary", "LandRecord", "PhotoEvidence" };
+        string[] cardIds = { "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup", "BribeEnvelope", "StainedApron" };
         foreach (string id in cardIds)
         {
             GameObject card = GameObject.Find(id);
@@ -387,36 +793,79 @@ public class DetectiveGameManager : MonoBehaviour
             }
         }
 
-        // Dynamically create the 4 yellow Sticky Notes (avoiding overlaps in the middle row)
-        CreateStickyNote(boardCanvas.transform, "StickyNote1", "ADOPTED?", new Vector2(-220f, 10f), 5f, font, pushpinSprite);
-        CreateStickyNote(boardCanvas.transform, "StickyNote2", "LAND DISPUTE", new Vector2(40f, 10f), -8f, font, pushpinSprite);
-        CreateStickyNote(boardCanvas.transform, "StickyNote3", "MOTIVE?", new Vector2(170f, 10f), 3f, font, pushpinSprite);
-        CreateStickyNote(boardCanvas.transform, "StickyNote4", "REVENGE", new Vector2(-90f, 10f), -4f, font, pushpinSprite);
+        // Dynamically create the 4 yellow Sticky Notes if not existing
+        string[] stickyNames = { "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" };
+        string[] stickyTexts = { "ADOPTED?", "LAND DISPUTE", "MOTIVE?", "REVENGE" };
+        Vector2[] stickyPositions = { new Vector2(-220f, 10f), new Vector2(40f, 10f), new Vector2(170f, 10f), new Vector2(-90f, 10f) };
+        float[] stickyRotations = { 5f, -8f, 3f, -4f };
 
-        // Dynamically create the Board Title (Phase 7)
-        CreateBoardTitle(boardCanvas.transform, "MURDER INVESTIGATION", new Vector2(0f, 275f), font);
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject note = GameObject.Find(stickyNames[i]);
+            if (note == null)
+            {
+                CreateStickyNote(boardCanvas.transform, stickyNames[i], stickyTexts[i], stickyPositions[i], stickyRotations[i], font, pushpinSprite);
+            }
+            else
+            {
+                if (note.GetComponent<DraggableItem>() == null)
+                    note.AddComponent<DraggableItem>();
 
-        // Suspect Board Switchers Container (Slides in/out next to the suspect board)
+                Outline outline = note.GetComponent<Outline>();
+                if (outline == null) outline = note.AddComponent<Outline>();
+                outline.effectColor = new Color(0.3f, 0.3f, 0.1f, 0.4f);
+                outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+                Transform pinObj = note.transform.Find("Pin");
+                if (pinObj != null)
+                {
+                    Image pinImg = pinObj.GetComponent<Image>();
+                    if (pinImg != null)
+                    {
+                        pinImg.sprite = pushpinSprite;
+                        pinImg.raycastTarget = true;
+                    }
+                    if (pinObj.GetComponent<Pin>() == null)
+                    {
+                        Pin pinScript = pinObj.gameObject.AddComponent<Pin>();
+                        pinScript.pinImage = pinImg;
+                    }
+                }
+            }
+        }
+
+        // Dynamically create the Board Title if not existing
+        GameObject titleObj = GameObject.Find("BoardTitle");
+        if (titleObj == null)
+        {
+            CreateBoardTitle(boardCanvas.transform, "MURDER INVESTIGATION", new Vector2(0f, 275f), font);
+        }
+
+        // Destroy any existing switchers so we dynamically recreate a fresh 4-button switcher panel
+        GameObject existingSwitchers = GameObject.Find("SuspectSwitchers");
+        if (existingSwitchers != null) DestroyImmediate(existingSwitchers);
+        GameObject existingToggleTab = GameObject.Find("SwitcherToggleTab");
+        if (existingToggleTab != null) DestroyImmediate(existingToggleTab);
+
         switcherContainer = new GameObject("SuspectSwitchers");
         switcherContainer.transform.SetParent(boardCanvas.transform, false);
         RectTransform switcherRect = switcherContainer.AddComponent<RectTransform>();
         switcherRect.anchorMin = new Vector2(0.5f, 0.5f);
         switcherRect.anchorMax = new Vector2(0.5f, 0.5f);
         switcherRect.pivot = new Vector2(0.5f, 0.5f);
-        // Starts collapsed: X = -616.5f, Y = 40f
         switcherRect.anchoredPosition = new Vector2(-616.5f, 40f); 
-        switcherRect.sizeDelta = new Vector2(90f, 340f);
+        switcherRect.sizeDelta = new Vector2(90f, 440f); // Expanded height for 4 suspect switchers
 
         Image switcherBg = switcherContainer.AddComponent<Image>();
-        switcherBg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f); // Match the dark brown panel background
+        switcherBg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f);
         
         Outline switcherOutline = switcherContainer.AddComponent<Outline>();
-        switcherOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold border
+        switcherOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
         switcherOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
         CanvasGroup switcherCG = switcherContainer.AddComponent<CanvasGroup>();
-        switcherCG.alpha = 0f; // Invisible initially
-        switcherCG.blocksRaycasts = false; // Non-interactive initially
+        switcherCG.alpha = 0f;
+        switcherCG.blocksRaycasts = false;
 
         VerticalLayoutGroup switcherLayout = switcherContainer.AddComponent<VerticalLayoutGroup>();
         switcherLayout.spacing = 10f;
@@ -427,34 +876,32 @@ public class DetectiveGameManager : MonoBehaviour
         switcherLayout.childForceExpandHeight = false;
         switcherLayout.padding = new RectOffset(5, 5, 15, 10);
 
-        // Suspect Board Switchers Collapsible Toggle Tab (Arrow Button)
         GameObject arrowBtnObj = new GameObject("SwitcherToggleTab");
         arrowBtnObj.transform.SetParent(boardCanvas.transform, false);
         RectTransform arrowBtnRect = arrowBtnObj.AddComponent<RectTransform>();
         arrowBtnRect.anchorMin = new Vector2(0.5f, 0.5f);
         arrowBtnRect.anchorMax = new Vector2(0.5f, 0.5f);
         arrowBtnRect.pivot = new Vector2(0.5f, 0.5f);
-        arrowBtnRect.anchoredPosition = new Vector2(-589f, 40f); // Positioned outside next to the board
-        arrowBtnRect.sizeDelta = new Vector2(35f, 70f); // Vertical tab shape
+        arrowBtnRect.anchoredPosition = new Vector2(-589f, 40f);
+        arrowBtnRect.sizeDelta = new Vector2(35f, 70f);
 
         Image arrowBtnImg = arrowBtnObj.AddComponent<Image>();
-        arrowBtnImg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f); // Match the dark brown panel background
+        arrowBtnImg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f);
         
         Outline arrowBtnOutline = arrowBtnObj.AddComponent<Outline>();
-        arrowBtnOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f); // Gold border
+        arrowBtnOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
         arrowBtnOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
         Button arrowBtn = arrowBtnObj.AddComponent<Button>();
         arrowBtn.onClick.AddListener(ToggleSwitcher);
 
-        // Arrow text inside the tab
         GameObject arrowTxtObj = new GameObject("ArrowText");
         arrowTxtObj.transform.SetParent(arrowBtnObj.transform, false);
         switcherArrowText = arrowTxtObj.AddComponent<TextMeshProUGUI>();
         switcherArrowText.font = font;
         switcherArrowText.fontSize = 20;
-        switcherArrowText.color = new Color(0.85f, 0.65f, 0.13f, 1f); // Gold arrow
-        switcherArrowText.text = "<"; // Initial state closed: points left (click to slide left)
+        switcherArrowText.color = new Color(0.85f, 0.65f, 0.13f, 1f);
+        switcherArrowText.text = "<";
         switcherArrowText.alignment = TextAlignmentOptions.Center;
 
         RectTransform arrowTxtRect = arrowTxtObj.GetComponent<RectTransform>();
@@ -463,16 +910,14 @@ public class DetectiveGameManager : MonoBehaviour
         arrowTxtRect.offsetMin = Vector2.zero;
         arrowTxtRect.offsetMax = Vector2.zero;
 
-        // Ensure the arrow button draws on top of the sliding container
         arrowBtnObj.transform.SetAsLastSibling();
 
-        // Title
         GameObject sTitleObj = new GameObject("SwitcherTitle");
         sTitleObj.transform.SetParent(switcherContainer.transform, false);
         TextMeshProUGUI sTitle = sTitleObj.AddComponent<TextMeshProUGUI>();
         sTitle.font = font;
         sTitle.fontSize = 12;
-        sTitle.color = new Color(0.85f, 0.65f, 0.13f, 0.9f); // Gold tint
+        sTitle.color = new Color(0.85f, 0.65f, 0.13f, 0.9f);
         sTitle.text = "BOARDS";
         sTitle.fontStyle = FontStyles.Bold;
         sTitle.alignment = TextAlignmentOptions.Center;
@@ -480,13 +925,12 @@ public class DetectiveGameManager : MonoBehaviour
         RectTransform sTitleRect = sTitleObj.GetComponent<RectTransform>();
         sTitleRect.sizeDelta = new Vector2(80f, 20f);
 
-        string[] suspects = { "EldestSonPhoto", "YoungestSonPhoto", "ManagerPhoto" };
-        string[] suspectShortNames = { "VIKRAM\n(ELDEST)", "AKHIL\n(YOUNGEST)", "MR. PILLAI\n(MANAGER)" };
-        string[] suspectSprites = { "eldest_son", "youngest_son", "manager" };
+        string[] switcherSprites = { "eldest_son", "youngest_son", "manager", "maid" };
+        string[] switcherShortNames = { "VIKRAM\n(ELDEST)", "AKHIL\n(YOUNGEST)", "MR. PILLAI\n(MANAGER)", "MAID\n(STAFF)" };
 
         switcherBorders.Clear();
 
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++) // Expanded loop to 4 for Sreeja (Maid) suspect board switcher
         {
             int index = i;
             GameObject btnObj = new GameObject("SwitchBtn_" + index);
@@ -503,15 +947,15 @@ public class DetectiveGameManager : MonoBehaviour
             GameObject avatarFrame = new GameObject("AvatarFrame");
             avatarFrame.transform.SetParent(btnObj.transform, false);
             RectTransform frameRt = avatarFrame.AddComponent<RectTransform>();
-            frameRt.sizeDelta = new Vector2(50f, 50f); // Small avatar frame size
+            frameRt.sizeDelta = new Vector2(50f, 50f);
 
             Image frameImg = avatarFrame.AddComponent<Image>();
-            frameImg.sprite = LoadSpriteSecure(suspectSprites[i]);
+            frameImg.sprite = LoadSpriteSecure(switcherSprites[i]);
 
             Outline borderOutline = avatarFrame.AddComponent<Outline>();
             borderOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 1f);
             borderOutline.effectDistance = new Vector2(2f, 2f);
-            borderOutline.enabled = (i == 0);
+            borderOutline.enabled = (i == activeBoardIndex);
             switcherBorders.Add(borderOutline);
 
             Button btn = avatarFrame.AddComponent<Button>();
@@ -521,9 +965,9 @@ public class DetectiveGameManager : MonoBehaviour
             lblObj.transform.SetParent(btnObj.transform, false);
             TextMeshProUGUI lbl = lblObj.AddComponent<TextMeshProUGUI>();
             lbl.font = font;
-            lbl.fontSize = 8; // Small font size
+            lbl.fontSize = 8;
             lbl.color = Color.white;
-            lbl.text = suspectShortNames[i];
+            lbl.text = switcherShortNames[i];
             lbl.alignment = TextAlignmentOptions.Center;
             lbl.fontStyle = FontStyles.Bold;
             
@@ -533,8 +977,6 @@ public class DetectiveGameManager : MonoBehaviour
 
         switcherContainer.transform.SetAsLastSibling();
         arrowBtnObj.transform.SetAsLastSibling();
-
-        // Final Suspect Area is now created on the HUD canvas, not the board canvas
 
         // Clear existing strings from scene file
         GameObject conn1 = GameObject.Find("Connection1");
@@ -546,12 +988,14 @@ public class DetectiveGameManager : MonoBehaviour
             boardStates.Add(new BoardState { suspectId = "EldestSonPhoto" });
             boardStates.Add(new BoardState { suspectId = "YoungestSonPhoto" });
             boardStates.Add(new BoardState { suspectId = "ManagerPhoto" });
+            boardStates.Add(new BoardState { suspectId = "MaidPhoto" });
         }
 
         // Return all items to the clue bag content panel initially
         string[] allManagedItems = { 
             "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", 
-            "Letter", "Diary", "LandRecord", "PhotoEvidence", 
+            "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup",
+            "BribeEnvelope", "StainedApron",
             "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" 
         };
         
@@ -831,9 +1275,27 @@ public class DetectiveGameManager : MonoBehaviour
         toastRect.sizeDelta = new Vector2(800f, 100f);
         notificationToast.gameObject.SetActive(false);
 
-        // Notebook Panel
-        notebookPanel = CreateUIPanel(hudCanvas.transform, "NotebookPanel", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-180f, 0f), new Vector2(340f, 600f), new Color(0.95f, 0.92f, 0.82f, 0.95f));
-        CreateUIText(notebookPanel.transform, "NotebookTitle", "DETECTIVE LOG", defaultFont, 28, Color.black, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(300f, 40f), true);
+        // Notebook Panel (Right side modal popup)
+        notebookPanel = CreateUIPanel(hudCanvas.transform, "NotebookPanel", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-30f, 0f), new Vector2(500f, 600f), new Color(0.12f, 0.09f, 0.07f, 0.96f));
+        Outline notebookOutline = notebookPanel.AddComponent<Outline>();
+        notebookOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
+        notebookOutline.effectDistance = new Vector2(1.5f, 1.5f);
+        
+        notebookCanvasGroup = notebookPanel.AddComponent<CanvasGroup>();
+        notebookCanvasGroup.alpha = 0f;
+        notebookCanvasGroup.blocksRaycasts = false;
+        isNotebookOpen = false;
+
+        RectTransform notebookRect = notebookPanel.GetComponent<RectTransform>();
+        if (notebookRect != null)
+        {
+            notebookRect.pivot = new Vector2(1f, 0.5f);
+            notebookRect.anchoredPosition = new Vector2(-30f, 0f);
+            notebookRect.localScale = Vector3.zero;
+        }
+        notebookPanel.SetActive(true); // Keep active for animations
+
+        CreateUIText(notebookPanel.transform, "NotebookTitle", "DETECTIVE LOG", defaultFont, 28, new Color(0.85f, 0.65f, 0.13f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(350f, 40f), true);
 
         // Notebook Close Button (Red Close Button at top-right of panel)
         GameObject notebookCloseBtnObj = new GameObject("NotebookCloseBtn");
@@ -847,45 +1309,71 @@ public class DetectiveGameManager : MonoBehaviour
         Image notebookCloseImg = notebookCloseBtnObj.AddComponent<Image>();
         notebookCloseImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
         Outline notebookCloseOutline = notebookCloseBtnObj.AddComponent<Outline>();
-        notebookCloseOutline.effectColor = Color.white;
+        notebookCloseOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
         notebookCloseOutline.effectDistance = new Vector2(1f, 1f);
 
         Button notebookCloseBtn = notebookCloseBtnObj.AddComponent<Button>();
-        notebookCloseBtn.onClick.AddListener(() => {
-            notebookPanel.SetActive(false);
-        });
+        notebookCloseBtn.onClick.AddListener(ToggleNotebook);
         CreateUIText(notebookCloseBtnObj.transform, "NotebookCloseTxt", "X", defaultFont, 16, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 20f), true);
 
-        GameObject logContentObj = new GameObject("NotebookLog");
-        logContentObj.transform.SetParent(notebookPanel.transform, false);
-        notebookLogText = logContentObj.AddComponent<TextMeshProUGUI>();
+        // Notebook Log Scroll View (Vertical scrolling container for dynamic text overflow)
+        GameObject scrollViewObj = new GameObject("LogScrollView");
+        scrollViewObj.transform.SetParent(notebookPanel.transform, false);
+        RectTransform scrollRectTrans = scrollViewObj.AddComponent<RectTransform>();
+        scrollRectTrans.anchorMin = Vector2.zero;
+        scrollRectTrans.anchorMax = Vector2.one;
+        scrollRectTrans.offsetMin = new Vector2(25f, 25f);
+        scrollRectTrans.offsetMax = new Vector2(-25f, -80f);
+        scrollRectTrans.localScale = Vector3.one;
+
+        ScrollRect notebookScroll = scrollViewObj.AddComponent<ScrollRect>();
+        notebookScroll.horizontal = false;
+        notebookScroll.vertical = true;
+        notebookScroll.movementType = ScrollRect.MovementType.Clamped;
+
+        // Viewport
+        GameObject viewportObj = new GameObject("Viewport");
+        viewportObj.transform.SetParent(scrollViewObj.transform, false);
+        RectTransform viewRectTrans = viewportObj.AddComponent<RectTransform>();
+        viewRectTrans.anchorMin = Vector2.zero;
+        viewRectTrans.anchorMax = Vector2.one;
+        viewRectTrans.offsetMin = Vector2.zero;
+        viewRectTrans.offsetMax = Vector2.zero;
+        viewRectTrans.localScale = Vector3.one;
+
+        viewportObj.AddComponent<CanvasRenderer>();
+        Image viewImg = viewportObj.AddComponent<Image>();
+        viewImg.color = Color.clear;
+        viewImg.raycastTarget = true;
+        viewportObj.AddComponent<RectMask2D>();
+
+        // Content
+        GameObject contentObj = new GameObject("Content");
+        contentObj.transform.SetParent(viewportObj.transform, false);
+        RectTransform contentRectTrans = contentObj.AddComponent<RectTransform>();
+        contentRectTrans.anchorMin = new Vector2(0f, 1f);
+        contentRectTrans.anchorMax = new Vector2(1f, 1f);
+        contentRectTrans.pivot = new Vector2(0.5f, 1f);
+        contentRectTrans.anchoredPosition = Vector2.zero;
+        contentRectTrans.sizeDelta = new Vector2(0f, 0f);
+        contentRectTrans.localScale = Vector3.one;
+
+        ContentSizeFitter sizeFitter = contentObj.AddComponent<ContentSizeFitter>();
+        sizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        sizeFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        notebookLogText = contentObj.AddComponent<TextMeshProUGUI>();
         notebookLogText.font = defaultFont;
-        notebookLogText.fontSize = 18; // Increased from 15
-        notebookLogText.color = new Color(0.1f, 0.1f, 0.1f, 1f);
+        notebookLogText.fontSize = 22;
+        notebookLogText.color = new Color(0.9f, 0.9f, 0.9f, 1f);
         notebookLogText.alignment = TextAlignmentOptions.TopLeft;
-        
-        RectTransform logRect = logContentObj.GetComponent<RectTransform>();
-        logRect.anchorMin = new Vector2(0.5f, 0.5f);
-        logRect.anchorMax = new Vector2(0.5f, 0.5f);
-        logRect.anchoredPosition = new Vector2(0f, 20f);
-        logRect.sizeDelta = new Vector2(300f, 440f); // Slightly wider and taller
-        
-        // Solve Button
-        GameObject solveButtonObj = new GameObject("SolveButton");
-        solveButtonObj.transform.SetParent(notebookPanel.transform, false);
-        RectTransform btnRect = solveButtonObj.AddComponent<RectTransform>();
-        btnRect.anchorMin = new Vector2(0.5f, 0f);
-        btnRect.anchorMax = new Vector2(0.5f, 0f);
-        btnRect.anchoredPosition = new Vector2(0f, 40f);
-        btnRect.sizeDelta = new Vector2(200f, 50f);
+        notebookLogText.enableWordWrapping = true;
+        notebookLogText.overflowMode = TextOverflowModes.Overflow;
 
-        Image btnImg = solveButtonObj.AddComponent<Image>();
-        btnImg.color = new Color(0.5f, 0.1f, 0.1f, 1f);
-        solveButton = solveButtonObj.AddComponent<Button>();
-        solveButton.onClick.AddListener(VerifyDeductions);
-        CreateUIText(solveButtonObj.transform, "SolveText", "SOLVE CASE", defaultFont, 20, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 30f), true);
+        notebookScroll.content = contentRectTrans;
+        notebookScroll.viewport = viewRectTrans;
 
-        notebookPanel.SetActive(false);
+        // Keep notebook panel active, CanvasGroup handles visibility
 
         // CASE LOGS Toggle Button
         GameObject toggleBtnObj = new GameObject("ToggleNotebookButton");
@@ -900,8 +1388,11 @@ public class DetectiveGameManager : MonoBehaviour
         toggleImg.color = new Color(0.12f, 0.12f, 0.12f, 0.9f);
         Button toggleBtn = toggleBtnObj.AddComponent<Button>();
         toggleBtn.onClick.AddListener(() => {
-            notebookPanel.transform.SetAsLastSibling();
-            notebookPanel.SetActive(!notebookPanel.activeSelf);
+            if (notebookPanel != null)
+            {
+                notebookPanel.transform.SetAsLastSibling();
+                ToggleNotebook();
+            }
         });
         CreateUIText(toggleBtnObj.transform, "ToggleText", "CASE LOGS", defaultFont, 16, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(140f, 25f), true);
 
@@ -918,7 +1409,10 @@ public class DetectiveGameManager : MonoBehaviour
         inspectorBg.SetActive(false);
 
         // Case Inspector Panel (Left Panel)
-        inspectorPanel = CreateUIPanel(hudCanvas.transform, "InspectorPanel", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(180f, 0f), new Vector2(340f, 600f), new Color(0.18f, 0.15f, 0.12f, 0.98f));
+        inspectorPanel = CreateUIPanel(hudCanvas.transform, "InspectorPanel", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(340f, 600f), new Color(0.12f, 0.09f, 0.07f, 0.96f));
+        Outline inspOutline = inspectorPanel.AddComponent<Outline>();
+        inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
+        inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
         
         GameObject artObj = new GameObject("InspectorArt");
         artObj.transform.SetParent(inspectorPanel.transform, false);
@@ -952,6 +1446,8 @@ public class DetectiveGameManager : MonoBehaviour
         inspectorText.fontSize = 18; // Increased from 14
         inspectorText.color = new Color(0.9f, 0.9f, 0.9f, 1f);
         inspectorText.alignment = TextAlignmentOptions.TopLeft;
+        inspectorText.enableWordWrapping = true;
+        inspectorText.overflowMode = TextOverflowModes.Overflow;
         
         RectTransform descRect = descObj.GetComponent<RectTransform>();
         descRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -993,6 +1489,8 @@ public class DetectiveGameManager : MonoBehaviour
         victoryText.fontSize = 20; // Increased from 16
         victoryText.color = Color.white;
         victoryText.alignment = TextAlignmentOptions.TopLeft;
+        victoryText.enableWordWrapping = true;
+        victoryText.overflowMode = TextOverflowModes.Overflow;
         
         RectTransform vicTextRect = victoryTextObj.GetComponent<RectTransform>();
         vicTextRect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -1358,19 +1856,12 @@ public class DetectiveGameManager : MonoBehaviour
 
         if (accusedSuspectId == cardId)
         {
-            accusedSuspectId = "";
-            ShowToast("Cleared Prime Suspect accusation.");
-
-            // Restore normal suspect card size and Pin when dragging it out
             GameObject cardObj = GameObject.Find(cardId);
             if (cardObj != null)
             {
-                RectTransform rect = cardObj.GetComponent<RectTransform>();
-                rect.sizeDelta = new Vector2(162f, 198f);
-                
-                Transform pin = cardObj.transform.Find("Pin");
-                if (pin != null) pin.gameObject.SetActive(true);
+                UnsnapAccusedSuspect(cardObj);
             }
+            ShowToast("Cleared Prime Suspect accusation.");
         }
     }
 
@@ -1427,7 +1918,50 @@ public class DetectiveGameManager : MonoBehaviour
             Transform pinTransform = card.transform.Find("Pin");
             if (pinTransform != null) pinTransform.gameObject.SetActive(false);
             
+            // Hide slot question mark
+            Transform qMark = slotObj.transform.Find("QuestionMark");
+            if (qMark != null) qMark.gameObject.SetActive(false);
+
+            // Hide card name label
+            string labelBgName = card.name.Replace("Photo", "Name_Bg");
+            Transform labelBg = card.transform.Find(labelBgName);
+            if (labelBg != null) labelBg.gameObject.SetActive(false);
+
             accusedSuspectId = card.name;
+        }
+    }
+
+    public void UnsnapAccusedSuspect(GameObject card)
+    {
+        if (card == null) return;
+        
+        // Restore card size
+        RectTransform rect = card.GetComponent<RectTransform>();
+        if (rect != null)
+        {
+            rect.sizeDelta = new Vector2(162f, 198f);
+        }
+
+        // Show Pin
+        Transform pinTransform = card.transform.Find("Pin");
+        if (pinTransform != null) pinTransform.gameObject.SetActive(true);
+
+        // Show card name label
+        string labelBgName = card.name.Replace("Photo", "Name_Bg");
+        Transform labelBg = card.transform.Find(labelBgName);
+        if (labelBg != null) labelBg.gameObject.SetActive(true);
+
+        // Show slot question mark
+        GameObject slotObj = GameObject.Find("FinalSuspectCard");
+        if (slotObj != null)
+        {
+            Transform qMark = slotObj.transform.Find("QuestionMark");
+            if (qMark != null) qMark.gameObject.SetActive(true);
+        }
+
+        if (accusedSuspectId == card.name)
+        {
+            accusedSuspectId = "";
         }
     }
 
@@ -1435,30 +1969,65 @@ public class DetectiveGameManager : MonoBehaviour
     {
         string log = "<b>CASE LOGS & EVIDENCE</b>\n\n";
 
-        log += "• <b>Gambling & Revenge:</b>\n  ";
-        if (solvedDeductions.Contains("diary_youngest"))
-            log += "<color=green>[LOGGED] Diary links Akhil (Youngest) to disinheritance anger.</color>\n";
-        else
-            log += "<color=grey>[UNSOLVED] Link the Diary threat to a family member.</color>\n";
-
-        log += "\n• <b>Adoption Secret:</b>\n  ";
-        if (solvedDeductions.Contains("letter_youngest"))
-            log += "<color=green>[LOGGED] Secret Letter reveals Akhil is adopted.</color>\n";
-        else
-            log += "<color=grey>[UNSOLVED] Link the Adoption Letter to the correct child.</color>\n";
-
-        log += "\n• <b>Estate Registry Dispute:</b>\n  ";
-        if (solvedDeductions.Contains("land_manager"))
-            log += "<color=green>[LOGGED] Land record links Pillai (Manager) to fraud motive.</color>\n";
-        else
-            log += "<color=grey>[UNSOLVED] Link the Land Record to the accused registry manager.</color>\n";
-
-        log += "\n• <b>Breached Vault:</b>\n  ";
+        // Vikram logs
+        log += "• <b>Vikram (Eldest Son):</b>\n  ";
         if (solvedDeductions.Contains("photo_eldest"))
-            log += "<color=green>[LOGGED] Safe prints confirm Vikram (Eldest) searched for the will.</color>\n";
+            log += "<color=green>[LOGGED] Vault photos confirm Vikram searched for the will.</color>\n  ";
         else
-            log += "<color=grey>[UNSOLVED] Identify who broke open the wall safe.</color>\n";
+            log += "<color=grey>[UNSOLVED] Identify who broke open the wall safe.</color>\n  ";
 
+        if (solvedDeductions.Contains("will_eldest"))
+            log += "<color=green>[LOGGED] Will draft shows Vikram was named sole heir.</color>\n";
+        else
+            log += "<color=grey>[UNSOLVED] Link Will Alteration Draft to Vikram.</color>\n";
+
+        // Akhil logs
+        log += "\n• <b>Akhil (Youngest Son):</b>\n  ";
+        if (solvedDeductions.Contains("diary_youngest"))
+            log += "<color=green>[LOGGED] Diary links Akhil to disinheritance anger.</color>\n  ";
+        else
+            log += "<color=grey>[UNSOLVED] Link the Diary threat to Akhil.</color>\n  ";
+
+        if (solvedDeductions.Contains("letter_youngest"))
+            log += "<color=green>[LOGGED] Adoption Letter confirms Akhil had no birthright.</color>\n  ";
+        else
+            log += "<color=grey>[UNSOLVED] Link the Adoption Letter to Akhil.</color>\n  ";
+
+        if (solvedDeductions.Contains("poison_youngest"))
+            log += "<color=green>[LOGGED] Cyanide vial features Akhil's fingerprints.</color>\n  ";
+        else
+            log += "<color=grey>[UNSOLVED] Link the Cyanide Vial to Akhil.</color>\n  ";
+
+        if (solvedDeductions.Contains("teacup_youngest"))
+            log += "<color=green>[LOGGED] Tea cup handle bears Akhil's DNA.</color>\n";
+        else
+            log += "<color=grey>[UNSOLVED] Link the Poisoned Tea Cup to Akhil.</color>\n";
+
+        // Mr. Pillai logs
+        log += "\n• <b>Mr. Pillai (Manager):</b>\n  ";
+        if (solvedDeductions.Contains("land_manager"))
+            log += "<color=green>[LOGGED] Land record links manager to fraud motive.</color>\n  ";
+        else
+            log += "<color=grey>[UNSOLVED] Link the Land Record to Mr. Pillai.</color>\n  ";
+
+        if (solvedDeductions.Contains("registry_manager"))
+            log += "<color=green>[LOGGED] Audit ledger log shows Pillai's fraud signatures.</color>\n";
+        else
+            log += "<color=grey>[UNSOLVED] Link Registry Ledger Log to Mr. Pillai.</color>\n";
+
+        // Maid logs
+        log += "\n• <b>Sreeja (House Maid):</b>\n  ";
+        if (solvedDeductions.Contains("bribe_maid"))
+            log += "<color=green>[LOGGED] Bribe cash envelope links Akhil to clearing the kitchen.</color>\n  ";
+        else
+            log += "<color=grey>[UNSOLVED] Link the Bribe Cash Envelope to Sreeja.</color>\n  ";
+
+        if (solvedDeductions.Contains("apron_maid"))
+            log += "<color=green>[LOGGED] Poisoned tea spill found on Sreeja's apron.</color>\n";
+        else
+            log += "<color=grey>[UNSOLVED] Link the Stained Apron to Sreeja.</color>\n";
+
+        // Accusation
         log += "\n• <b>Prime Accusation:</b>\n  ";
         if (!string.IsNullOrEmpty(globalAccusedId))
         {
@@ -1478,7 +2047,7 @@ public class DetectiveGameManager : MonoBehaviour
         EvaluateAllBoardDeductions();
 
         string globalAccusedId = "";
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++) // Expanded loop to 4 suspect boards
         {
             string accused = (i == activeBoardIndex) ? accusedSuspectId : boardStates[i].accusedSuspectId;
             if (!string.IsNullOrEmpty(accused))
@@ -1487,20 +2056,20 @@ public class DetectiveGameManager : MonoBehaviour
             }
         }
 
-        if (solvedDeductions.Count == 4 && globalAccusedId == "YoungestSonPhoto")
+        if (solvedDeductions.Count == 10 && globalAccusedId == "YoungestSonPhoto")
         {
             // Case solved!
             victoryPanel.transform.SetAsLastSibling();
             victoryPanel.SetActive(true);
             
             string victoryStory = "<b>Case File: The Death of Mr. Rajappan - CLOSED</b>\n\n" +
-                                  "<b>The Truth:</b>\n" +
-                                  "Your detective case board has laid bare the conspiracy. " +
-                                  "While Vikram (Eldest Son) broke into the safe to seek the will, and Pillai (Manager) was embroiled in a land dispute, the actual killer was the Youngest Son, Akhil.\n\n" +
-                                  "Desperate to clear gambling debts, Akhil discovered the secret adoption letter confirming he was adopted and had no legal birthright to the estate. " +
-                                  "When Rajappan threatened to disinherit him, Akhil poisoned his father's nightly tea to inherit before the will could be modified.\n\n" +
-                                  "With the red string of fate connecting the clues, you trapped the culprit in the Final Suspect slot. " +
-                                  "Congratulations, Detective Rajappan! The case is solved!";
+                                   "<b>The Truth:</b>\n" +
+                                   "Your detective case board has laid bare the entire conspiracy. " +
+                                   "While Vikram (Eldest Son) broke into the safe to retrieve the will, Mr. Pillai (Manager) committed deed fraud, and the Maid (Sreeja) was bribed with cash to leave the kitchen unattended, the actual killer was indeed the Youngest Son, Akhil.\n\n" +
+                                   "Desperate to clear gambling debts, Akhil discovered the secret adoption letter confirming he had no legal birthright to the estate. " +
+                                   "When Rajappan threatened to disinherit him, Akhil bribed the maid, poisoned his father's nightly tea (as proven by the Cyanide Vial, the poisoned tea cup handle bearing his DNA, and Sreeja's cyanide-stained apron), and inherited before the will could be modified.\n\n" +
+                                   "With the red string of fate connecting the clues, you trapped the culprit in the Final Suspect slot. " +
+                                   "Congratulations, Detective Rajappan! The case is closed!";
             
             victoryText.text = victoryStory;
             ShowToast("Excellent work, Detective! Case Solved!");
@@ -1513,7 +2082,7 @@ public class DetectiveGameManager : MonoBehaviour
             }
             else
             {
-                ShowToast("Detective: 'The board doesn't add up yet. I must connect more clues and accuse the true killer.'");
+                ShowToast("Detective: 'The board doesn't add up yet. I must connect all 10 clues and accuse the true killer.'");
             }
         }
     }
@@ -1575,6 +2144,9 @@ public class DetectiveGameManager : MonoBehaviour
         
         Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
         RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
+        
+        // Check if card was pulled from Clue Bag
+        bool wasInBag = card.transform.parent != null && card.transform.parent.name == "BagContent";
         
         card.transform.SetParent(boardCanvas.transform, false);
         RectTransform rect = card.GetComponent<RectTransform>();
@@ -1638,11 +2210,47 @@ public class DetectiveGameManager : MonoBehaviour
         
         EvaluateAllBoardDeductions();
 
+        if (wasInBag)
+        {
+            bool isCorrect = IsCardCorrectForBoard(card.name, activeBoardIndex);
+            if (isCorrect)
+            {
+                if (correctAudioSource != null) correctAudioSource.Play();
+            }
+            else
+            {
+                if (wrongAudioSource != null) wrongAudioSource.Play();
+            }
+        }
+
         if (temporarilyHiddenBag)
         {
             temporarilyHiddenBag = false;
             ToggleBag();
         }
+    }
+
+    public bool IsCardCorrectForBoard(string cardId, int boardIndex)
+    {
+        if (cardId.StartsWith("StickyNote")) return true;
+
+        if (boardIndex == 0) // Vikram's Board (Eldest Son)
+        {
+            return cardId == "PhotoEvidence" || cardId == "WillDraft" || cardId == "EldestSonPhoto";
+        }
+        else if (boardIndex == 1) // Akhil's Board (Youngest Son)
+        {
+            return cardId == "Diary" || cardId == "Letter" || cardId == "PoisonVial" || cardId == "TeaCup" || cardId == "YoungestSonPhoto";
+        }
+        else if (boardIndex == 2) // Mr. Pillai's Board (Manager)
+        {
+            return cardId == "LandRecord" || cardId == "RegistryLog" || cardId == "ManagerPhoto";
+        }
+        else if (boardIndex == 3) // Sreeja's Board (Maid)
+        {
+            return cardId == "BribeEnvelope" || cardId == "StainedApron" || cardId == "MaidPhoto";
+        }
+        return false;
     }
 
     public void ToggleBag()
@@ -1723,6 +2331,91 @@ public class DetectiveGameManager : MonoBehaviour
         cg.alpha = targetAlpha;
         cg.blocksRaycasts = isSwitcherOpen;
         switcherToggleCoroutine = null;
+    }
+
+    public void ToggleNotebook()
+    {
+        isNotebookOpen = !isNotebookOpen;
+        if (notebookToggleCoroutine != null) StopCoroutine(notebookToggleCoroutine);
+        
+        if (isNotebookOpen && notebookPanel != null)
+        {
+            ScrollRect scrollRect = notebookPanel.GetComponentInChildren<ScrollRect>();
+            if (scrollRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                scrollRect.verticalNormalizedPosition = 1f;
+            }
+        }
+        
+        float targetScale = isNotebookOpen ? 1f : 0f;
+        float targetAlpha = isNotebookOpen ? 1f : 0f;
+        notebookToggleCoroutine = StartCoroutine(AnimateNotebook(targetScale, targetAlpha));
+    }
+
+    private System.Collections.IEnumerator AnimateNotebook(float targetScale, float targetAlpha)
+    {
+        if (notebookPanel == null) yield break;
+        RectTransform rect = notebookPanel.GetComponent<RectTransform>();
+        if (notebookCanvasGroup == null)
+        {
+            notebookCanvasGroup = notebookPanel.GetComponent<CanvasGroup>();
+            if (notebookCanvasGroup == null) notebookCanvasGroup = notebookPanel.AddComponent<CanvasGroup>();
+        }
+        
+        Vector3 startScale = rect.localScale;
+        Vector3 targetScaleVec = new Vector3(targetScale, targetScale, 1f);
+        float startAlpha = notebookCanvasGroup.alpha;
+        float elapsed = 0f;
+        float duration = 0.2f;
+        
+        notebookCanvasGroup.blocksRaycasts = isNotebookOpen;
+
+        if (isNotebookOpen)
+        {
+            ScrollRect scrollRect = notebookPanel.GetComponentInChildren<ScrollRect>();
+            if (scrollRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                scrollRect.verticalNormalizedPosition = 1f;
+            }
+        }
+        
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = elapsed / duration;
+            t = t * t * (3f - 2f * t); // Smoothstep
+            
+            rect.localScale = Vector3.Lerp(startScale, targetScaleVec, t);
+            notebookCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, t);
+
+            if (isNotebookOpen)
+            {
+                ScrollRect scrollRect = notebookPanel.GetComponentInChildren<ScrollRect>();
+                if (scrollRect != null)
+                {
+                    scrollRect.verticalNormalizedPosition = 1f;
+                }
+            }
+            yield return null;
+        }
+        
+        rect.localScale = targetScaleVec;
+        notebookCanvasGroup.alpha = targetAlpha;
+        notebookCanvasGroup.blocksRaycasts = isNotebookOpen;
+
+        if (isNotebookOpen)
+        {
+            ScrollRect scrollRect = notebookPanel.GetComponentInChildren<ScrollRect>();
+            if (scrollRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                scrollRect.verticalNormalizedPosition = 1f;
+            }
+        }
+        
+        notebookToggleCoroutine = null;
     }
 
     public void UpdateBagCounter()
@@ -1818,6 +2511,7 @@ public class DetectiveGameManager : MonoBehaviour
             GameObject accusedCard = GameObject.Find(accusedSuspectId);
             if (accusedCard != null)
             {
+                UnsnapAccusedSuspect(accusedCard);
                 PutCardInBag(accusedCard);
             }
             accusedSuspectId = "";
@@ -1831,69 +2525,27 @@ public class DetectiveGameManager : MonoBehaviour
         BoardState state = boardStates[index];
         accusedSuspectId = state.accusedSuspectId;
 
-        // Restore cards
-        foreach (var kvp in state.placedCardPositions)
-        {
-            GameObject card = GameObject.Find(kvp.Key);
-            if (card != null)
-            {
-                card.transform.SetParent(GameObject.Find("Canvas").transform, false);
-                RectTransform rect = card.GetComponent<RectTransform>();
-                
-                // Force anchors and pivot back to center to align with saved coordinates
-                rect.anchorMin = new Vector2(0.5f, 0.5f);
-                rect.anchorMax = new Vector2(0.5f, 0.5f);
-                rect.pivot = new Vector2(0.5f, 0.5f);
-                
-                rect.anchoredPosition = kvp.Value;
-                rect.localScale = Vector3.one;
-                
-                // Restore card sizing
-                if (kvp.Key.EndsWith("Photo"))
-                {
-                    rect.sizeDelta = new Vector2(162f, 198f);
-                }
-                else
-                {
-                    rect.sizeDelta = new Vector2(99f, 119f);
-                }
-
-                // Reset Z depth to lie flat on the board
-                rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
-                
-                Transform pin = card.transform.Find("Pin");
-                if (pin != null) pin.gameObject.SetActive(true);
-            }
-        }
+        // Restore cards and handle uniqueness/visibility across all boards
+        UpdateCardVisibilityState();
 
         // Restore connections
         if (ConnectionManager.Instance != null)
         {
             foreach (var conn in state.connections)
             {
-                GameObject card1 = GameObject.Find(conn[0]);
-                GameObject card2 = GameObject.Find(conn[1]);
+                GameObject card1 = FindCardAnywhere(conn[0]);
+                GameObject card2 = FindCardAnywhere(conn[1]);
                 if (card1 != null && card2 != null)
                 {
                     Pin pin1 = card1.GetComponentInChildren<Pin>();
                     Pin pin2 = card2.GetComponentInChildren<Pin>();
                     if (pin1 != null && pin2 != null)
-                      ConnectionManager.Instance.CreateConnection(pin1, pin2);
+                      ConnectionManager.Instance.CreateConnection(pin1, pin2, false);
                 }
             }
         }
         
         UpdateBagCounter();
-
-        // Snap the accused suspect to the HUD Final Suspect slot if loaded
-        if (!string.IsNullOrEmpty(state.accusedSuspectId))
-        {
-            GameObject accusedCard = GameObject.Find(state.accusedSuspectId);
-            if (accusedCard != null)
-            {
-                SnapCardToFinalSuspect(accusedCard);
-            }
-        }
     }
 
     private void UpdateSwitcherHighlights()
@@ -1925,9 +2577,7 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void EvaluateAllBoardDeductions()
     {
-        solvedDeductions.Clear();
-        
-        for (int i = 0; i < 3; i++)
+        solvedDeductions.Clear();        for (int i = 0; i < 4; i++) // Expanded loop to 4 suspect boards
         {
             List<string[]> connList = (i == activeBoardIndex) 
                 ? GetActiveConnectionsList() 
@@ -1938,27 +2588,30 @@ public class DetectiveGameManager : MonoBehaviour
                 string c1 = conn[0];
                 string c2 = conn[1];
 
-                if ((c1 == "Diary" && c2 == "YoungestSonPhoto") || (c2 == "Diary" && c1 == "YoungestSonPhoto"))
+                bool Match(string clue, string suspect)
                 {
-                    solvedDeductions.Add("diary_youngest");
+                    return (c1 == clue && c2 == suspect) || (c2 == clue && c1 == suspect);
                 }
-                if ((c1 == "Letter" && c2 == "YoungestSonPhoto") || (c2 == "Letter" && c1 == "YoungestSonPhoto"))
-                {
-                    solvedDeductions.Add("letter_youngest");
-                }
-                if ((c1 == "LandRecord" && c2 == "ManagerPhoto") || (c2 == "LandRecord" && c1 == "ManagerPhoto"))
-                {
-                    solvedDeductions.Add("land_manager");
-                }
-                if ((c1 == "PhotoEvidence" && c2 == "EldestSonPhoto") || (c2 == "PhotoEvidence" && c1 == "EldestSonPhoto"))
-                {
-                    solvedDeductions.Add("photo_eldest");
-                }
+
+                if (i == 1 && Match("Diary", "YoungestSonPhoto")) solvedDeductions.Add("diary_youngest");
+                if (i == 1 && Match("Letter", "YoungestSonPhoto")) solvedDeductions.Add("letter_youngest");
+                if (i == 2 && Match("LandRecord", "ManagerPhoto")) solvedDeductions.Add("land_manager");
+                if (i == 0 && Match("PhotoEvidence", "EldestSonPhoto")) solvedDeductions.Add("photo_eldest");
+                
+                // New ones:
+                if (i == 1 && Match("PoisonVial", "YoungestSonPhoto")) solvedDeductions.Add("poison_youngest");
+                if (i == 1 && Match("TeaCup", "YoungestSonPhoto")) solvedDeductions.Add("teacup_youngest");
+                if (i == 0 && Match("WillDraft", "EldestSonPhoto")) solvedDeductions.Add("will_eldest");
+                if (i == 2 && Match("RegistryLog", "ManagerPhoto")) solvedDeductions.Add("registry_manager");
+                
+                // Maid (Sreeja) connections
+                if (i == 3 && Match("BribeEnvelope", "MaidPhoto")) solvedDeductions.Add("bribe_maid");
+                if (i == 3 && Match("StainedApron", "MaidPhoto")) solvedDeductions.Add("apron_maid");
             }
         }
 
         string globalAccusedId = "";
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++) // Expanded loop to 4 suspect boards
         {
             string accused = (i == activeBoardIndex) ? accusedSuspectId : boardStates[i].accusedSuspectId;
             if (!string.IsNullOrEmpty(accused))
@@ -1966,8 +2619,56 @@ public class DetectiveGameManager : MonoBehaviour
                 globalAccusedId = accused;
             }
         }
+
+        // Auto-accuse Youngest Son (Akhil) when all 10 clues are correctly connected
+        if (solvedDeductions.Count == 10 && globalAccusedId != "YoungestSonPhoto")
+        {
+            if (!string.IsNullOrEmpty(globalAccusedId))
+            {
+                GameObject oldAccused = FindCardAnywhere(globalAccusedId);
+                if (oldAccused != null)
+                {
+                    UnsnapAccusedSuspect(oldAccused);
+                    PutCardInBag(oldAccused);
+                }
+            }
+
+            GameObject culpritCard = FindCardAnywhere("YoungestSonPhoto");
+            if (culpritCard != null)
+            {
+                SnapCardToFinalSuspect(culpritCard);
+                accusedSuspectId = "YoungestSonPhoto";
+                globalAccusedId = "YoungestSonPhoto";
+                
+                for (int j = 0; j < 4; j++) // Expanded loop to 4 suspect boards
+                {
+                    boardStates[j].accusedSuspectId = "YoungestSonPhoto";
+                }
+                
+                UpdateCardVisibilityState();
+            }
+        }
         
         UpdateDeductionsLog(globalAccusedId);
+
+        // Silent automatic victory check (triggers as soon as all conditions are met)
+        if (solvedDeductions.Count == 10 && globalAccusedId == "YoungestSonPhoto")
+        {
+            victoryPanel.transform.SetAsLastSibling();
+            victoryPanel.SetActive(true);
+            
+            string victoryStory = "<b>Case File: The Death of Mr. Rajappan - CLOSED</b>\n\n" +
+                                   "<b>The Truth:</b>\n" +
+                                   "Your detective case board has laid bare the entire conspiracy. " +
+                                   "While Vikram (Eldest Son) broke into the safe to retrieve the will, Mr. Pillai (Manager) committed deed fraud, and the Maid (Sreeja) was bribed with cash to leave the kitchen unattended, the actual killer was indeed the Youngest Son, Akhil.\n\n" +
+                                   "Desperate to clear gambling debts, Akhil discovered the secret adoption letter confirming he had no legal birthright to the estate. " +
+                                   "When Rajappan threatened to disinherit him, Akhil bribed the maid, poisoned his father's nightly tea (as proven by the Cyanide Vial, the poisoned tea cup handle bearing his DNA, and Sreeja's cyanide-stained apron), and inherited before the will could be modified.\n\n" +
+                                   "With the red string of fate connecting the clues, you trapped the culprit in the Final Suspect slot. " +
+                                   "Congratulations, Detective Rajappan! The case is closed!";
+            
+            victoryText.text = victoryStory;
+            ShowToast("Excellent work, Detective! Case Solved!");
+        }
     }
 
     private string GetSuspectDisplayName(string id)
@@ -1975,6 +2676,7 @@ public class DetectiveGameManager : MonoBehaviour
         if (id == "EldestSonPhoto") return "Vikram (Eldest Son)";
         if (id == "YoungestSonPhoto") return "Akhil (Youngest Son)";
         if (id == "ManagerPhoto") return "Mr. Pillai (Manager)";
+        if (id == "MaidPhoto") return "Sreeja (Maid)";
         return id;
     }
 
@@ -2027,5 +2729,243 @@ public class DetectiveGameManager : MonoBehaviour
         }
         
         bagButtonAnimCoroutine = null;
+    }
+
+    private GameObject FindCardAnywhere(string cardName)
+    {
+        GameObject canvas = GameObject.Find("Canvas");
+        if (canvas != null)
+        {
+            Transform t = canvas.transform.Find(cardName);
+            if (t != null) return t.gameObject;
+        }
+        
+        if (bagContentPanel != null)
+        {
+            Transform t = bagContentPanel.transform.Find(cardName);
+            if (t != null) return t.gameObject;
+        }
+        
+        GameObject slotObj = GameObject.Find("FinalSuspectCard");
+        if (slotObj != null)
+        {
+            Transform t = slotObj.transform.Find(cardName);
+            if (t != null) return t.gameObject;
+        }
+
+        GameObject hudCanvasObj = GameObject.Find("HUDCanvas");
+        if (hudCanvasObj != null)
+        {
+            Transform[] allTrans = hudCanvasObj.GetComponentsInChildren<Transform>(true);
+            foreach (var tr in allTrans)
+            {
+                if (tr.name == cardName) return tr.gameObject;
+            }
+        }
+        if (canvas != null)
+        {
+            Transform[] allTrans = canvas.GetComponentsInChildren<Transform>(true);
+            foreach (var tr in allTrans)
+            {
+                if (tr.name == cardName) return tr.gameObject;
+            }
+        }
+
+        return null;
+    }
+
+    private void UpdateCardVisibilityState()
+    {
+        string[] allManagedItems = { 
+            "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", 
+            "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup",
+            "BribeEnvelope", "StainedApron",
+            "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" 
+        };
+        
+        HashSet<string> placedOnAnyBoard = new HashSet<string>();
+        for (int i = 0; i < 4; i++) // Expanded loop to 4 suspect boards
+        {
+            foreach (var kvp in boardStates[i].placedCardPositions)
+            {
+                placedOnAnyBoard.Add(kvp.Key);
+            }
+            if (!string.IsNullOrEmpty(boardStates[i].accusedSuspectId))
+            {
+                placedOnAnyBoard.Add(boardStates[i].accusedSuspectId);
+            }
+        }
+
+        BoardState activeState = boardStates[activeBoardIndex];
+        HashSet<string> placedOnActiveBoard = new HashSet<string>(activeState.placedCardPositions.Keys);
+        if (!string.IsNullOrEmpty(accusedSuspectId))
+        {
+            placedOnActiveBoard.Add(accusedSuspectId);
+        }
+
+        foreach (string id in allManagedItems)
+        {
+            GameObject card = FindCardAnywhere(id);
+            if (card == null) continue;
+
+            if (placedOnActiveBoard.Contains(id))
+            {
+                card.SetActive(true);
+                if (id == accusedSuspectId)
+                {
+                    SnapCardToFinalSuspect(card);
+                }
+                else
+                {
+                    card.transform.SetParent(GameObject.Find("Canvas").transform, false);
+                    RectTransform rect = card.GetComponent<RectTransform>();
+                    rect.anchorMin = new Vector2(0.5f, 0.5f);
+                    rect.anchorMax = new Vector2(0.5f, 0.5f);
+                    rect.pivot = new Vector2(0.5f, 0.5f);
+                    if (activeState.placedCardPositions.ContainsKey(id))
+                    {
+                        rect.anchoredPosition = activeState.placedCardPositions[id];
+                    }
+                    rect.localScale = Vector3.one;
+                    
+                    if (id.EndsWith("Photo"))
+                    {
+                        rect.sizeDelta = new Vector2(162f, 198f);
+                    }
+                    else if (id.StartsWith("StickyNote"))
+                    {
+                        rect.sizeDelta = new Vector2(110f, 110f);
+                    }
+                    else
+                    {
+                        rect.sizeDelta = new Vector2(99f, 119f);
+                    }
+                    
+                    rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
+                    
+                    Transform pin = card.transform.Find("Pin");
+                    if (pin != null) pin.gameObject.SetActive(true);
+                }
+            }
+            else if (placedOnAnyBoard.Contains(id))
+            {
+                card.SetActive(false);
+            }
+            else
+            {
+                card.SetActive(true);
+                PutCardInBag(card);
+            }
+        }
+        
+        UpdateBagCounter();
+    }
+
+    private Sprite radialGlowSprite;
+    private Dictionary<string, GameObject> activeGlows = new Dictionary<string, GameObject>();
+
+    private Sprite CreateRadialGlowSprite()
+    {
+        int size = 128;
+        Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        float center = size / 2f;
+        float maxDist = size / 2f;
+        Color[] colors = new Color[size * size];
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - center;
+                float dy = y - center;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                float t = Mathf.Clamp01(dist / maxDist);
+                // Smooth quadratic falloff for realistic spotlight illumination
+                float alpha = Mathf.Clamp01(1f - t);
+                alpha = alpha * alpha;
+                
+                // Pale warm light (soft golden-white spotlight color)
+                colors[y * size + x] = new Color(1f, 0.95f, 0.85f, alpha);
+            }
+        }
+        tex.SetPixels(colors);
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+    }
+
+    private void UpdateGlowHighlights()
+    {
+        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        if (boardCanvasObj == null) return;
+
+        if (radialGlowSprite == null)
+        {
+            radialGlowSprite = CreateRadialGlowSprite();
+        }
+
+        // Find all cards currently active and parented to the world space board Canvas
+        HashSet<string> boardCards = new HashSet<string>();
+        for (int i = 0; i < boardCanvasObj.transform.childCount; i++)
+        {
+            Transform child = boardCanvasObj.transform.GetChild(i);
+            DraggableItem drag = child.GetComponent<DraggableItem>();
+            if (drag != null && child.gameObject.activeSelf)
+            {
+                boardCards.Add(child.name);
+            }
+        }
+
+        // Clean up glows for items that were removed, destroyed, or returned to the bag
+        List<string> keysToRemove = new List<string>();
+        foreach (var kvp in activeGlows)
+        {
+            if (!boardCards.Contains(kvp.Key) || kvp.Value == null)
+            {
+                if (kvp.Value != null) Destroy(kvp.Value);
+                keysToRemove.Add(kvp.Key);
+            }
+        }
+        foreach (var key in keysToRemove)
+        {
+            activeGlows.Remove(key);
+        }
+
+        // Spawn or update radial spotlights behind each active board item
+        foreach (string cardId in boardCards)
+        {
+            GameObject cardObj = GameObject.Find(cardId);
+            if (cardObj == null) continue;
+
+            RectTransform cardRect = cardObj.GetComponent<RectTransform>();
+            if (cardRect == null) continue;
+
+            GameObject glowObj;
+            if (!activeGlows.TryGetValue(cardId, out glowObj) || glowObj == null)
+            {
+                glowObj = new GameObject("GlowHighlight_" + cardId);
+                glowObj.transform.SetParent(boardCanvasObj.transform, false);
+                glowObj.transform.SetAsFirstSibling(); // Render behind all cards
+
+                glowObj.AddComponent<CanvasRenderer>();
+                Image glowImg = glowObj.AddComponent<Image>();
+                glowImg.sprite = radialGlowSprite;
+                glowImg.color = new Color(1f, 0.95f, 0.8f, 0.55f); // Soft golden spotlight glow (55% opacity)
+                glowImg.raycastTarget = false; // Never block clicks/drags
+
+                activeGlows[cardId] = glowObj;
+            }
+
+            // Sync layout coordinates
+            RectTransform glowRect = glowObj.GetComponent<RectTransform>();
+            glowRect.anchorMin = cardRect.anchorMin;
+            glowRect.anchorMax = cardRect.anchorMax;
+            glowRect.pivot = cardRect.pivot;
+            glowRect.anchoredPosition = cardRect.anchoredPosition;
+            glowRect.sizeDelta = cardRect.sizeDelta * 2.8f; // Extends nicely outward to act as local lighting
+            glowRect.localScale = Vector3.one;
+
+            // Maintain render order at first sibling index
+            glowObj.transform.SetSiblingIndex(0);
+        }
     }
 }

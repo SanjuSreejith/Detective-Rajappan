@@ -27,6 +27,8 @@ public class ConnectionLine : MonoBehaviour
         lineRenderer.material = lineMaterial;
         lineRenderer.startWidth = width;
         lineRenderer.endWidth = width;
+        lineRenderer.startColor = Color.red;
+        lineRenderer.endColor = Color.red;
         lineRenderer.positionCount = segmentCount;
 
         // Register connections with pins
