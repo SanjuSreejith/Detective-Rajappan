@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 
@@ -7,6 +8,14 @@ public static class DetectiveBoardDebugger
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void DebugStartup()
     {
+        // Only run diagnostics in the detective board scene, not in room or other scenes
+        string currentScene = SceneManager.GetActiveScene().name;
+        if (currentScene != "D Board")
+        {
+            // Different scene — nothing to check here
+            return;
+        }
+
         Debug.Log("[Debugger] Starting diagnostics...");
 
         // 1. Check if the Resources can be loaded
