@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 971143d5b0d703d4b93e8b162e030bfd, type: 3}
+  m_Name: Maid_Caught_Start
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueNode
+  speakerName: Maid
+  npcDialogue: Sir... what are you doing in my room?
+  voiceLine: {fileID: 0}
+  choices:
+  - choiceText: I panicked.
+    playerResponse: 
+    nextNode: {fileID: 11400000, guid: d37c1c2de08d71c43a42bb86c307d3f0, type: 2}
+    requiresClue: 0
+    requiredClueID: 
+    suspicionChange: -2
+    trustChange: 0
+    gameOver: 0
+  - choiceText: Help me find the killer.
+    playerResponse: 
+    nextNode: {fileID: 11400000, guid: c78b1639a2770c34d9f2fdab76bc0647, type: 2}
+    requiresClue: 0
+    requiredClueID: 
+    suspicionChange: 0
+    trustChange: 0
+    gameOver: 0
+  - choiceText: What are you hiding?
+    playerResponse: 
+    nextNode: {fileID: 11400000, guid: ef85210de6a92a14e971af2a04f07d5d, type: 2}
+    requiresClue: 0
+    requiredClueID: 
+    suspicionChange: 10
+    trustChange: 0
+    gameOver: 0
+  - choiceText: Show Photograph
+    playerResponse: 
+    nextNode: {fileID: 11400000, guid: df631ae7e8515f24cbcbd42608b69c11, type: 2}
+    requiresClue: 1
+    requiredClueID: PHOTO_MAID
+    suspicionChange: 0
+    trustChange: 0
+    gameOver: 0
+  endConversation: 0
