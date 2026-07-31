@@ -13,15 +13,24 @@ public static class DetectiveGameBootstrapper
         {
             Debug.Log($"[Detective Board] Bootstrapping systems for scene: {sceneName}");
 
-            // Create game engine root object
-            GameObject engine = new GameObject("DetectiveGameEngine");
-            Object.DontDestroyOnLoad(engine);
+            // Check if the engine already exists in the scene hierarchy
+            GameObject engine = GameObject.Find("DetectiveGameEngine");
+            if (engine == null)
+            {
+                // Create game engine root object
+                engine = new GameObject("DetectiveGameEngine");
+                Object.DontDestroyOnLoad(engine);
 
-            // Add Managers
-            engine.AddComponent<ConnectionManager>();
-            engine.AddComponent<DetectiveGameManager>();
+                // Add Managers
+                engine.AddComponent<ConnectionManager>();
+                engine.AddComponent<DetectiveGameManager>();
 
-            Debug.Log("[Detective Board] Systems bootstrapped successfully.");
+                Debug.Log("[Detective Board] Systems bootstrapped dynamically.");
+            }
+            else
+            {
+                Debug.Log("[Detective Board] Systems already present in scene hierarchy.");
+            }
         }
     }
 }
