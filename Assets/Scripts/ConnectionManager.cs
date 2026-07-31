@@ -27,6 +27,28 @@ public class ConnectionManager : MonoBehaviour
 
     private void Start()
     {
+        // Dynamically load the material if it was not assigned in the inspector
+        if (redStringMaterial == null)
+        {
+            redStringMaterial = Resources.Load<Material>("RedMaterial");
+        }
+
+        if (redStringMaterial != null)
+        {
+            // Use an Unlit shader so the connection lines are vibrant red and not affected by lighting shadows
+            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (unlitShader == null) unlitShader = Shader.Find("Sprites/Default");
+            if (unlitShader != null)
+            {
+                redStringMaterial.shader = unlitShader;
+            }
+            redStringMaterial.color = Color.red;
+            if (redStringMaterial.HasProperty("_BaseColor"))
+            {
+                redStringMaterial.SetColor("_BaseColor", Color.red);
+            }
+        }
+
         // Set up a temporary LineRenderer for drawing state
         GameObject tempObj = new GameObject("TempConnectionLine");
         tempObj.transform.parent = transform;
@@ -34,6 +56,8 @@ public class ConnectionManager : MonoBehaviour
         tempLineRenderer.useWorldSpace = true;
         tempLineRenderer.startWidth = stringWidth;
         tempLineRenderer.endWidth = stringWidth;
+        tempLineRenderer.startColor = Color.red;
+        tempLineRenderer.endColor = Color.red;
         tempLineRenderer.positionCount = 2;
         tempLineRenderer.material = redStringMaterial;
         tempLineRenderer.enabled = false;
@@ -94,6 +118,11 @@ public class ConnectionManager : MonoBehaviour
 
     public void CreateConnection(Pin start, Pin end)
     {
+        CreateConnection(start, end, true);
+    }
+
+    public void CreateConnection(Pin start, Pin end, bool playAudio)
+    {
         GameObject lineObj = new GameObject($"Connection_{start.cardName}_To_{end.cardName}");
         lineObj.transform.parent = transform;
         ConnectionLine connection = lineObj.AddComponent<ConnectionLine>();
@@ -106,6 +135,10 @@ public class ConnectionManager : MonoBehaviour
         if (DetectiveGameManager.Instance != null)
         {
             DetectiveGameManager.Instance.OnConnectionsChanged();
+            if (playAudio)
+            {
+                DetectiveGameManager.Instance.CheckAndPlayConnectionAudio(start.cardName, end.cardName);
+            }
         }
     }
 
