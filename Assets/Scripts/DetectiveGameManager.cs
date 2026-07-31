@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-
+using UIOutline = UnityEngine.UI.Outline;
 public class DetectiveGameManager : MonoBehaviour
 {
     public static DetectiveGameManager Instance { get; private set; }
@@ -28,7 +28,7 @@ public class DetectiveGameManager : MonoBehaviour
     [Header("Switch Board System")]
     private int activeBoardIndex = 0;
     private List<BoardState> boardStates = new List<BoardState>();
-    private List<Outline> switcherBorders = new List<Outline>();
+    private List<UIOutline> switcherBorders = new List<UIOutline>();
     private GameObject switcherContainer;
     private TextMeshProUGUI switcherArrowText;
     private bool isSwitcherOpen = false;
@@ -37,7 +37,7 @@ public class DetectiveGameManager : MonoBehaviour
     // Fourth board progressive unlock
     private bool isFourthBoardUnlocked = false;
     private GameObject fourthSwitchBtnObj;
-    private Outline fourthSwitchBtnBorder;
+    private UIOutline fourthSwitchBtnBorder;
 
     // Detective Diary
     private List<string> diaryEntries = new List<string>();
@@ -192,8 +192,8 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     notebookBg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f); // Dark charcoal
                 }
-                Outline notebookOutline = notebookPanel.GetComponent<Outline>();
-                if (notebookOutline == null) notebookOutline = notebookPanel.AddComponent<Outline>();
+                UIOutline notebookOutline = notebookPanel.GetComponent<UIOutline>();
+                if (notebookOutline == null) notebookOutline = notebookPanel.AddComponent<UIOutline>();
                 notebookOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold outline
                 notebookOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -218,8 +218,8 @@ public class DetectiveGameManager : MonoBehaviour
                     {
                         closeImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
                     }
-                    Outline closeOutline = nbClose.GetComponent<Outline>();
-                    if (closeOutline == null) closeOutline = nbClose.gameObject.AddComponent<Outline>();
+                    UIOutline closeOutline = nbClose.GetComponent<UIOutline>();
+                    if (closeOutline == null) closeOutline = nbClose.gameObject.AddComponent<UIOutline>();
                     closeOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
                 }
 
@@ -296,8 +296,8 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     inspBg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f); // Dark charcoal
                 }
-                Outline inspOutline = inspectorPanel.GetComponent<Outline>();
-                if (inspOutline == null) inspOutline = inspectorPanel.AddComponent<Outline>();
+                UIOutline inspOutline = inspectorPanel.GetComponent<UIOutline>();
+                if (inspOutline == null) inspOutline = inspectorPanel.AddComponent<UIOutline>();
                 inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold outline
                 inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -786,8 +786,8 @@ public class DetectiveGameManager : MonoBehaviour
                     card.AddComponent<DraggableItem>();
 
                 // Add drop-shadow Outline to lift it off the corkboard
-                Outline cardShadow = card.GetComponent<Outline>();
-                if (cardShadow == null) cardShadow = card.AddComponent<Outline>();
+                UIOutline cardShadow = card.GetComponent<UIOutline>();
+                if (cardShadow == null) cardShadow = card.AddComponent<UIOutline>();
                 cardShadow.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f); // soft dark shadow
                 cardShadow.effectDistance = new Vector2(2f, -3f);
 
@@ -834,8 +834,8 @@ public class DetectiveGameManager : MonoBehaviour
                 if (note.GetComponent<DraggableItem>() == null)
                     note.AddComponent<DraggableItem>();
 
-                Outline outline = note.GetComponent<Outline>();
-                if (outline == null) outline = note.AddComponent<Outline>();
+                UIOutline outline = note.GetComponent<UIOutline>();
+                if (outline == null) outline = note.AddComponent<UIOutline>();
                 outline.effectColor = new Color(0.3f, 0.3f, 0.1f, 0.4f);
                 outline.effectDistance = new Vector2(1.5f, -1.5f);
 
@@ -882,7 +882,7 @@ public class DetectiveGameManager : MonoBehaviour
         Image switcherBg = switcherContainer.AddComponent<Image>();
         switcherBg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f);
         
-        Outline switcherOutline = switcherContainer.AddComponent<Outline>();
+        UIOutline switcherOutline = switcherContainer.AddComponent<UIOutline>();
         switcherOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
         switcherOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -911,7 +911,7 @@ public class DetectiveGameManager : MonoBehaviour
         Image arrowBtnImg = arrowBtnObj.AddComponent<Image>();
         arrowBtnImg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f);
         
-        Outline arrowBtnOutline = arrowBtnObj.AddComponent<Outline>();
+        UIOutline arrowBtnOutline = arrowBtnObj.AddComponent<UIOutline>();
         arrowBtnOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
         arrowBtnOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -982,7 +982,7 @@ public class DetectiveGameManager : MonoBehaviour
             else
                 frameImg.color = new Color(0.2f, 0.2f, 0.2f, 0.8f); // dark grey locked
 
-            Outline borderOutline = avatarFrame.AddComponent<Outline>();
+            UIOutline borderOutline = avatarFrame.AddComponent<UIOutline>();
             borderOutline.effectColor = isLocked ? new Color(0.4f, 0.4f, 0.4f, 0.5f) : new Color(0.85f, 0.65f, 0.13f, 1f);
             borderOutline.effectDistance = new Vector2(2f, 2f);
             borderOutline.enabled = (i == activeBoardIndex);
@@ -1096,10 +1096,10 @@ public class DetectiveGameManager : MonoBehaviour
             }
             bg.color = new Color(0.96f, 0.94f, 0.88f, 0.98f); // off-white parchment paper
             
-            Outline labelOutline = bgObj.GetComponent<Outline>();
+            UIOutline labelOutline = bgObj.GetComponent<UIOutline>();
             if (labelOutline == null)
             {
-                labelOutline = bgObj.AddComponent<Outline>();
+                labelOutline = bgObj.AddComponent<UIOutline>();
             }
             labelOutline.effectColor = new Color(0.2f, 0.18f, 0.15f, 0.5f);
             labelOutline.effectDistance = new Vector2(1f, 1f);
@@ -1144,7 +1144,7 @@ public class DetectiveGameManager : MonoBehaviour
         note.AddComponent<DraggableItem>();
 
         // Premium shadow outline
-        Outline outline = note.AddComponent<Outline>();
+        UIOutline outline = note.AddComponent<UIOutline>();
         outline.effectColor = new Color(0.3f, 0.3f, 0.1f, 0.4f);
         outline.effectDistance = new Vector2(1.5f, -1.5f);
 
@@ -1224,7 +1224,7 @@ public class DetectiveGameManager : MonoBehaviour
         Image img = area.AddComponent<Image>();
         img.color = new Color(0.15f, 0.05f, 0.05f, 0.65f); // Dark translucent red tint
         
-        Outline outline = area.AddComponent<Outline>();
+        UIOutline outline = area.AddComponent<UIOutline>();
         outline.effectColor = Color.red;
         outline.effectDistance = new Vector2(2f, 2f);
 
@@ -1278,7 +1278,7 @@ public class DetectiveGameManager : MonoBehaviour
         Image accuseImg = finalAccuseBtnObj.AddComponent<Image>();
         accuseImg.color = new Color(0.35f, 0.1f, 0.1f, 0.85f); // dark red
 
-        Outline accuseOutline = finalAccuseBtnObj.AddComponent<Outline>();
+        UIOutline accuseOutline = finalAccuseBtnObj.AddComponent<UIOutline>();
         accuseOutline.effectColor = new Color(0.8f, 0.1f, 0.1f, 0.8f);
         accuseOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -1405,7 +1405,7 @@ public class DetectiveGameManager : MonoBehaviour
         
         Image notebookCloseImg = notebookCloseBtnObj.AddComponent<Image>();
         notebookCloseImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
-        Outline notebookCloseOutline = notebookCloseBtnObj.AddComponent<Outline>();
+        UIOutline notebookCloseOutline = notebookCloseBtnObj.AddComponent<UIOutline>();
         notebookCloseOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
         notebookCloseOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -1514,7 +1514,7 @@ public class DetectiveGameManager : MonoBehaviour
 
         // Case Inspector Panel (Left Panel)
         inspectorPanel = CreateUIPanel(hudCanvas.transform, "InspectorPanel", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(340f, 600f), new Color(0.12f, 0.09f, 0.07f, 0.96f));
-        Outline inspOutline = inspectorPanel.AddComponent<Outline>();
+        UIOutline inspOutline = inspectorPanel.AddComponent<UIOutline>();
         inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
         inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
         
@@ -1569,7 +1569,7 @@ public class DetectiveGameManager : MonoBehaviour
         
         Image closeImg = closeBtnObj.AddComponent<Image>();
         closeImg.color = new Color(0.6f, 0.15f, 0.15f, 1f); // Red close button
-        Outline closeOutline = closeBtnObj.AddComponent<Outline>();
+        UIOutline closeOutline = closeBtnObj.AddComponent<UIOutline>();
         closeOutline.effectColor = Color.white;
         closeOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -1661,7 +1661,7 @@ public class DetectiveGameManager : MonoBehaviour
         Image badgeImg = badgeObj.AddComponent<Image>();
         badgeImg.color = new Color(0.8f, 0.1f, 0.1f, 1f);
         
-        Outline badgeOutline = badgeObj.AddComponent<Outline>();
+        UIOutline badgeOutline = badgeObj.AddComponent<UIOutline>();
         badgeOutline.effectColor = Color.white;
         badgeOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -1693,7 +1693,7 @@ public class DetectiveGameManager : MonoBehaviour
         Image trayImg = bagTray.AddComponent<Image>();
         trayImg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f);
         
-        Outline trayOutline = bagTray.AddComponent<Outline>();
+        UIOutline trayOutline = bagTray.AddComponent<UIOutline>();
         trayOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
         trayOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -1749,7 +1749,7 @@ public class DetectiveGameManager : MonoBehaviour
         
         Image bagCloseImg = bagCloseBtnObj.AddComponent<Image>();
         bagCloseImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
-        Outline bagCloseOutline = bagCloseBtnObj.AddComponent<Outline>();
+        UIOutline bagCloseOutline = bagCloseBtnObj.AddComponent<UIOutline>();
         bagCloseOutline.effectColor = Color.white;
         bagCloseOutline.effectDistance = new Vector2(1f, 1f);
 
