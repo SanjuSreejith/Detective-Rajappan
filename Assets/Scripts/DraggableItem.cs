@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-
+using UIOutline = UnityEngine.UI.Outline;
 public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     private RectTransform rectTransform;
@@ -23,7 +23,7 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             canvasGroup = gameObject.AddComponent<CanvasGroup>();
     }
 
-    private Outline itemOutline;
+    private UIOutline itemOutline;
 
     private void Update()
     {
@@ -36,7 +36,7 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         // Lazily fetch the Outline component
         if (itemOutline == null)
         {
-            itemOutline = GetComponent<Outline>();
+            itemOutline = GetComponent<UIOutline>();
         }
 
         // Dynamic outline highlight on hover to distinguish from background clues

@@ -4,7 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-
+using UIOutline = UnityEngine.UI.Outline;
 public static class SetupSceneHierarchy
 {
     [MenuItem("Detective/Setup Scene Hierarchy")]
@@ -148,8 +148,8 @@ public static class SetupSceneHierarchy
 
             if (photoObj.GetComponent<DraggableItem>() == null) Undo.AddComponent<DraggableItem>(photoObj);
             
-            Outline shadow = photoObj.GetComponent<Outline>();
-            if (shadow == null) shadow = photoObj.AddComponent<Outline>();
+            UIOutline shadow = photoObj.GetComponent<UIOutline>();
+            if (shadow == null) shadow = photoObj.AddComponent<UIOutline>();
             shadow.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f);
             shadow.effectDistance = new Vector2(2f, -3f);
 
@@ -208,8 +208,8 @@ public static class SetupSceneHierarchy
             if (bgImg == null) bgImg = bgObj.AddComponent<Image>();
             bgImg.color = new Color(0.96f, 0.94f, 0.88f, 0.98f); // off-white parchment
 
-            Outline bgOutline = bgObj.GetComponent<Outline>();
-            if (bgOutline == null) bgOutline = bgObj.AddComponent<Outline>();
+            UIOutline bgOutline = bgObj.GetComponent<UIOutline>();
+            if (bgOutline == null) bgOutline = bgObj.AddComponent<UIOutline>();
             bgOutline.effectColor = new Color(0.2f, 0.18f, 0.15f, 0.5f);
             bgOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -293,8 +293,8 @@ public static class SetupSceneHierarchy
 
             if (evObj.GetComponent<DraggableItem>() == null) Undo.AddComponent<DraggableItem>(evObj);
             
-            Outline shadow = evObj.GetComponent<Outline>();
-            if (shadow == null) shadow = evObj.AddComponent<Outline>();
+            UIOutline shadow = evObj.GetComponent<UIOutline>();
+            if (shadow == null) shadow = evObj.AddComponent<UIOutline>();
             shadow.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f);
             shadow.effectDistance = new Vector2(2f, -3f);
 
@@ -365,8 +365,8 @@ public static class SetupSceneHierarchy
 
             if (note.GetComponent<DraggableItem>() == null) Undo.AddComponent<DraggableItem>(note);
             
-            Outline shadow = note.GetComponent<Outline>();
-            if (shadow == null) shadow = note.AddComponent<Outline>();
+            UIOutline shadow = note.GetComponent<UIOutline>();
+            if (shadow == null) shadow = note.AddComponent<UIOutline>();
             shadow.effectColor = new Color(0.3f, 0.3f, 0.1f, 0.4f);
             shadow.effectDistance = new Vector2(1.5f, -1.5f);
 
@@ -485,8 +485,8 @@ public static class SetupSceneHierarchy
         if (switcherBg == null) switcherBg = switcherContainer.AddComponent<Image>();
         switcherBg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f);
 
-        Outline switcherOutline = switcherContainer.GetComponent<Outline>();
-        if (switcherOutline == null) switcherOutline = switcherContainer.AddComponent<Outline>();
+        UIOutline switcherOutline = switcherContainer.GetComponent<UIOutline>();
+        if (switcherOutline == null) switcherOutline = switcherContainer.AddComponent<UIOutline>();
         switcherOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
         switcherOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -578,8 +578,8 @@ public static class SetupSceneHierarchy
             frameImg.sprite = LoadSprite(switcherSprites[i]);
             if (frameObj.GetComponent<Button>() == null) frameObj.AddComponent<Button>();
 
-            Outline borderOutline = frameObj.GetComponent<Outline>();
-            if (borderOutline == null) borderOutline = frameObj.AddComponent<Outline>();
+            UIOutline borderOutline = frameObj.GetComponent<UIOutline>();
+            if (borderOutline == null) borderOutline = frameObj.AddComponent<UIOutline>();
             borderOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 1f);
             borderOutline.effectDistance = new Vector2(2f, 2f);
             borderOutline.enabled = (i == 0);
@@ -633,8 +633,8 @@ public static class SetupSceneHierarchy
         arrowBtnImg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f);
         if (arrowBtnObj.GetComponent<Button>() == null) arrowBtnObj.AddComponent<Button>();
 
-        Outline arrowBtnOutline = arrowBtnObj.GetComponent<Outline>();
-        if (arrowBtnOutline == null) arrowBtnOutline = arrowBtnObj.AddComponent<Outline>();
+        UIOutline arrowBtnOutline = arrowBtnObj.GetComponent<UIOutline>();
+        if (arrowBtnOutline == null) arrowBtnOutline = arrowBtnObj.AddComponent<UIOutline>();
         arrowBtnOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
         arrowBtnOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -742,8 +742,8 @@ public static class SetupSceneHierarchy
         if (notebookBg == null) notebookBg = notebookPanel.AddComponent<Image>();
         notebookBg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f);
 
-        Outline notebookOutline = notebookPanel.GetComponent<Outline>();
-        if (notebookOutline == null) notebookOutline = notebookPanel.AddComponent<Outline>();
+        UIOutline notebookOutline = notebookPanel.GetComponent<UIOutline>();
+        if (notebookOutline == null) notebookOutline = notebookPanel.AddComponent<UIOutline>();
         notebookOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
         notebookOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -809,8 +809,8 @@ public static class SetupSceneHierarchy
         nbCloseImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
         if (nbCloseBtnObj.GetComponent<Button>() == null) nbCloseBtnObj.AddComponent<Button>();
 
-        Outline nbCloseOutline = nbCloseBtnObj.GetComponent<Outline>();
-        if (nbCloseOutline == null) nbCloseOutline = nbCloseBtnObj.AddComponent<Outline>();
+        UIOutline nbCloseOutline = nbCloseBtnObj.GetComponent<UIOutline>();
+        if (nbCloseOutline == null) nbCloseOutline = nbCloseBtnObj.AddComponent<UIOutline>();
         nbCloseOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
         nbCloseOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -1051,8 +1051,8 @@ public static class SetupSceneHierarchy
         if (inspImg == null) inspImg = inspectorPanel.AddComponent<Image>();
         inspImg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f);
 
-        Outline inspOutline = inspectorPanel.GetComponent<Outline>();
-        if (inspOutline == null) inspOutline = inspectorPanel.AddComponent<Outline>();
+        UIOutline inspOutline = inspectorPanel.GetComponent<UIOutline>();
+        if (inspOutline == null) inspOutline = inspectorPanel.AddComponent<UIOutline>();
         inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
         inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -1165,8 +1165,8 @@ public static class SetupSceneHierarchy
         inspCloseImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
         if (inspCloseObj.GetComponent<Button>() == null) inspCloseObj.AddComponent<Button>();
 
-        Outline inspCloseOutline = inspCloseObj.GetComponent<Outline>();
-        if (inspCloseOutline == null) inspCloseOutline = inspCloseObj.AddComponent<Outline>();
+        UIOutline inspCloseOutline = inspCloseObj.GetComponent<UIOutline>();
+        if (inspCloseOutline == null) inspCloseOutline = inspCloseObj.AddComponent<UIOutline>();
         inspCloseOutline.effectColor = Color.white;
         inspCloseOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -1416,8 +1416,8 @@ public static class SetupSceneHierarchy
         if (badgeBgImg == null) badgeBgImg = badgeBgObj.AddComponent<Image>();
         badgeBgImg.color = new Color(0.8f, 0.1f, 0.1f, 1f);
 
-        Outline badgeOutline = badgeBgObj.GetComponent<Outline>();
-        if (badgeOutline == null) badgeOutline = badgeBgObj.AddComponent<Outline>();
+        UIOutline badgeOutline = badgeBgObj.GetComponent<UIOutline>();
+        if (badgeOutline == null) badgeOutline = badgeBgObj.AddComponent<UIOutline>();
         badgeOutline.effectColor = Color.white;
         badgeOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -1473,8 +1473,8 @@ public static class SetupSceneHierarchy
         if (trayImg == null) trayImg = bagTray.AddComponent<Image>();
         trayImg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f);
 
-        Outline trayOutline = bagTray.GetComponent<Outline>();
-        if (trayOutline == null) trayOutline = bagTray.AddComponent<Outline>();
+        UIOutline trayOutline = bagTray.GetComponent<UIOutline>();
+        if (trayOutline == null) trayOutline = bagTray.AddComponent<UIOutline>();
         trayOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
         trayOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
@@ -1594,8 +1594,8 @@ public static class SetupSceneHierarchy
         trayCloseImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
         if (trayCloseObj.GetComponent<Button>() == null) trayCloseObj.AddComponent<Button>();
 
-        Outline trayCloseOutline = trayCloseObj.GetComponent<Outline>();
-        if (trayCloseOutline == null) trayCloseOutline = trayCloseObj.AddComponent<Outline>();
+        UIOutline trayCloseOutline = trayCloseObj.GetComponent<UIOutline>();
+        if (trayCloseOutline == null) trayCloseOutline = trayCloseObj.AddComponent<UIOutline>();
         trayCloseOutline.effectColor = Color.white;
         trayCloseOutline.effectDistance = new Vector2(1f, 1f);
 
@@ -1651,8 +1651,8 @@ public static class SetupSceneHierarchy
         if (fsImg == null) fsImg = finalSuspectCard.AddComponent<Image>();
         fsImg.color = new Color(0.15f, 0.05f, 0.05f, 0.65f);
 
-        Outline fsOutline = finalSuspectCard.GetComponent<Outline>();
-        if (fsOutline == null) fsOutline = finalSuspectCard.AddComponent<Outline>();
+        UIOutline fsOutline = finalSuspectCard.GetComponent<UIOutline>();
+        if (fsOutline == null) fsOutline = finalSuspectCard.AddComponent<UIOutline>();
         fsOutline.effectColor = Color.red;
         fsOutline.effectDistance = new Vector2(2f, 2f);
 
