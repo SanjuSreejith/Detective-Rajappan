@@ -15,5 +15,13 @@ MonoBehaviour:
   speakerName: Maid
   npcDialogue: I should go downstairs.
   voiceLine: {fileID: 0}
-  choices: []
+  choices:
+  - choiceText: OK
+    playerResponse: Ok...
+    nextNode: {fileID: 0}
+    requiresClue: 0
+    requiredClueID: 
+    suspicionChange: 0
+    trustChange: 0
+    gameOver: 0
   endConversation: 1
