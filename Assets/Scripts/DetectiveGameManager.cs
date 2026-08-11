@@ -444,6 +444,8 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void Update()
     {
+        EnsureTextCanvasActive();
+
         // Handle notification fade out
         if (notificationTimer > 0f)
         {
@@ -455,6 +457,30 @@ public class DetectiveGameManager : MonoBehaviour
         }
 
         UpdateGlowHighlights();
+    }
+
+    private void EnsureTextCanvasActive()
+    {
+        GameObject textCanvasObj = GameObject.Find("TextCanvas");
+        if (textCanvasObj == null) textCanvasObj = GameObject.Find("Textcanvas");
+        if (textCanvasObj == null) textCanvasObj = GameObject.Find("Text Canvas");
+
+        if (textCanvasObj != null)
+        {
+            if (!textCanvasObj.activeSelf)
+                textCanvasObj.SetActive(true);
+
+            Canvas c = textCanvasObj.GetComponent<Canvas>();
+            if (c != null && !c.enabled)
+                c.enabled = true;
+
+            CanvasGroup cg = textCanvasObj.GetComponent<CanvasGroup>();
+            if (cg != null)
+            {
+                cg.alpha = 1f;
+                cg.blocksRaycasts = true;
+            }
+        }
     }
 
     private void InitializeClueDatabase()
@@ -665,70 +691,78 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void SetupBoardElements()
     {
-        // Find the World-Space canvas
+        // Find the UI Canvas (HUDCanvas or root Canvas)
         GameObject boardCanvasObj = GameObject.Find("Canvas");
-        if (boardCanvasObj == null)
+        GameObject hudCanvasObj = GameObject.Find("HUDCanvas");
+
+        if (hudCanvasObj == null && boardCanvasObj != null) hudCanvasObj = boardCanvasObj;
+        if (hudCanvasObj == null)
         {
-            Debug.LogError("World Space Canvas not found!");
+            Debug.LogError("HUD Canvas not found!");
             return;
         }
-        Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
-        boardCanvas.worldCamera = Camera.main;
 
-        // Ensure the World-Space Canvas has a GraphicRaycaster component for clicking pins/cards
-        GraphicRaycaster raycaster = boardCanvasObj.GetComponent<GraphicRaycaster>();
-        if (raycaster == null)
+        // Create or find a centered Suspect Board UI Panel in HUDCanvas
+        Transform boardPanelTrans = hudCanvasObj.transform.Find("SuspectBoardUIPanel");
+        GameObject boardPanelObj;
+        if (boardPanelTrans == null)
         {
-            raycaster = boardCanvasObj.AddComponent<GraphicRaycaster>();
+            boardPanelObj = new GameObject("SuspectBoardUIPanel");
+            boardPanelObj.transform.SetParent(hudCanvasObj.transform, false);
+            boardPanelObj.transform.SetAsFirstSibling();
+        }
+        else
+        {
+            boardPanelObj = boardPanelTrans.gameObject;
         }
 
-        // Assign materials
-        GameObject suspectBoardObj = GameObject.Find("SuspectBoard");
-        if (suspectBoardObj != null)
+        RectTransform boardPanelRect = boardPanelObj.GetComponent<RectTransform>();
+        if (boardPanelRect == null) boardPanelRect = boardPanelObj.AddComponent<RectTransform>();
+
+        // Center on screen
+        boardPanelRect.anchorMin = new Vector2(0.5f, 0.5f);
+        boardPanelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        boardPanelRect.pivot = new Vector2(0.5f, 0.5f);
+        boardPanelRect.anchoredPosition = Vector2.zero;
+        boardPanelRect.sizeDelta = new Vector2(1080f, 600f);
+
+        Image boardPanelImg = boardPanelObj.GetComponent<Image>();
+        if (boardPanelImg == null) boardPanelImg = boardPanelObj.AddComponent<Image>();
+
+        // Load corkboard texture
+        Sprite boardSprite = LoadSpriteSecure("detective_board_texture");
+        if (boardSprite != null)
         {
-            MeshRenderer renderer = suspectBoardObj.GetComponent<MeshRenderer>();
-            Material boardMat = Resources.Load<Material>("BoardMaterial");
-            if (renderer != null && boardMat != null)
-            {
-                renderer.sharedMaterial = boardMat;
-                
-                // Dynamically apply the realistic detective board texture
-                Sprite sprite = LoadSpriteSecure("detective_board_texture");
-                if (sprite != null && sprite.texture != null)
-                {
-                    boardMat.mainTexture = sprite.texture;
-                    if (boardMat.HasProperty("_BaseMap"))
-                    {
-                        boardMat.SetTexture("_BaseMap", sprite.texture);
-                    }
-                    
-                    // Make the background board texture dim and dark initially
-                    Color dimColor = new Color(0.2f, 0.18f, 0.16f, 1f); // Very dim dark brown
-                    boardMat.color = dimColor;
-                    if (boardMat.HasProperty("_BaseColor"))
-                    {
-                        boardMat.SetColor("_BaseColor", dimColor);
-                    }
-                }
-            }
+            boardPanelImg.sprite = boardSprite;
+            boardPanelImg.color = Color.white;
+        }
+        else
+        {
+            boardPanelImg.color = new Color(0.25f, 0.18f, 0.12f, 1f); // Dark corkboard brown fallback
+        }
 
-            // Unparent the canvas to avoid inheriting non-uniform scale from SuspectBoard.
-            // Move it slightly in front of the board (Z = 0.06f units in front).
-            boardCanvas.transform.SetParent(null);
-            boardCanvas.transform.position = suspectBoardObj.transform.position + Vector3.back * 0.06f;
-            
-            // Force Canvas to use identity rotation to ensure all text and cards render right-side up (not mirrored or flipped)
-            boardCanvas.transform.rotation = Quaternion.identity;
-            boardCanvas.transform.localScale = new Vector3(0.0035f, 0.0035f, 0.0035f);
+        // Add subtle gold/dark border outline
+        UIOutline boardOutline = boardPanelObj.GetComponent<UIOutline>();
+        if (boardOutline == null) boardOutline = boardPanelObj.AddComponent<UIOutline>();
+        boardOutline.effectColor = new Color(0.1f, 0.06f, 0.03f, 0.9f);
+        boardOutline.effectDistance = new Vector2(3f, -3f);
 
-            // Set high-quality canvas scaling settings
-            CanvasScaler scaler = boardCanvas.GetComponent<CanvasScaler>();
-            if (scaler != null)
+        // If boardCanvas is a separate GameObject, parent it to boardPanelObj so cards position relative to center
+        if (boardCanvasObj != null && boardCanvasObj != hudCanvasObj)
+        {
+            boardCanvasObj.transform.SetParent(boardPanelObj.transform, false);
+            RectTransform bRect = boardCanvasObj.GetComponent<RectTransform>();
+            if (bRect != null)
             {
-                scaler.referencePixelsPerUnit = 100f;
-                scaler.dynamicPixelsPerUnit = 10f; // Extremely sharp world-space text
+                bRect.anchorMin = Vector2.zero;
+                bRect.anchorMax = Vector2.one;
+                bRect.offsetMin = Vector2.zero;
+                bRect.offsetMax = Vector2.zero;
+                bRect.localScale = Vector3.one;
             }
         }
+
+        GameObject boardCanvas = (boardCanvasObj != null && boardCanvasObj != hudCanvasObj) ? boardCanvasObj : boardPanelObj;
 
         // Create MaidPhoto if missing
         GameObject maidNamePlate = GameObject.Find("MaidName");
@@ -1309,14 +1343,29 @@ public class DetectiveGameManager : MonoBehaviour
         finalAccuseBtnObj.SetActive(false); // Hidden until a card is snapped
     }
 
+    private Camera GetBoardCamera()
+    {
+        GameObject suspectBoardObj = GameObject.Find("SuspectBoard");
+        if (suspectBoardObj != null && suspectBoardObj.scene.isLoaded)
+        {
+            GameObject[] rootObjs = suspectBoardObj.scene.GetRootGameObjects();
+            foreach (GameObject root in rootObjs)
+            {
+                Camera cam = root.GetComponentInChildren<Camera>(true);
+                if (cam != null) return cam;
+            }
+        }
+        return Camera.main;
+    }
+
     private void SetupCamera()
     {
-        Camera mainCam = Camera.main;
-        if (mainCam != null)
+        Camera boardCam = GetBoardCamera();
+        if (boardCam != null)
         {
-            if (mainCam.GetComponent<CameraController>() == null)
+            if (boardCam.GetComponent<CameraController>() == null)
             {
-                mainCam.gameObject.AddComponent<CameraController>();
+                boardCam.gameObject.AddComponent<CameraController>();
             }
         }
     }
