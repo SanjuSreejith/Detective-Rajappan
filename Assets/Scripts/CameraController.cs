@@ -29,10 +29,30 @@ public class CameraController : MonoBehaviour
     private void Start()
     {
         cam = GetComponent<Camera>();
-        
-        // Force initial camera positioning to look at the board center (Z=2.8f fits board vertically)
-        transform.position = new Vector3(0.948f, 1.052f, 2.8f);
-        transform.rotation = Quaternion.identity;
+        PositionCameraToBoard();
+    }
+
+    private void OnEnable()
+    {
+        if (cam == null) cam = GetComponent<Camera>();
+        PositionCameraToBoard();
+    }
+
+    public void PositionCameraToBoard()
+    {
+        GameObject suspectBoard = GameObject.Find("SuspectBoard");
+        if (suspectBoard != null)
+        {
+            Vector3 bPos = suspectBoard.transform.position;
+            // Frame camera directly in front of SuspectBoard
+            transform.position = new Vector3(bPos.x, bPos.y, bPos.z - 2.2f);
+            transform.rotation = Quaternion.identity;
+        }
+        else
+        {
+            transform.position = new Vector3(0.948f, 1.052f, 2.8f);
+            transform.rotation = Quaternion.identity;
+        }
         
         targetZ = transform.position.z;
         targetPosition = transform.position;
