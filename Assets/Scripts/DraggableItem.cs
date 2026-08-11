@@ -72,7 +72,12 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         {
             if (!wasDragged)
             {
-                if (DetectiveGameManager.Instance != null)
+                Pin cardPin = GetComponentInChildren<Pin>();
+                if (ConnectionManager.Instance != null && ConnectionManager.Instance.IsConnecting() && cardPin != null)
+                {
+                    ConnectionManager.Instance.OnPinClicked(cardPin);
+                }
+                else if (DetectiveGameManager.Instance != null)
                 {
                     DetectiveGameManager.Instance.InspectClue(gameObject.name);
                 }
@@ -115,12 +120,12 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 rectTransform.sizeDelta = new Vector2(99f, 119f);
             }
             
-            // Position under mouse in World Space
+            // Position under mouse in UI/World Space
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
                 eventData.position, 
-                Camera.main, 
+                eventData.pressEventCamera, 
                 out Vector2 localPoint
             ))
             {
@@ -138,7 +143,7 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
                 eventData.position, 
-                Camera.main, 
+                eventData.pressEventCamera, 
                 out Vector2 localPoint
             ))
             {
