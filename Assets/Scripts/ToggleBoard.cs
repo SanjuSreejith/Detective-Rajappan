@@ -14,16 +14,32 @@ public class TriggerKeyObject : MonoBehaviour
 
     private bool playerInside = false;
 
+    private bool IsTextCanvas(GameObject obj)
+    {
+        if (obj == null) return false;
+        string n = obj.name.ToLower().Replace(" ", "");
+        return n == "textcanvas";
+    }
+
     private void Start()
     {
-        if (objectToShow != null)
+        if (objectToShow != null && !IsTextCanvas(objectToShow))
             objectToShow.SetActive(false);
+        else if (objectToShow != null && IsTextCanvas(objectToShow))
+            objectToShow.SetActive(true);
     }
 
     private void Update()
     {
         if (objectToShow == null)
             return;
+
+        if (IsTextCanvas(objectToShow))
+        {
+            if (!objectToShow.activeSelf)
+                objectToShow.SetActive(true);
+            return;
+        }
 
         if (!playerInside)
         {
@@ -61,7 +77,7 @@ public class TriggerKeyObject : MonoBehaviour
         {
             playerInside = false;
 
-            if (objectToShow != null)
+            if (objectToShow != null && !IsTextCanvas(objectToShow))
                 objectToShow.SetActive(false);
 
             Debug.Log("PLAYER EXITED");

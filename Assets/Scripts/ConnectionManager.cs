@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class ConnectionManager : MonoBehaviour
 {
@@ -13,7 +14,11 @@ public class ConnectionManager : MonoBehaviour
     private List<ConnectionLine> activeConnections = new List<ConnectionLine>();
     public List<ConnectionLine> GetActiveConnections() { return activeConnections; }
     private Pin selectedPin;
+    public bool IsConnecting() => selectedPin != null;
+
     private LineRenderer tempLineRenderer;
+    private List<RectTransform> tempUISegments = new List<RectTransform>();
+    private Transform tempUIContainer;
 
     private void Awake()
     {
@@ -27,7 +32,6 @@ public class ConnectionManager : MonoBehaviour
 
     private void Start()
     {
-        // Dynamically load the material if it was not assigned in the inspector
         if (redStringMaterial == null)
         {
             redStringMaterial = Resources.Load<Material>("RedMaterial");
@@ -35,7 +39,6 @@ public class ConnectionManager : MonoBehaviour
 
         if (redStringMaterial != null)
         {
-            // Use an Unlit shader so the connection lines are vibrant red and not affected by lighting shadows
             Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
             if (unlitShader == null) unlitShader = Shader.Find("Sprites/Default");
             if (unlitShader != null)
@@ -61,6 +64,41 @@ public class ConnectionManager : MonoBehaviour
         tempLineRenderer.positionCount = 2;
         tempLineRenderer.material = redStringMaterial;
         tempLineRenderer.enabled = false;
+    }
+
+    private void CreateTempUISegments()
+    {
+        if (tempUIContainer != null) return;
+
+        GameObject targetParent = GameObject.Find("SuspectBoardUIPanel");
+        if (targetParent == null) targetParent = GameObject.Find("HUDCanvas");
+        if (targetParent == null) targetParent = GameObject.Find("Canvas");
+
+        Transform parentTrans = targetParent != null ? targetParent.transform : transform;
+
+        GameObject containerObj = new GameObject("TempRedStringUI");
+        containerObj.transform.SetParent(parentTrans, false);
+        tempUIContainer = containerObj.transform;
+
+        int segCount = 8;
+        for (int i = 0; i < segCount; i++)
+        {
+            GameObject segObj = new GameObject($"TempSeg_{i}");
+            segObj.transform.SetParent(tempUIContainer, false);
+
+            RectTransform rt = segObj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+
+            segObj.AddComponent<CanvasRenderer>();
+            Image img = segObj.AddComponent<Image>();
+            img.color = new Color(0.95f, 0.15f, 0.15f, 0.95f);
+            img.raycastTarget = false;
+
+            tempUISegments.Add(rt);
+        }
+        tempUIContainer.gameObject.SetActive(false);
     }
 
     private void Update()
@@ -89,7 +127,7 @@ public class ConnectionManager : MonoBehaviour
         {
             // Start a new connection
             selectedPin = clickedPin;
-            tempLineRenderer.enabled = true;
+            if (tempLineRenderer != null) tempLineRenderer.enabled = true;
         }
         else if (selectedPin == clickedPin)
         {
@@ -111,8 +149,7 @@ public class ConnectionManager : MonoBehaviour
                 CreateConnection(selectedPin, clickedPin);
             }
             
-            selectedPin = null;
-            tempLineRenderer.enabled = false;
+            CancelConnection();
         }
     }
 
@@ -160,24 +197,59 @@ public class ConnectionManager : MonoBehaviour
     private void UpdateTempLine()
     {
         if (selectedPin == null) return;
-
-        Vector3 startPos = selectedPin.GetPinTipWorldPosition();
-        startPos.z += -0.06f; // slight Z offset
-        
-        // Find world position of mouse on the same Z plane as startPin
         if (Mouse.current == null) return;
-        Vector2 mousePos = Mouse.current.position.ReadValue();
-        Vector3 mouseScreenPos = new Vector3(mousePos.x, mousePos.y, Mathf.Abs(Camera.main.transform.position.z - startPos.z));
-        Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
-        
-        tempLineRenderer.SetPosition(0, startPos);
-        tempLineRenderer.SetPosition(1, mouseWorldPos);
+
+        if (tempUIContainer == null) CreateTempUISegments();
+        if (tempUIContainer != null && !tempUIContainer.gameObject.activeSelf)
+            tempUIContainer.gameObject.SetActive(true);
+
+        RectTransform canvasRect = tempUIContainer?.parent as RectTransform;
+        if (canvasRect != null)
+        {
+            Vector2 startPos, mousePos;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, selectedPin.GetPinTipWorldPosition(), null, out startPos);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, Mouse.current.position.ReadValue(), null, out mousePos);
+
+            int count = tempUISegments.Count;
+            for (int i = 0; i < count; i++)
+            {
+                float t1 = i / (float)count;
+                float t2 = (i + 1) / (float)count;
+
+                Vector2 p1 = Vector2.Lerp(startPos, mousePos, t1);
+                Vector2 p2 = Vector2.Lerp(startPos, mousePos, t2);
+
+                Vector2 center = (p1 + p2) * 0.5f;
+                Vector2 dir = p2 - p1;
+                float len = dir.magnitude;
+                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+
+                RectTransform rt = tempUISegments[i];
+                rt.anchoredPosition = center;
+                rt.sizeDelta = new Vector2(len + 0.6f, 5f);
+                rt.localRotation = Quaternion.Euler(0f, 0f, angle);
+            }
+        }
+
+        // 3D LineRenderer fallback
+        if (Camera.main != null && tempLineRenderer != null && tempLineRenderer.enabled)
+        {
+            Vector3 startPos3D = selectedPin.GetPinTipWorldPosition();
+            startPos3D.z += -0.06f;
+            Vector2 mouseScreen = Mouse.current.position.ReadValue();
+            Vector3 mouseScreenPos = new Vector3(mouseScreen.x, mouseScreen.y, Mathf.Abs(Camera.main.transform.position.z - startPos3D.z));
+            Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
+
+            tempLineRenderer.SetPosition(0, startPos3D);
+            tempLineRenderer.SetPosition(1, mouseWorldPos);
+        }
     }
 
     public void CancelConnection()
     {
         selectedPin = null;
-        tempLineRenderer.enabled = false;
+        if (tempLineRenderer != null) tempLineRenderer.enabled = false;
+        if (tempUIContainer != null) tempUIContainer.gameObject.SetActive(false);
     }
 
     public void UpdateConnections()
@@ -202,8 +274,9 @@ public class ConnectionManager : MonoBehaviour
     public bool AreConnected(string cardA, string cardB)
     {
         return activeConnections.Exists(c => 
-            (c.startPin.cardName == cardA && c.endPin.cardName == cardB) || 
-            (c.startPin.cardName == cardB && c.endPin.cardName == cardA)
+            (c.startPin != null && c.endPin != null) &&
+            ((c.startPin.cardName == cardA && c.endPin.cardName == cardB) || 
+             (c.startPin.cardName == cardB && c.endPin.cardName == cardA))
         );
     }
 }
