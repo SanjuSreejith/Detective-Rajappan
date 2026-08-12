@@ -5,29 +5,15 @@ using UnityEngine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 
-// This script triggers automatically after Unity recompiles and the Editor gains focus.
-// It creates the room scene with all 12 traditional Kerala objects as procedural 3D assets.
-[InitializeOnLoad]
+// Editor tool to generate the room scene with all 12 traditional Kerala objects as procedural 3D assets.
+// Access via menu: Detective -> Generate Room Scene (Manual)
 public static class RoomSceneAutoBuilder
 {
-    private const string DONE_KEY = "RoomSceneAutoBuilder_Done_v4";
-
-    static RoomSceneAutoBuilder()
-    {
-        if (!SessionState.GetBool(DONE_KEY, false))
-        {
-            EditorApplication.delayCall += BuildRoomScene;
-        }
-    }
-
     [MenuItem("Detective/Generate Room Scene (Manual)")]
     public static void BuildRoomSceneManual() => BuildRoomScene();
 
     private static void BuildRoomScene()
     {
-        // Guard: only run once per editor session
-        if (SessionState.GetBool(DONE_KEY, false)) return;
-        SessionState.SetBool(DONE_KEY, true);
 
         Debug.Log("[RoomBuilder] Starting room scene generation...");
 

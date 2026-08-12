@@ -48,17 +48,17 @@ public class DetectiveGameManager : MonoBehaviour
     private string snappedSuspectId = ""; // suspect currently snapped in final slot
     private GameObject finalAccuseBtnObj;
     private TextMeshProUGUI finalAccuseTxt;
-    
+
     // Diary Pagination
     private int diaryCurrentPage = 0;
     private TextMeshProUGUI diaryLeftPageText;
     private TextMeshProUGUI diaryRightPageText;
     private Button diaryNextBtn;
     private Button diaryPrevBtn;
-    
+
     private AudioSource correctAudioSource;
     private AudioSource wrongAudioSource;
-    
+
     private GameObject bagTray;
     private GameObject bagContentPanel;
     private GameObject bagButtonObj;
@@ -104,7 +104,7 @@ public class DetectiveGameManager : MonoBehaviour
             return;
         }
         Instance = this;
-        
+
         InitializeClueDatabase();
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
     }
@@ -160,10 +160,10 @@ public class DetectiveGameManager : MonoBehaviour
         if (existingHUDCanvas != null)
         {
             hudCanvas = existingHUDCanvas;
-            
+
             // Resolve all references to pre-existing UI elements
             notificationToast = hudCanvas.transform.Find("ToastToast")?.GetComponent<TextMeshProUGUI>();
-            
+
             notebookPanel = hudCanvas.transform.Find("NotebookPanel")?.gameObject;
             if (notebookPanel != null)
             {
@@ -192,10 +192,10 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     notebookBg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f); // Dark charcoal
                 }
-                UIOutline notebookOutline = notebookPanel.GetComponent<UIOutline>();
-                if (notebookOutline == null) notebookOutline = notebookPanel.AddComponent<UIOutline>();
-                notebookOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold outline
-                notebookOutline.effectDistance = new Vector2(1.5f, 1.5f);
+                // Outline notebookOutline = notebookPanel.GetComponent<Outline>();
+                // if (notebookOutline == null) notebookOutline = notebookPanel.AddComponent<Outline>();
+                // notebookOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold outline
+                // notebookOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
                 Transform nbTitle = notebookPanel.transform.Find("NotebookTitle");
                 if (nbTitle != null)
@@ -212,15 +212,15 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     nbClose.onClick.RemoveAllListeners();
                     nbClose.onClick.AddListener(ToggleNotebook);
-                    
+
                     Image closeImg = nbClose.GetComponent<Image>();
                     if (closeImg != null)
                     {
                         closeImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
                     }
-                    UIOutline closeOutline = nbClose.GetComponent<UIOutline>();
-                    if (closeOutline == null) closeOutline = nbClose.gameObject.AddComponent<UIOutline>();
-                    closeOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
+                    // Outline closeOutline = nbClose.gameObject.GetComponent<Outline>();
+                    // if (closeOutline == null) closeOutline = nbClose.gameObject.AddComponent<Outline>();
+                    // closeOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
                 }
 
                 notebookLogText = notebookPanel.transform.Find("LogScrollView/Viewport/Content")?.GetComponent<TextMeshProUGUI>();
@@ -232,7 +232,7 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     notebookLogText.color = new Color(0.9f, 0.9f, 0.9f, 1f); // Off-white log text
                 }
-                
+
                 Transform solveBtnTransform = notebookPanel.transform.Find("SolveButton");
                 if (solveBtnTransform != null)
                 {
@@ -240,7 +240,7 @@ public class DetectiveGameManager : MonoBehaviour
                     solveBtnTransform.gameObject.SetActive(false);
                 }
             }
-            
+
             Transform toggleBtnTransform = hudCanvas.transform.Find("ToggleNotebookButton");
             if (toggleBtnTransform != null)
             {
@@ -248,7 +248,8 @@ public class DetectiveGameManager : MonoBehaviour
                 if (toggleBtn != null)
                 {
                     toggleBtn.onClick.RemoveAllListeners();
-                    toggleBtn.onClick.AddListener(() => {
+                    toggleBtn.onClick.AddListener(() =>
+                    {
                         if (notebookPanel != null)
                         {
                             notebookPanel.transform.SetAsLastSibling();
@@ -257,7 +258,7 @@ public class DetectiveGameManager : MonoBehaviour
                     });
                 }
             }
-            
+
             inspectorBg = hudCanvas.transform.Find("InspectorBg")?.gameObject;
             if (inspectorBg != null)
             {
@@ -265,20 +266,21 @@ public class DetectiveGameManager : MonoBehaviour
                 if (bgBtn != null)
                 {
                     bgBtn.onClick.RemoveAllListeners();
-                    bgBtn.onClick.AddListener(() => {
+                    bgBtn.onClick.AddListener(() =>
+                    {
                         if (inspectorPanel != null) inspectorPanel.SetActive(false);
                         inspectorBg.SetActive(false);
                     });
                 }
             }
-            
+
             inspectorPanel = hudCanvas.transform.Find("InspectorPanel")?.gameObject;
             if (inspectorPanel != null)
             {
                 inspectorArt = inspectorPanel.transform.Find("InspectorArt")?.GetComponent<Image>();
                 inspectorTitle = inspectorPanel.transform.Find("InspectorTitle")?.GetComponent<TextMeshProUGUI>();
                 inspectorText = inspectorPanel.transform.Find("InspectorText")?.GetComponent<TextMeshProUGUI>();
-                
+
                 // Position panel on leftmost side of the screen with a 30px gap
                 RectTransform inspRect = inspectorPanel.GetComponent<RectTransform>();
                 if (inspRect != null)
@@ -296,17 +298,17 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     inspBg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f); // Dark charcoal
                 }
-                UIOutline inspOutline = inspectorPanel.GetComponent<UIOutline>();
-                if (inspOutline == null) inspOutline = inspectorPanel.AddComponent<UIOutline>();
-                inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold outline
-                inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
+                // Outline inspOutline = inspectorPanel.GetComponent<Outline>();
+                // if (inspOutline == null) inspOutline = inspectorPanel.AddComponent<Outline>();
+                // inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f); // Gold outline
+                // inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
                 // Enable word wrapping and overflow settings on the description text
                 if (inspectorText != null)
                 {
                     inspectorText.enableWordWrapping = true;
                     inspectorText.overflowMode = TextOverflowModes.Overflow;
-                    
+
                     RectTransform textRect = inspectorText.GetComponent<RectTransform>();
                     if (textRect != null)
                     {
@@ -321,13 +323,14 @@ public class DetectiveGameManager : MonoBehaviour
                 if (insClose != null)
                 {
                     insClose.onClick.RemoveAllListeners();
-                    insClose.onClick.AddListener(() => {
+                    insClose.onClick.AddListener(() =>
+                    {
                         inspectorPanel.SetActive(false);
                         if (inspectorBg != null) inspectorBg.SetActive(false);
                     });
                 }
             }
-            
+
             victoryPanel = hudCanvas.transform.Find("VictoryPanel")?.gameObject;
             if (victoryPanel != null)
             {
@@ -344,7 +347,7 @@ public class DetectiveGameManager : MonoBehaviour
                     restBtn.onClick.AddListener(() => UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name));
                 }
             }
-            
+
             bagButtonObj = hudCanvas.transform.Find("BagButton")?.gameObject;
             if (bagButtonObj != null)
             {
@@ -356,7 +359,7 @@ public class DetectiveGameManager : MonoBehaviour
                     bagBtn.onClick.AddListener(ToggleBag);
                 }
             }
-            
+
             bagTray = hudCanvas.transform.Find("BagTray")?.gameObject;
             if (bagTray != null)
             {
@@ -368,16 +371,16 @@ public class DetectiveGameManager : MonoBehaviour
                     trayClose.onClick.AddListener(ToggleBag);
                 }
             }
-            
+
             GameObject finalSuspectCard = hudCanvas.transform.Find("FinalSuspectCard")?.gameObject;
             if (finalSuspectCard != null)
             {
                 finalSuspectSlotRect = finalSuspectCard.GetComponent<RectTransform>();
             }
-            
+
             bagClosedSprite = LoadTransparentSpriteFromDisk("clue_bag_closed");
             bagOpenSprite = LoadTransparentSpriteFromDisk("clue_bag_open");
-            
+
             // Scan for audio feedback sources in hierarchy
             GameObject correctObj = GameObject.Find("CorrectAudio");
             if (correctObj != null)
@@ -399,13 +402,13 @@ public class DetectiveGameManager : MonoBehaviour
                     wrongAudioSource.Stop();
                 }
             }
-            
+
             EvaluateAllBoardDeductions();
         }
         else
         {
             CreateHUD();
-            
+
             GameObject correctObj = GameObject.Find("CorrectAudio");
             if (correctObj != null)
             {
@@ -672,7 +675,7 @@ public class DetectiveGameManager : MonoBehaviour
         {
             GameObject correctObj = GameObject.Find("CorrectAudio");
             if (correctObj != null) correctAudioSource = correctObj.GetComponent<AudioSource>();
-            
+
             GameObject wrongObj = GameObject.Find("WrongAudio");
             if (wrongObj != null) wrongAudioSource = wrongObj.GetComponent<AudioSource>();
         }
@@ -733,19 +736,40 @@ public class DetectiveGameManager : MonoBehaviour
         Sprite boardSprite = LoadSpriteSecure("detective_board_texture");
         if (boardSprite != null)
         {
-            boardPanelImg.sprite = boardSprite;
-            boardPanelImg.color = Color.white;
-        }
-        else
-        {
-            boardPanelImg.color = new Color(0.25f, 0.18f, 0.12f, 1f); // Dark corkboard brown fallback
-        }
+            MeshRenderer renderer = suspectBoardObj.GetComponent<MeshRenderer>();
+            Material boardMat = Resources.Load<Material>("BoardMaterial");
+            if (renderer != null && boardMat != null)
+            {
+                renderer.sharedMaterial = boardMat;
 
-        // Add subtle gold/dark border outline
-        UIOutline boardOutline = boardPanelObj.GetComponent<UIOutline>();
-        if (boardOutline == null) boardOutline = boardPanelObj.AddComponent<UIOutline>();
-        boardOutline.effectColor = new Color(0.1f, 0.06f, 0.03f, 0.9f);
-        boardOutline.effectDistance = new Vector2(3f, -3f);
+                // Dynamically apply the realistic detective board texture
+                Sprite sprite = LoadSpriteSecure("detective_board_texture");
+                if (sprite != null && sprite.texture != null)
+                {
+                    boardMat.mainTexture = sprite.texture;
+                    if (boardMat.HasProperty("_BaseMap"))
+                    {
+                        boardMat.SetTexture("_BaseMap", sprite.texture);
+                    }
+
+                    // Make the background board texture dim and dark initially
+                    Color dimColor = new Color(0.2f, 0.18f, 0.16f, 1f); // Very dim dark brown
+                    boardMat.color = dimColor;
+                    if (boardMat.HasProperty("_BaseColor"))
+                    {
+                        boardMat.SetColor("_BaseColor", dimColor);
+                    }
+                }
+            }
+
+            // Unparent the canvas to avoid inheriting non-uniform scale from SuspectBoard.
+            // Move it slightly in front of the board (Z = 0.06f units in front).
+            boardCanvas.transform.SetParent(null);
+            boardCanvas.transform.position = suspectBoardObj.transform.position + Vector3.back * 0.06f;
+
+            // Force Canvas to use identity rotation to ensure all text and cards render right-side up (not mirrored or flipped)
+            boardCanvas.transform.rotation = Quaternion.identity;
+            boardCanvas.transform.localScale = new Vector3(0.0035f, 0.0035f, 0.0035f);
 
         // If boardCanvas is a separate GameObject, parent it to boardPanelObj so cards position relative to center
         if (boardCanvasObj != null && boardCanvasObj != hudCanvasObj)
@@ -770,12 +794,12 @@ public class DetectiveGameManager : MonoBehaviour
         {
             GameObject maidPhotoCard = new GameObject("MaidPhoto");
             maidPhotoCard.transform.SetParent(boardCanvas.transform, false);
-            
+
             RectTransform rect = maidPhotoCard.AddComponent<RectTransform>();
             rect.anchorMin = new Vector2(0.5f, 0.5f);
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(162f, 198f);
-            
+
             maidPhotoCard.AddComponent<CanvasRenderer>();
             Image img = maidPhotoCard.AddComponent<Image>();
             img.color = Color.white;
@@ -820,10 +844,10 @@ public class DetectiveGameManager : MonoBehaviour
                     card.AddComponent<DraggableItem>();
 
                 // Add drop-shadow Outline to lift it off the corkboard
-                UIOutline cardShadow = card.GetComponent<UIOutline>();
-                if (cardShadow == null) cardShadow = card.AddComponent<UIOutline>();
-                cardShadow.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f); // soft dark shadow
-                cardShadow.effectDistance = new Vector2(2f, -3f);
+                // Outline cardShadow = card.GetComponent<Outline>();
+                // if (cardShadow == null) cardShadow = card.AddComponent<Outline>();
+                // cardShadow.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f); // soft dark shadow
+                // cardShadow.effectDistance = new Vector2(2f, -3f);
 
                 Image img = card.GetComponent<Image>();
                 if (img != null && clueLookup.ContainsKey(id))
@@ -868,10 +892,10 @@ public class DetectiveGameManager : MonoBehaviour
                 if (note.GetComponent<DraggableItem>() == null)
                     note.AddComponent<DraggableItem>();
 
-                UIOutline outline = note.GetComponent<UIOutline>();
-                if (outline == null) outline = note.AddComponent<UIOutline>();
-                outline.effectColor = new Color(0.3f, 0.3f, 0.1f, 0.4f);
-                outline.effectDistance = new Vector2(1.5f, -1.5f);
+                // Outline outline = note.GetComponent<Outline>();
+                // if (outline == null) outline = note.AddComponent<Outline>();
+                // outline.effectColor = new Color(0.3f, 0.3f, 0.1f, 0.4f);
+                // outline.effectDistance = new Vector2(1.5f, -1.5f);
 
                 Transform pinObj = note.transform.Find("Pin");
                 if (pinObj != null)
@@ -910,15 +934,15 @@ public class DetectiveGameManager : MonoBehaviour
         switcherRect.anchorMin = new Vector2(0.5f, 0.5f);
         switcherRect.anchorMax = new Vector2(0.5f, 0.5f);
         switcherRect.pivot = new Vector2(0.5f, 0.5f);
-        switcherRect.anchoredPosition = new Vector2(-616.5f, 40f); 
+        switcherRect.anchoredPosition = new Vector2(-616.5f, 40f);
         switcherRect.sizeDelta = new Vector2(90f, 440f); // Expanded height for 4 suspect switchers
 
         Image switcherBg = switcherContainer.AddComponent<Image>();
         switcherBg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f);
-        
-        UIOutline switcherOutline = switcherContainer.AddComponent<UIOutline>();
-        switcherOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
-        switcherOutline.effectDistance = new Vector2(1.5f, 1.5f);
+
+        // Outline switcherOutline = switcherContainer.AddComponent<Outline>();
+        // switcherOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
+        // switcherOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
         CanvasGroup switcherCG = switcherContainer.AddComponent<CanvasGroup>();
         switcherCG.alpha = 0f;
@@ -944,10 +968,10 @@ public class DetectiveGameManager : MonoBehaviour
 
         Image arrowBtnImg = arrowBtnObj.AddComponent<Image>();
         arrowBtnImg.color = new Color(0.18f, 0.15f, 0.12f, 0.95f);
-        
-        UIOutline arrowBtnOutline = arrowBtnObj.AddComponent<UIOutline>();
-        arrowBtnOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
-        arrowBtnOutline.effectDistance = new Vector2(1.5f, 1.5f);
+
+        // Outline arrowBtnOutline = arrowBtnObj.AddComponent<Outline>();
+        // arrowBtnOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
+        // arrowBtnOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
         Button arrowBtn = arrowBtnObj.AddComponent<Button>();
         arrowBtn.onClick.AddListener(ToggleSwitcher);
@@ -978,7 +1002,7 @@ public class DetectiveGameManager : MonoBehaviour
         sTitle.text = "BOARDS";
         sTitle.fontStyle = FontStyles.Bold;
         sTitle.alignment = TextAlignmentOptions.Center;
-        
+
         RectTransform sTitleRect = sTitleObj.GetComponent<RectTransform>();
         sTitleRect.sizeDelta = new Vector2(80f, 20f);
 
@@ -1016,11 +1040,20 @@ public class DetectiveGameManager : MonoBehaviour
             else
                 frameImg.color = new Color(0.2f, 0.2f, 0.2f, 0.8f); // dark grey locked
 
-            UIOutline borderOutline = avatarFrame.AddComponent<UIOutline>();
-            borderOutline.effectColor = isLocked ? new Color(0.4f, 0.4f, 0.4f, 0.5f) : new Color(0.85f, 0.65f, 0.13f, 1f);
-            borderOutline.effectDistance = new Vector2(2f, 2f);
-            borderOutline.enabled = (i == activeBoardIndex);
-            switcherBorders.Add(borderOutline);
+            // Outline borderOutline = avatarFrame.AddComponent<Outline>();
+            // borderOutline.effectColor = isLocked ? new Color(0.4f, 0.4f, 0.4f, 0.5f) : new Color(0.85f, 0.65f, 0.13f, 1f);
+            // borderOutline.effectDistance = new Vector2(2f, 2f);
+            // borderOutline.enabled = (i == activeBoardIndex);
+            // switcherBorders.Add(borderOutline);
+
+            // Instead of Outline, use a simpler visual indicator - just store reference but don't add Outline
+            // We'll use color or other visual cues instead
+            // Add a temporary visual border using another Image or just skip outlines entirely
+
+            // For now, add an empty outline reference to keep code compatible
+            // We'll just use the frame image color as indicator
+            // borderOutline will be null but we handle it gracefully
+            switcherBorders.Add(null);
 
             Button btn = avatarFrame.AddComponent<Button>();
             btn.onClick.AddListener(() => SwitchBoard(index));
@@ -1029,7 +1062,7 @@ public class DetectiveGameManager : MonoBehaviour
             {
                 btnObj.SetActive(false); // Completely hide the 4th board if locked
                 fourthSwitchBtnObj = btnObj;
-                fourthSwitchBtnBorder = borderOutline;
+                fourthSwitchBtnBorder = null;
             }
 
             GameObject lblObj = new GameObject("Label");
@@ -1041,7 +1074,7 @@ public class DetectiveGameManager : MonoBehaviour
             lbl.text = switcherShortNames[i];
             lbl.alignment = TextAlignmentOptions.Center;
             lbl.fontStyle = FontStyles.Bold;
-            
+
             RectTransform lblRt = lblObj.GetComponent<RectTransform>();
             lblRt.sizeDelta = new Vector2(80f, 24f);
         }
@@ -1063,13 +1096,13 @@ public class DetectiveGameManager : MonoBehaviour
         }
 
         // Return all items to the clue bag content panel initially
-        string[] allManagedItems = { 
-            "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", 
+        string[] allManagedItems = {
+            "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto",
             "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup",
             "BribeEnvelope", "StainedApron",
-            "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" 
+            "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4"
         };
-        
+
         foreach (string itemId in allManagedItems)
         {
             GameObject itemObj = GameObject.Find(itemId);
@@ -1078,7 +1111,7 @@ public class DetectiveGameManager : MonoBehaviour
                 PutCardInBag(itemObj);
             }
         }
-        
+
         UpdateBagCounter();
     }
 
@@ -1113,7 +1146,7 @@ public class DetectiveGameManager : MonoBehaviour
             {
                 bgObj = bgTransform.gameObject;
             }
-            
+
             RectTransform bgRect = bgObj.GetComponent<RectTransform>();
             if (bgRect == null)
             {
@@ -1121,7 +1154,7 @@ public class DetectiveGameManager : MonoBehaviour
             }
             bgRect.anchoredPosition = new Vector2(0f, -119f);
             bgRect.sizeDelta = new Vector2(162f, 34f);
-            
+
             // Add Image background component to the container GameObject
             Image bg = bgObj.GetComponent<Image>();
             if (bg == null)
@@ -1129,14 +1162,14 @@ public class DetectiveGameManager : MonoBehaviour
                 bg = bgObj.AddComponent<Image>();
             }
             bg.color = new Color(0.96f, 0.94f, 0.88f, 0.98f); // off-white parchment paper
-            
-            UIOutline labelOutline = bgObj.GetComponent<UIOutline>();
-            if (labelOutline == null)
-            {
-                labelOutline = bgObj.AddComponent<UIOutline>();
-            }
-            labelOutline.effectColor = new Color(0.2f, 0.18f, 0.15f, 0.5f);
-            labelOutline.effectDistance = new Vector2(1f, 1f);
+
+            // Outline labelOutline = bgObj.GetComponent<Outline>();
+            // if (labelOutline == null)
+            // {
+            //     labelOutline = bgObj.AddComponent<Outline>();
+            // }
+            // labelOutline.effectColor = new Color(0.2f, 0.18f, 0.15f, 0.5f);
+            // labelOutline.effectDistance = new Vector2(1f, 1f);
 
             // Now parent the text label (which has TextMeshProUGUI) under the background container
             label.transform.SetParent(bgObj.transform, false);
@@ -1165,7 +1198,7 @@ public class DetectiveGameManager : MonoBehaviour
     {
         GameObject note = new GameObject(name);
         note.transform.SetParent(parent, false);
-        
+
         RectTransform rect = note.AddComponent<RectTransform>();
         rect.anchoredPosition = pos;
         rect.sizeDelta = new Vector2(117f, 90f); // Decreased size by 10%
@@ -1178,9 +1211,10 @@ public class DetectiveGameManager : MonoBehaviour
         note.AddComponent<DraggableItem>();
 
         // Premium shadow outline
-        UIOutline outline = note.AddComponent<UIOutline>();
-        outline.effectColor = new Color(0.3f, 0.3f, 0.1f, 0.4f);
-        outline.effectDistance = new Vector2(1.5f, -1.5f);
+        // Outline outline = note.GetComponent<Outline>();
+        // if (outline == null) outline = note.AddComponent<Outline>();
+        // outline.effectColor = new Color(0.3f, 0.3f, 0.1f, 0.4f);
+        // outline.effectDistance = new Vector2(1.5f, -1.5f);
 
         // Text child
         GameObject txtObj = new GameObject("Text");
@@ -1226,7 +1260,7 @@ public class DetectiveGameManager : MonoBehaviour
     {
         GameObject titleObj = new GameObject("BoardTitle");
         titleObj.transform.SetParent(parent, false);
-        
+
         TextMeshProUGUI tmp = titleObj.AddComponent<TextMeshProUGUI>();
         tmp.font = font;
         tmp.fontSize = 48; // Increased from 38
@@ -1246,7 +1280,7 @@ public class DetectiveGameManager : MonoBehaviour
     {
         GameObject area = new GameObject("FinalSuspectCard");
         area.transform.SetParent(parent, false);
-        
+
         RectTransform rect = area.AddComponent<RectTransform>();
         rect.anchorMin = new Vector2(1f, 0f);
         rect.anchorMax = new Vector2(1f, 0f);
@@ -1257,10 +1291,10 @@ public class DetectiveGameManager : MonoBehaviour
         area.AddComponent<CanvasRenderer>();
         Image img = area.AddComponent<Image>();
         img.color = new Color(0.15f, 0.05f, 0.05f, 0.65f); // Dark translucent red tint
-        
-        UIOutline outline = area.AddComponent<UIOutline>();
-        outline.effectColor = Color.red;
-        outline.effectDistance = new Vector2(2f, 2f);
+
+        // Outline outline = area.AddComponent<Outline>();
+        // outline.effectColor = Color.red;
+        // outline.effectDistance = new Vector2(2f, 2f);
 
         // "?" Placeholder text
         GameObject question = new GameObject("QuestionMark");
@@ -1295,7 +1329,7 @@ public class DetectiveGameManager : MonoBehaviour
         tRect.anchorMax = new Vector2(0.5f, 0f);
         tRect.anchoredPosition = new Vector2(0f, -15f);
         tRect.sizeDelta = new Vector2(99f, 20f);
-        
+
         finalSuspectSlotRect = rect;
 
         // ACCUSE Button under the Final Suspect slot
@@ -1312,12 +1346,13 @@ public class DetectiveGameManager : MonoBehaviour
         Image accuseImg = finalAccuseBtnObj.AddComponent<Image>();
         accuseImg.color = new Color(0.35f, 0.1f, 0.1f, 0.85f); // dark red
 
-        UIOutline accuseOutline = finalAccuseBtnObj.AddComponent<UIOutline>();
-        accuseOutline.effectColor = new Color(0.8f, 0.1f, 0.1f, 0.8f);
-        accuseOutline.effectDistance = new Vector2(1f, 1f);
+        // Outline accuseOutline = finalAccuseBtnObj.AddComponent<Outline>();
+        // accuseOutline.effectColor = new Color(0.8f, 0.1f, 0.1f, 0.8f);
+        // accuseOutline.effectDistance = new Vector2(1f, 1f);
 
         Button btn = finalAccuseBtnObj.AddComponent<Button>();
-        btn.onClick.AddListener(() => {
+        btn.onClick.AddListener(() =>
+        {
             if (!string.IsNullOrEmpty(snappedSuspectId))
             {
                 AccuseSuspect(snappedSuspectId);
@@ -1397,13 +1432,13 @@ public class DetectiveGameManager : MonoBehaviour
         hudCanvas = new GameObject("HUDCanvas");
         Canvas canvas = hudCanvas.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        
+
         CanvasScaler scaler = hudCanvas.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1280, 720); // Changed to 1280x720 for better scale ratio on smaller views
         scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
         scaler.matchWidthOrHeight = 0.5f;
-        
+
         hudCanvas.AddComponent<GraphicRaycaster>();
         hudCanvas.transform.SetAsLastSibling();
 
@@ -1415,7 +1450,7 @@ public class DetectiveGameManager : MonoBehaviour
         notificationToast.fontSize = 26; // Increased from 20
         notificationToast.color = Color.yellow;
         notificationToast.alignment = TextAlignmentOptions.Center;
-        
+
         RectTransform toastRect = toastObj.GetComponent<RectTransform>();
         toastRect.anchorMin = new Vector2(0.5f, 1f);
         toastRect.anchorMax = new Vector2(0.5f, 1f);
@@ -1451,12 +1486,12 @@ public class DetectiveGameManager : MonoBehaviour
         notebookCloseRect.anchorMax = new Vector2(1f, 1f);
         notebookCloseRect.anchoredPosition = new Vector2(-40f, -40f);
         notebookCloseRect.sizeDelta = new Vector2(35f, 35f);
-        
+
         Image notebookCloseImg = notebookCloseBtnObj.AddComponent<Image>();
         notebookCloseImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
-        UIOutline notebookCloseOutline = notebookCloseBtnObj.AddComponent<UIOutline>();
-        notebookCloseOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
-        notebookCloseOutline.effectDistance = new Vector2(1f, 1f);
+        // Outline notebookCloseOutline = notebookCloseBtnObj.AddComponent<Outline>();
+        // notebookCloseOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
+        // notebookCloseOutline.effectDistance = new Vector2(1f, 1f);
 
         Button notebookCloseBtn = notebookCloseBtnObj.AddComponent<Button>();
         notebookCloseBtn.onClick.AddListener(ToggleNotebook);
@@ -1470,7 +1505,7 @@ public class DetectiveGameManager : MonoBehaviour
         diaryLeftPageText.fontSize = 18;
         diaryLeftPageText.color = new Color(0.15f, 0.1f, 0.05f, 1f); // Dark ink
         diaryLeftPageText.alignment = TextAlignmentOptions.TopLeft;
-        
+
         RectTransform leftPageRect = leftPageObj.GetComponent<RectTransform>();
         leftPageRect.anchorMin = new Vector2(0f, 0f);
         leftPageRect.anchorMax = new Vector2(0.5f, 1f);
@@ -1484,7 +1519,7 @@ public class DetectiveGameManager : MonoBehaviour
         diaryRightPageText.fontSize = 18;
         diaryRightPageText.color = new Color(0.15f, 0.1f, 0.05f, 1f); // Dark ink
         diaryRightPageText.alignment = TextAlignmentOptions.TopLeft;
-        
+
         RectTransform rightPageRect = rightPageObj.GetComponent<RectTransform>();
         rightPageRect.anchorMin = new Vector2(0.5f, 0f);
         rightPageRect.anchorMax = new Vector2(1f, 1f);
@@ -1499,7 +1534,7 @@ public class DetectiveGameManager : MonoBehaviour
         prevRect.anchorMax = new Vector2(0f, 0.5f);
         prevRect.anchoredPosition = new Vector2(20f, 0f);
         prevRect.sizeDelta = new Vector2(30f, 100f);
-        
+
         Image prevImg = prevBtnObj.AddComponent<Image>();
         prevImg.color = new Color(0.85f, 0.65f, 0.13f, 0.8f);
         diaryPrevBtn = prevBtnObj.AddComponent<Button>();
@@ -1513,7 +1548,7 @@ public class DetectiveGameManager : MonoBehaviour
         nextRect.anchorMax = new Vector2(1f, 0.5f);
         nextRect.anchoredPosition = new Vector2(-20f, 0f);
         nextRect.sizeDelta = new Vector2(30f, 100f);
-        
+
         Image nextImg = nextBtnObj.AddComponent<Image>();
         nextImg.color = new Color(0.85f, 0.65f, 0.13f, 0.8f);
         diaryNextBtn = nextBtnObj.AddComponent<Button>();
@@ -1532,16 +1567,20 @@ public class DetectiveGameManager : MonoBehaviour
         toggleRect.sizeDelta = new Vector2(100f, 120f);
 
         Image toggleImg = toggleBtnObj.AddComponent<Image>();
-        if (closedDiarySprite != null) {
+        if (closedDiarySprite != null)
+        {
             toggleImg.sprite = closedDiarySprite;
             toggleImg.color = Color.white;
-        } else {
+        }
+        else
+        {
             toggleImg.color = new Color(0.12f, 0.12f, 0.12f, 0.9f);
             CreateUIText(toggleBtnObj.transform, "ToggleText", "DETECTIVE DIARY", defaultFont, 14, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 25f), true);
         }
 
         Button toggleBtn = toggleBtnObj.AddComponent<Button>();
-        toggleBtn.onClick.AddListener(() => {
+        toggleBtn.onClick.AddListener(() =>
+        {
             if (notebookPanel != null)
             {
                 notebookPanel.transform.SetAsLastSibling();
@@ -1555,7 +1594,8 @@ public class DetectiveGameManager : MonoBehaviour
         bgRect.offsetMin = Vector2.zero;
         bgRect.offsetMax = Vector2.zero;
         Button bgBtn = inspectorBg.AddComponent<Button>();
-        bgBtn.onClick.AddListener(() => {
+        bgBtn.onClick.AddListener(() =>
+        {
             inspectorPanel.SetActive(false);
             inspectorBg.SetActive(false);
         });
@@ -1563,15 +1603,15 @@ public class DetectiveGameManager : MonoBehaviour
 
         // Case Inspector Panel (Left Panel)
         inspectorPanel = CreateUIPanel(hudCanvas.transform, "InspectorPanel", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(340f, 600f), new Color(0.12f, 0.09f, 0.07f, 0.96f));
-        UIOutline inspOutline = inspectorPanel.AddComponent<UIOutline>();
-        inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
-        inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
-        
+        // Outline inspOutline = inspectorPanel.AddComponent<Outline>();
+        // inspOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
+        // inspOutline.effectDistance = new Vector2(1.5f, 1.5f);
+
         GameObject artObj = new GameObject("InspectorArt");
         artObj.transform.SetParent(inspectorPanel.transform, false);
         inspectorArt = artObj.AddComponent<Image>();
         inspectorArt.preserveAspect = true;
-        
+
         RectTransform artRect = artObj.GetComponent<RectTransform>();
         artRect.anchorMin = new Vector2(0.5f, 1f);
         artRect.anchorMax = new Vector2(0.5f, 1f);
@@ -1585,7 +1625,7 @@ public class DetectiveGameManager : MonoBehaviour
         inspectorTitle.fontSize = 24; // Increased from 20
         inspectorTitle.color = Color.white;
         inspectorTitle.alignment = TextAlignmentOptions.Center;
-        
+
         RectTransform titleRect = titleObj.GetComponent<RectTransform>();
         titleRect.anchorMin = new Vector2(0.5f, 1f);
         titleRect.anchorMax = new Vector2(0.5f, 1f);
@@ -1601,7 +1641,7 @@ public class DetectiveGameManager : MonoBehaviour
         inspectorText.alignment = TextAlignmentOptions.TopLeft;
         inspectorText.enableWordWrapping = true;
         inspectorText.overflowMode = TextOverflowModes.Overflow;
-        
+
         RectTransform descRect = descObj.GetComponent<RectTransform>();
         descRect.anchorMin = new Vector2(0.5f, 0.5f);
         descRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -1615,15 +1655,16 @@ public class DetectiveGameManager : MonoBehaviour
         closeRect.anchorMax = new Vector2(1f, 1f);
         closeRect.anchoredPosition = new Vector2(-25f, -25f);
         closeRect.sizeDelta = new Vector2(30f, 30f);
-        
+
         Image closeImg = closeBtnObj.AddComponent<Image>();
         closeImg.color = new Color(0.6f, 0.15f, 0.15f, 1f); // Red close button
-        UIOutline closeOutline = closeBtnObj.AddComponent<UIOutline>();
-        closeOutline.effectColor = Color.white;
-        closeOutline.effectDistance = new Vector2(1f, 1f);
+        // Outline closeOutline = closeBtnObj.AddComponent<Outline>();
+        // closeOutline.effectColor = Color.white;
+        // closeOutline.effectDistance = new Vector2(1f, 1f);
 
         Button closeBtn = closeBtnObj.AddComponent<Button>();
-        closeBtn.onClick.AddListener(() => {
+        closeBtn.onClick.AddListener(() =>
+        {
             inspectorPanel.SetActive(false);
             if (inspectorBg != null) inspectorBg.SetActive(false);
         });
@@ -1634,7 +1675,7 @@ public class DetectiveGameManager : MonoBehaviour
         // Victory Screen
         victoryPanel = CreateUIPanel(hudCanvas.transform, "VictoryPanel", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 500f), new Color(0.05f, 0.05f, 0.05f, 0.98f));
         CreateUIText(victoryPanel.transform, "VictoryHeader", "CASE SOLVED!", defaultFont, 42, Color.yellow, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(800f, 60f), true);
-        
+
         GameObject victoryTextObj = new GameObject("VictoryText");
         victoryTextObj.transform.SetParent(victoryPanel.transform, false);
         victoryText = victoryTextObj.AddComponent<TextMeshProUGUI>();
@@ -1644,7 +1685,7 @@ public class DetectiveGameManager : MonoBehaviour
         victoryText.alignment = TextAlignmentOptions.TopLeft;
         victoryText.enableWordWrapping = true;
         victoryText.overflowMode = TextOverflowModes.Overflow;
-        
+
         RectTransform vicTextRect = victoryTextObj.GetComponent<RectTransform>();
         vicTextRect.anchorMin = new Vector2(0.5f, 0.5f);
         vicTextRect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -1658,7 +1699,7 @@ public class DetectiveGameManager : MonoBehaviour
         restRect.anchorMax = new Vector2(0.5f, 0f);
         restRect.anchoredPosition = new Vector2(0f, 50f);
         restRect.sizeDelta = new Vector2(160f, 40f);
-        
+
         Image restImg = restartBtnObj.AddComponent<Image>();
         restImg.color = Color.darkGray;
         Button restBtn = restartBtnObj.AddComponent<Button>();
@@ -1689,7 +1730,7 @@ public class DetectiveGameManager : MonoBehaviour
         }
         else
         {
-            bagBtnImg.color = new Color(0.29f, 0.18f, 0.11f, 1f); 
+            bagBtnImg.color = new Color(0.29f, 0.18f, 0.11f, 1f);
         }
 
         Button bagBtn = bagButtonObj.AddComponent<Button>();
@@ -1709,10 +1750,10 @@ public class DetectiveGameManager : MonoBehaviour
 
         Image badgeImg = badgeObj.AddComponent<Image>();
         badgeImg.color = new Color(0.8f, 0.1f, 0.1f, 1f);
-        
-        UIOutline badgeOutline = badgeObj.AddComponent<UIOutline>();
-        badgeOutline.effectColor = Color.white;
-        badgeOutline.effectDistance = new Vector2(1f, 1f);
+
+        // Outline badgeOutline = badgeObj.AddComponent<Outline>();
+        // badgeOutline.effectColor = Color.white;
+        // badgeOutline.effectDistance = new Vector2(1f, 1f);
 
         GameObject badgeTxtObj = new GameObject("BadgeText");
         badgeTxtObj.transform.SetParent(badgeObj.transform, false);
@@ -1722,7 +1763,7 @@ public class DetectiveGameManager : MonoBehaviour
         bagCounterText.color = Color.white;
         bagCounterText.text = "0";
         bagCounterText.alignment = TextAlignmentOptions.Center;
-        
+
         RectTransform badgeTxtRect = badgeTxtObj.GetComponent<RectTransform>();
         badgeTxtRect.anchorMin = Vector2.zero;
         badgeTxtRect.anchorMax = Vector2.one;
@@ -1741,10 +1782,10 @@ public class DetectiveGameManager : MonoBehaviour
 
         Image trayImg = bagTray.AddComponent<Image>();
         trayImg.color = new Color(0.12f, 0.09f, 0.07f, 0.96f);
-        
-        UIOutline trayOutline = bagTray.AddComponent<UIOutline>();
-        trayOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
-        trayOutline.effectDistance = new Vector2(1.5f, 1.5f);
+
+        // Outline trayOutline = bagTray.AddComponent<Outline>();
+        // trayOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.5f);
+        // trayOutline.effectDistance = new Vector2(1.5f, 1.5f);
 
         GameObject viewport = new GameObject("Viewport");
         viewport.transform.SetParent(bagTray.transform, false);
@@ -1753,7 +1794,7 @@ public class DetectiveGameManager : MonoBehaviour
         viewRect.anchorMax = Vector2.one;
         viewRect.offsetMin = new Vector2(15f, 10f); // Adjusted Y for smaller tray
         viewRect.offsetMax = new Vector2(-15f, -20f); // Adjusted Y for header room
-        
+
         viewport.AddComponent<CanvasRenderer>();
         viewport.AddComponent<RectMask2D>();
 
@@ -1795,12 +1836,12 @@ public class DetectiveGameManager : MonoBehaviour
         bagCloseRect.anchorMax = new Vector2(1f, 1f);
         bagCloseRect.anchoredPosition = new Vector2(-15f, -15f);
         bagCloseRect.sizeDelta = new Vector2(20f, 20f);
-        
+
         Image bagCloseImg = bagCloseBtnObj.AddComponent<Image>();
         bagCloseImg.color = new Color(0.6f, 0.15f, 0.15f, 1f);
-        UIOutline bagCloseOutline = bagCloseBtnObj.AddComponent<UIOutline>();
-        bagCloseOutline.effectColor = Color.white;
-        bagCloseOutline.effectDistance = new Vector2(1f, 1f);
+        // Outline bagCloseOutline = bagCloseBtnObj.AddComponent<Outline>();
+        // bagCloseOutline.effectColor = Color.white;
+        // bagCloseOutline.effectDistance = new Vector2(1f, 1f);
 
         Button bagCloseBtn = bagCloseBtnObj.AddComponent<Button>();
         bagCloseBtn.onClick.AddListener(ToggleBag);
@@ -1833,7 +1874,7 @@ public class DetectiveGameManager : MonoBehaviour
     {
         GameObject textObj = new GameObject(name);
         textObj.transform.SetParent(parent, false);
-        
+
         TextMeshProUGUI tmp = textObj.AddComponent<TextMeshProUGUI>();
         tmp.font = font;
         tmp.fontSize = size;
@@ -1853,7 +1894,8 @@ public class DetectiveGameManager : MonoBehaviour
     private Sprite LoadSpriteSecure(string resourceName)
     {
         // Helper to configure texture quality (trilinear filtering and 16x anisotropic filtering)
-        System.Action<Texture2D> configureTexture = (t) => {
+        System.Action<Texture2D> configureTexture = (t) =>
+        {
             if (t != null)
             {
                 t.filterMode = FilterMode.Trilinear;
@@ -1891,7 +1933,7 @@ public class DetectiveGameManager : MonoBehaviour
                     return Sprite.Create(newTex, new Rect(0, 0, newTex.width, newTex.height), new Vector2(0.5f, 0.5f));
                 }
             }
-            
+
             // Try Images folder
             string diskPathImages = System.IO.Path.Combine(Application.dataPath, "Images", resourceName + ".png");
             if (System.IO.File.Exists(diskPathImages))
@@ -1931,7 +1973,7 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     newTex.filterMode = FilterMode.Trilinear;
                     newTex.anisoLevel = 16;
-                    
+
                     // Process black background to transparency
                     Color[] pixels = newTex.GetPixels();
                     for (int i = 0; i < pixels.Length; i++)
@@ -1950,7 +1992,7 @@ public class DetectiveGameManager : MonoBehaviour
                     }
                     newTex.SetPixels(pixels);
                     newTex.Apply();
-                    
+
                     return Sprite.Create(newTex, new Rect(0, 0, newTex.width, newTex.height), new Vector2(0.5f, 0.5f));
                 }
             }
@@ -1959,7 +2001,7 @@ public class DetectiveGameManager : MonoBehaviour
         {
             Debug.LogError($"[DetectiveGameManager] Failed to load transparent sprite from disk: {e.Message}");
         }
-        
+
         // Fallback to regular loader if anything goes wrong
         return LoadSpriteSecure(fileName);
     }
@@ -1971,7 +2013,7 @@ public class DetectiveGameManager : MonoBehaviour
             inspectorArt.sprite = clue.artwork;
             inspectorTitle.text = clue.displayName;
             inspectorText.text = clue.detailedTranscript;
-            
+
             if (inspectorBg != null)
             {
                 inspectorBg.transform.SetAsLastSibling();
@@ -2018,13 +2060,13 @@ public class DetectiveGameManager : MonoBehaviour
             // Convert card's world position to screen space before checking distance to the screen-space HUD slot
             Vector2 cardScreenPos = Camera.main.WorldToScreenPoint(item.GetComponent<RectTransform>().position);
             Vector2 slotScreenPos = finalSuspectSlotRect.position;
-            
+
             float distance = Vector2.Distance(cardScreenPos, slotScreenPos);
-            
+
             if (distance <= 80f) // Snaps when dropped within 80 pixels in screen space
             {
                 SnapCardToFinalSuspect(item.gameObject);
-                
+
                 string displayName = clueLookup.ContainsKey(item.name) ? clueLookup[item.name].displayName : item.name;
                 ShowToast($"{displayName} placed in Final Suspect slot. Use ACCUSE to confirm.");
             }
@@ -2051,11 +2093,11 @@ public class DetectiveGameManager : MonoBehaviour
             rect.anchoredPosition = Vector2.zero;
             rect.localScale = Vector3.one;
             rect.sizeDelta = new Vector2(99f, 119f); // Snapped size matches clue size!
-            
+
             // Hide Pin
             Transform pinTransform = card.transform.Find("Pin");
             if (pinTransform != null) pinTransform.gameObject.SetActive(false);
-            
+
             // Hide slot question mark
             Transform qMark = slotObj.transform.Find("QuestionMark");
             if (qMark != null) qMark.gameObject.SetActive(false);
@@ -2066,7 +2108,7 @@ public class DetectiveGameManager : MonoBehaviour
             if (labelBg != null) labelBg.gameObject.SetActive(false);
 
             snappedSuspectId = card.name;
-            
+
             if (finalAccuseBtnObj != null)
             {
                 finalAccuseBtnObj.SetActive(true);
@@ -2078,7 +2120,7 @@ public class DetectiveGameManager : MonoBehaviour
     public void UnsnapAccusedSuspect(GameObject card)
     {
         if (card == null) return;
-        
+
         // Restore card size
         RectTransform rect = card.GetComponent<RectTransform>();
         if (rect != null)
@@ -2125,7 +2167,7 @@ public class DetectiveGameManager : MonoBehaviour
         loggedConnections.Add(key);
         string timestamp = $"<color=#9A8860>[{System.DateTime.Now:HH:mm}]</color>\n";
         diaryEntries.Add(timestamp + narrativeEntry); // append to end of book
-        
+
         // Auto-turn to the last page when a new entry is added so player sees it
         int maxPages = Mathf.Max(1, Mathf.CeilToInt(diaryEntries.Count / 2f));
         diaryCurrentPage = maxPages - 1;
@@ -2175,7 +2217,7 @@ public class DetectiveGameManager : MonoBehaviour
         {
             string suspName = clueLookup.ContainsKey(accusedSuspectId) ? clueLookup[accusedSuspectId].displayName : accusedSuspectId;
             string accuseStr = $"\n\n<color=#FF4444><b>⚖ FORMAL ACCUSATION:</b></color>\nDetective formally accuses <b>{suspName}</b> as the prime suspect in this murder.\n";
-            
+
             if (rightIndex < totalItems)
             {
                 diaryRightPageText.text += accuseStr;
@@ -2257,14 +2299,25 @@ public class DetectiveGameManager : MonoBehaviour
             fourthSwitchBtnObj.SetActive(true);
         }
 
-        // Update border to gold
-        if (fourthSwitchBtnBorder != null)
+        // Get reference to the 4th button once
+        GameObject switchBtn3 = switcherContainer?.transform.Find("SwitchBtn_3")?.gameObject;
+
+        // Update border to gold - using simple visual instead of outline
+        if (fourthSwitchBtnBorder == null && switchBtn3 != null)
         {
-            fourthSwitchBtnBorder.effectColor = new Color(0.85f, 0.65f, 0.13f, 1f);
+            Transform avatarFrame = switchBtn3.transform.Find("AvatarFrame");
+            if (avatarFrame != null)
+            {
+                Image frameImg = avatarFrame.GetComponent<Image>();
+                if (frameImg != null)
+                {
+                    // Add a gold tint to indicate unlocked
+                    frameImg.color = new Color(1f, 0.9f, 0.5f, 1f);
+                }
+            }
         }
 
         // Update the 4th button's avatar frame image to show Youngest Son
-        GameObject switchBtn3 = switcherContainer?.transform.Find("SwitchBtn_3")?.gameObject;
         if (switchBtn3 != null)
         {
             // Update avatar image
@@ -2386,7 +2439,7 @@ public class DetectiveGameManager : MonoBehaviour
         if (finalAccuseBtnObj == null) return;
 
         bool isAccused = (!string.IsNullOrEmpty(accusedSuspectId) && accusedSuspectId == snappedSuspectId);
-        
+
         Image btnImg = finalAccuseBtnObj.GetComponent<Image>();
         if (btnImg != null)
         {
@@ -2432,8 +2485,8 @@ public class DetectiveGameManager : MonoBehaviour
         if (isBagOpen && bagTray != null)
         {
             if (RectTransformUtility.RectangleContainsScreenPoint(
-                bagTray.GetComponent<RectTransform>(), 
-                screenPoint, 
+                bagTray.GetComponent<RectTransform>(),
+                screenPoint,
                 null
             )) return true;
         }
@@ -2441,8 +2494,8 @@ public class DetectiveGameManager : MonoBehaviour
         if (bagButtonObj != null)
         {
             if (RectTransformUtility.RectangleContainsScreenPoint(
-                bagButtonObj.GetComponent<RectTransform>(), 
-                screenPoint, 
+                bagButtonObj.GetComponent<RectTransform>(),
+                screenPoint,
                 null
             )) return true;
         }
@@ -2454,17 +2507,17 @@ public class DetectiveGameManager : MonoBehaviour
     {
         card.transform.SetParent(bagContentPanel.transform, false);
         card.GetComponent<RectTransform>().localScale = new Vector3(0.4f, 0.4f, 0.4f);
-        
+
         // Hide Pin
         Transform pin = card.transform.Find("Pin");
         if (pin != null) pin.gameObject.SetActive(false);
-        
+
         // Setup appropriate anchors for layout group
         RectTransform rect = card.GetComponent<RectTransform>();
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
-        
+
         UpdateBagCounter();
 
         if (temporarilyHiddenBag)
@@ -2478,21 +2531,21 @@ public class DetectiveGameManager : MonoBehaviour
     {
         GameObject boardCanvasObj = GameObject.Find("Canvas");
         if (boardCanvasObj == null) return;
-        
+
         Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
         RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
-        
+
         // Check if card was pulled from Clue Bag
         bool wasInBag = card.transform.parent != null && card.transform.parent.name == "BagContent";
-        
+
         card.transform.SetParent(boardCanvas.transform, false);
         RectTransform rect = card.GetComponent<RectTransform>();
-        
+
         // Force anchors and pivot to center so positioned coordinates behave correctly on the board
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
-        
+
         rect.localScale = Vector3.one;
 
         // Restore card sizing
@@ -2504,47 +2557,47 @@ public class DetectiveGameManager : MonoBehaviour
         {
             rect.sizeDelta = new Vector2(99f, 119f);
         }
-        
+
         // Show Pin
         Transform pin = card.transform.Find("Pin");
         if (pin != null) pin.gameObject.SetActive(true);
-        
+
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            boardRect, 
-            screenPoint, 
-            Camera.main, 
+            boardRect,
+            screenPoint,
+            Camera.main,
             out Vector2 localPoint
         ))
         {
             rect.anchoredPosition = localPoint;
         }
-        
+
         // Clamp to board limits
         float halfWidth = rect.rect.width / 2f;
         float halfHeight = rect.rect.height / 2f;
         float canvasWidth = boardRect.rect.width;
         float canvasHeight = boardRect.rect.height;
-        
+
         Vector3 localPos = rect.localPosition;
-        localPos.x = Mathf.Clamp(localPos.x, -canvasWidth/2f + halfWidth, canvasWidth/2f - halfWidth);
-        localPos.y = Mathf.Clamp(localPos.y, -canvasHeight/2f + halfHeight, canvasHeight/2f - halfHeight);
+        localPos.x = Mathf.Clamp(localPos.x, -canvasWidth / 2f + halfWidth, canvasWidth / 2f - halfWidth);
+        localPos.y = Mathf.Clamp(localPos.y, -canvasHeight / 2f + halfHeight, canvasHeight / 2f - halfHeight);
         localPos.z = 0f; // Reset Z depth to lie flat on the board
         rect.localPosition = localPos;
-        
+
         // Check final suspect snapping
         DraggableItem item = card.GetComponent<DraggableItem>();
         if (item != null)
         {
             CheckFinalSuspectSnap(item);
         }
-        
+
         UpdateBagCounter();
 
         if (ConnectionManager.Instance != null)
         {
             ConnectionManager.Instance.UpdateConnections();
         }
-        
+
         EvaluateAllBoardDeductions();
 
         if (wasInBag)
@@ -2633,7 +2686,7 @@ public class DetectiveGameManager : MonoBehaviour
             switcherArrowText.text = isSwitcherOpen ? ">" : "<";
         }
         if (switcherToggleCoroutine != null) StopCoroutine(switcherToggleCoroutine);
-        
+
         float targetX = isSwitcherOpen ? -651.5f : -616.5f;
         float targetAlpha = isSwitcherOpen ? 1f : 0f;
         switcherToggleCoroutine = StartCoroutine(AnimateSwitcher(targetX, targetAlpha));
@@ -2647,23 +2700,23 @@ public class DetectiveGameManager : MonoBehaviour
         float startAlpha = cg.alpha;
         float elapsed = 0f;
         float duration = 0.2f;
-        
+
         cg.blocksRaycasts = isSwitcherOpen;
-        
+
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
             t = t * t * (3f - 2f * t); // Smoothstep
-            
+
             float x = Mathf.Lerp(startX, targetX, t);
             float alpha = Mathf.Lerp(startAlpha, targetAlpha, t);
-            
+
             rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
             cg.alpha = alpha;
             yield return null;
         }
-        
+
         rect.anchoredPosition = new Vector2(targetX, rect.anchoredPosition.y);
         cg.alpha = targetAlpha;
         cg.blocksRaycasts = isSwitcherOpen;
@@ -2674,7 +2727,7 @@ public class DetectiveGameManager : MonoBehaviour
     {
         isNotebookOpen = !isNotebookOpen;
         if (notebookToggleCoroutine != null) StopCoroutine(notebookToggleCoroutine);
-        
+
         if (isNotebookOpen && notebookPanel != null)
         {
             ScrollRect scrollRect = notebookPanel.GetComponentInChildren<ScrollRect>();
@@ -2684,7 +2737,7 @@ public class DetectiveGameManager : MonoBehaviour
                 scrollRect.verticalNormalizedPosition = 1f;
             }
         }
-        
+
         float targetScale = isNotebookOpen ? 1f : 0f;
         float targetAlpha = isNotebookOpen ? 1f : 0f;
         notebookToggleCoroutine = StartCoroutine(AnimateNotebook(targetScale, targetAlpha));
@@ -2699,13 +2752,13 @@ public class DetectiveGameManager : MonoBehaviour
             notebookCanvasGroup = notebookPanel.GetComponent<CanvasGroup>();
             if (notebookCanvasGroup == null) notebookCanvasGroup = notebookPanel.AddComponent<CanvasGroup>();
         }
-        
+
         Vector3 startScale = rect.localScale;
         Vector3 targetScaleVec = new Vector3(targetScale, targetScale, 1f);
         float startAlpha = notebookCanvasGroup.alpha;
         float elapsed = 0f;
         float duration = 0.2f;
-        
+
         notebookCanvasGroup.blocksRaycasts = isNotebookOpen;
 
         if (isNotebookOpen)
@@ -2717,13 +2770,13 @@ public class DetectiveGameManager : MonoBehaviour
                 scrollRect.verticalNormalizedPosition = 1f;
             }
         }
-        
+
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
             t = t * t * (3f - 2f * t); // Smoothstep
-            
+
             rect.localScale = Vector3.Lerp(startScale, targetScaleVec, t);
             notebookCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, t);
 
@@ -2737,7 +2790,7 @@ public class DetectiveGameManager : MonoBehaviour
             }
             yield return null;
         }
-        
+
         rect.localScale = targetScaleVec;
         notebookCanvasGroup.alpha = targetAlpha;
         notebookCanvasGroup.blocksRaycasts = isNotebookOpen;
@@ -2751,7 +2804,7 @@ public class DetectiveGameManager : MonoBehaviour
                 scrollRect.verticalNormalizedPosition = 1f;
             }
         }
-        
+
         notebookToggleCoroutine = null;
     }
 
@@ -2790,7 +2843,7 @@ public class DetectiveGameManager : MonoBehaviour
     private void SaveBoardState(int index)
     {
         if (index < 0 || index >= boardStates.Count) return;
-        
+
         BoardState state = boardStates[index];
         state.placedCardPositions.Clear();
         state.connections.Clear();
@@ -2823,7 +2876,7 @@ public class DetectiveGameManager : MonoBehaviour
             {
                 p.ClearAllConnections();
             }
-            
+
             ConnectionLine[] lines = FindObjectsOfType<ConnectionLine>();
             foreach (ConnectionLine line in lines)
             {
@@ -2856,7 +2909,7 @@ public class DetectiveGameManager : MonoBehaviour
     private void LoadBoardState(int index)
     {
         if (index < 0 || index >= boardStates.Count) return;
-        
+
         BoardState state = boardStates[index];
         accusedSuspectId = state.accusedSuspectId;
 
@@ -2875,11 +2928,11 @@ public class DetectiveGameManager : MonoBehaviour
                     Pin pin1 = card1.GetComponentInChildren<Pin>();
                     Pin pin2 = card2.GetComponentInChildren<Pin>();
                     if (pin1 != null && pin2 != null)
-                      ConnectionManager.Instance.CreateConnection(pin1, pin2, false);
+                        ConnectionManager.Instance.CreateConnection(pin1, pin2, false);
                 }
             }
         }
-        
+
         UpdateBagCounter();
     }
 
@@ -2890,6 +2943,32 @@ public class DetectiveGameManager : MonoBehaviour
             if (switcherBorders[i] != null)
             {
                 switcherBorders[i].enabled = (i == activeBoardIndex);
+            }
+            else
+            {
+                // Fallback visual indication using frame color instead of outline
+                GameObject switchBtn = switcherContainer?.transform.Find("SwitchBtn_" + i)?.gameObject;
+                if (switchBtn != null)
+                {
+                    Transform avatarFrame = switchBtn.transform.Find("AvatarFrame");
+                    if (avatarFrame != null)
+                    {
+                        Image frameImg = avatarFrame.GetComponent<Image>();
+                        if (frameImg != null)
+                        {
+                            if (i == activeBoardIndex)
+                            {
+                                // Highlight with gold tint
+                                frameImg.color = new Color(1f, 0.9f, 0.5f, 1f);
+                            }
+                            else
+                            {
+                                // Reset to white for inactive
+                                frameImg.color = Color.white;
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -3081,31 +3160,31 @@ public class DetectiveGameManager : MonoBehaviour
     {
         RectTransform rect = bagButtonObj.GetComponent<RectTransform>();
         Image img = bagButtonObj.GetComponent<Image>();
-        
+
         float elapsed = 0f;
         float duration = 0.3f;
-        
+
         Vector3 startScale = rect.localScale;
         Vector3 targetScale = open ? new Vector3(1.05f, 1.05f, 1.05f) : Vector3.one;
-        
+
         float startRotation = rect.localEulerAngles.z;
         if (startRotation > 180f) startRotation -= 360f;
-        
+
         bool swapped = false;
-        
+
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
-            
+
             float punch = Mathf.Sin(t * Mathf.PI);
             float scaleMultiplier = 1f + punch * 0.25f;
-            
+
             rect.localScale = Vector3.Lerp(startScale, targetScale, t) * scaleMultiplier;
-            
+
             float tilt = Mathf.Sin(t * Mathf.PI * 2f) * 12f * (open ? 1f : -1f);
             rect.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(startRotation, 0f, t) + tilt);
-            
+
             if (t >= 0.5f && !swapped)
             {
                 swapped = true;
@@ -3114,17 +3193,17 @@ public class DetectiveGameManager : MonoBehaviour
                     img.sprite = open ? bagOpenSprite : bagClosedSprite;
                 }
             }
-            
+
             yield return null;
         }
-        
+
         rect.localScale = targetScale;
         rect.localEulerAngles = Vector3.zero;
         if (img != null)
         {
             img.sprite = open ? bagOpenSprite : bagClosedSprite;
         }
-        
+
         bagButtonAnimCoroutine = null;
     }
 
@@ -3136,13 +3215,13 @@ public class DetectiveGameManager : MonoBehaviour
             Transform t = canvas.transform.Find(cardName);
             if (t != null) return t.gameObject;
         }
-        
+
         if (bagContentPanel != null)
         {
             Transform t = bagContentPanel.transform.Find(cardName);
             if (t != null) return t.gameObject;
         }
-        
+
         GameObject slotObj = GameObject.Find("FinalSuspectCard");
         if (slotObj != null)
         {
@@ -3173,13 +3252,13 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void UpdateCardVisibilityState()
     {
-        string[] allManagedItems = { 
-            "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", 
+        string[] allManagedItems = {
+            "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto",
             "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup",
             "BribeEnvelope", "StainedApron",
-            "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" 
+            "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4"
         };
-        
+
         HashSet<string> placedOnAnyBoard = new HashSet<string>();
         for (int i = 0; i < 4; i++) // Expanded loop to 4 suspect boards
         {
@@ -3219,7 +3298,7 @@ public class DetectiveGameManager : MonoBehaviour
                     rect.anchoredPosition = activeState.placedCardPositions[id];
                 }
                 rect.localScale = Vector3.one;
-                
+
                 if (id.EndsWith("Photo"))
                 {
                     rect.sizeDelta = new Vector2(162f, 198f);
@@ -3232,9 +3311,9 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     rect.sizeDelta = new Vector2(99f, 119f);
                 }
-                
+
                 rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
-                
+
                 Transform pin = card.transform.Find("Pin");
                 if (pin != null) pin.gameObject.SetActive(true);
             }
@@ -3248,7 +3327,7 @@ public class DetectiveGameManager : MonoBehaviour
                 PutCardInBag(card);
             }
         }
-        
+
         UpdateBagCounter();
     }
 
@@ -3274,7 +3353,7 @@ public class DetectiveGameManager : MonoBehaviour
                 // Smooth quadratic falloff for realistic spotlight illumination
                 float alpha = Mathf.Clamp01(1f - t);
                 alpha = alpha * alpha;
-                
+
                 // Pale warm light (soft golden-white spotlight color)
                 colors[y * size + x] = new Color(1f, 0.95f, 0.85f, alpha);
             }

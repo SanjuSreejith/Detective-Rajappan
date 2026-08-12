@@ -39,21 +39,21 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             itemOutline = GetComponent<UIOutline>();
         }
 
-        // Dynamic outline highlight on hover to distinguish from background clues
-        if (itemOutline != null)
-        {
-            if (isHovered)
-            {
-                itemOutline.effectColor = new Color(1f, 0.85f, 0.2f, 0.9f); // Glowing gold highlight
-                itemOutline.effectDistance = new Vector2(3f, -3f);
-            }
-            else
-            {
-                // Soft realistic dark shadow
-                itemOutline.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f);
-                itemOutline.effectDistance = new Vector2(2f, -3f);
-            }
-        }
+        //// Dynamic outline highlight on hover to distinguish from background clues
+        //if (itemOutline != null)
+        //{
+        //    if (isHovered)
+        //    {
+        //        itemOutline.effectColor = new Color(1f, 0.85f, 0.2f, 0.9f); // Glowing gold highlight
+        //        itemOutline.effectDistance = new Vector2(3f, -3f);
+        //    }
+        //    else
+        //    {
+        //        // Soft realistic dark shadow
+        //        itemOutline.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f);
+        //        itemOutline.effectDistance = new Vector2(2f, -3f);
+        //    }
+        //}
     }
 
     public void OnPointerEnter(PointerEventData eventData)

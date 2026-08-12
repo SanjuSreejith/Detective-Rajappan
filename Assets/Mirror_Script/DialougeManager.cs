@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class DialogueManager : MonoBehaviour
 {
@@ -32,7 +33,7 @@ public class DialogueManager : MonoBehaviour
     private DialogueChoice[] currentChoices;
     private bool isTransitioning = false;
     private bool isDialogueActive = false;   // Prevents double start
-    [Header("NPC Focus")]
+
     [Header("NPC Focus")]
     public Outline currentNPC;
 
@@ -54,19 +55,27 @@ public class DialogueManager : MonoBehaviour
         if (mindCamera != null)
             mindCamera.enabled = false;
 
-
         if (blackFade != null)
         {
             blackFade.alpha = 0;
             blackFade.gameObject.SetActive(false);
         }
 
-        dialoguePanel.SetActive(false);
-        if (choicePanel != null) choicePanel.SetActive(false);
+        if (dialoguePanel != null) dialoguePanel.SetActive(false);
+
+        // Resolve choice panel early
+        ResolveChoicePanel();
+        if (choicePanel != null && choicePanel != dialoguePanel)
+        {
+            choicePanel.SetActive(false);
+        }
     }
 
     private void Update()
     {
+        // Continuously orient choice canvas to face the active camera if it is World Space
+        UpdateWorldSpaceCanvasOrientation();
+
         if (isTransitioning || !isDialogueActive)
             return;
 
@@ -78,6 +87,111 @@ public class DialogueManager : MonoBehaviour
         CheckChoice(2, Keyboard.current?.digit3Key.wasPressedThisFrame ?? false);
         CheckChoice(3, Keyboard.current?.digit4Key.wasPressedThisFrame ?? false);
     }
+
+    private GameObject FindChoicePanelInScene()
+    {
+        // Search all Canvases in scene (including inactive ones)
+        Canvas[] allCanvases = Resources.FindObjectsOfTypeAll<Canvas>();
+        foreach (Canvas c in allCanvases)
+        {
+            if (c == null || c.gameObject == null) continue;
+            if (!c.gameObject.scene.isLoaded) continue;
+
+            if (c.gameObject.name == "Canvas" && c.transform.parent != null && c.transform.parent.name.Contains("Enemy"))
+            {
+                Transform panelTrans = c.transform.Find("Panel");
+                if (panelTrans != null) return panelTrans.gameObject;
+            }
+        }
+
+        // Fallback: Find any child named "Panel" under an Enemy object
+        GameObject enemyObj = GameObject.Find("Enemy");
+        if (enemyObj != null)
+        {
+            Transform panelTrans = enemyObj.transform.Find("Canvas/Panel");
+            if (panelTrans != null) return panelTrans.gameObject;
+        }
+
+        // Fallback: search for any Panel with TMP_Text children that is not dialoguePanel
+        foreach (Canvas c in allCanvases)
+        {
+            if (c == null || c.gameObject == null) continue;
+            if (!c.gameObject.scene.isLoaded) continue;
+
+            Transform panelTrans = c.transform.Find("Panel");
+            if (panelTrans != null && panelTrans.gameObject != dialoguePanel)
+            {
+                TMP_Text[] texts = panelTrans.GetComponentsInChildren<TMP_Text>(true);
+                if (texts != null && texts.Length > 0) return panelTrans.gameObject;
+            }
+        }
+
+        return null;
+    }
+
+    private void ResolveChoicePanel()
+    {
+        bool isInvalid = (choicePanel == null ||
+                          choicePanel == dialoguePanel ||
+                          (dialoguePanel != null && choicePanel.transform.IsChildOf(dialoguePanel.transform)));
+
+        if (isInvalid)
+        {
+            GameObject foundPanel = FindChoicePanelInScene();
+            if (foundPanel != null)
+            {
+                choicePanel = foundPanel;
+            }
+        }
+
+        if (choicePanel != null)
+        {
+            // Activate parent canvas if disabled
+            Canvas parentCanvas = choicePanel.GetComponentInParent<Canvas>();
+            if (parentCanvas != null && !parentCanvas.gameObject.activeSelf)
+            {
+                parentCanvas.gameObject.SetActive(true);
+                parentCanvas.enabled = true;
+            }
+
+            if (choiceTexts == null || choiceTexts.Length == 0 || choiceTexts[0] == null || (dialoguePanel != null && choiceTexts[0].transform.IsChildOf(dialoguePanel.transform)))
+            {
+                choiceTexts = choicePanel.GetComponentsInChildren<TMP_Text>(true);
+            }
+        }
+    }
+
+    private void UpdateWorldSpaceCanvasOrientation()
+    {
+        ResolveChoicePanel();
+
+        if (choicePanel == null || !choicePanel.activeSelf)
+            return;
+
+        Canvas parentCanvas = choicePanel.GetComponentInParent<Canvas>();
+        if (parentCanvas != null)
+        {
+            if (!parentCanvas.gameObject.activeSelf) parentCanvas.gameObject.SetActive(true);
+            if (!parentCanvas.enabled) parentCanvas.enabled = true;
+
+            Camera activeCam = (mindCamera != null && mindCamera.enabled) ? mindCamera : mainCamera;
+            if (activeCam == null || !activeCam.enabled) activeCam = Camera.main;
+            if (activeCam == null) activeCam = FindObjectOfType<Camera>();
+
+            if (parentCanvas.renderMode == RenderMode.WorldSpace && activeCam != null)
+            {
+                parentCanvas.worldCamera = activeCam;
+                
+                // Point front (-Z face) of UI canvas directly towards active camera by directing +Z vector away from camera
+                Vector3 lookDir = parentCanvas.transform.position - activeCam.transform.position;
+                if (lookDir.sqrMagnitude > 0.001f)
+                {
+                    parentCanvas.transform.rotation = Quaternion.LookRotation(lookDir, Vector3.up);
+                }
+            }
+        }
+    }
+
     private void EnableNPCOutline()
     {
         if (currentNPC == null)
@@ -85,6 +199,7 @@ public class DialogueManager : MonoBehaviour
 
         currentNPC.enabled = true;
     }
+
     private void DisableNPCOutline()
     {
         if (currentNPC == null)
@@ -92,6 +207,7 @@ public class DialogueManager : MonoBehaviour
 
         currentNPC.enabled = false;
     }
+
     private void CheckChoice(int index, bool pressed)
     {
         if (!pressed)
@@ -102,7 +218,6 @@ public class DialogueManager : MonoBehaviour
 
         DialogueChoice choice = currentChoices[index];
 
-        // Null‑safe ClueManager check
         bool unlocked = !choice.requiresClue ||
                         (ClueManager.Instance != null &&
                          ClueManager.Instance.HasClue(choice.requiredClueID));
@@ -116,7 +231,6 @@ public class DialogueManager : MonoBehaviour
 
     public void StartDialogue(DialogueNode startNode)
     {
-        // Prevent starting dialogue twice
         if (isDialogueActive || isTransitioning)
             return;
 
@@ -128,37 +242,66 @@ public class DialogueManager : MonoBehaviour
         isTransitioning = true;
         isDialogueActive = true;
 
-        blackFade.gameObject.SetActive(true);
-
-        // Fade to black
-        float timer = 0f;
-        while (timer < fadeDuration)
+        if (blackFade != null)
         {
-            timer += Time.unscaledDeltaTime;
-            blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
-            yield return null;
+            blackFade.gameObject.SetActive(true);
+
+            float timer = 0f;
+            while (timer < fadeDuration)
+            {
+                timer += Time.unscaledDeltaTime;
+                blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
+                yield return null;
+            }
+            blackFade.alpha = 1f;
         }
-        blackFade.alpha = 1f;
 
         // Switch cameras
         if (mainCamera != null) mainCamera.enabled = false;
         if (mindCamera != null) mindCamera.enabled = true;
         EnableNPCOutline();
 
-        dialoguePanel.SetActive(true);
+        // Enable cursor for UI interaction
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (dialoguePanel != null) dialoguePanel.SetActive(true);
         ShowNode(startNode);
 
-        // Fade back in
-        timer = 0f;
-        while (timer < fadeDuration)
+        if (blackFade != null)
         {
-            timer += Time.unscaledDeltaTime;
-            blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
-            yield return null;
+            float timer = 0f;
+            while (timer < fadeDuration)
+            {
+                timer += Time.unscaledDeltaTime;
+                blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
+                yield return null;
+            }
+            blackFade.alpha = 0f;
         }
-        blackFade.alpha = 0f;
 
         isTransitioning = false;
+    }
+
+    private void EnsureChoicePanelVisible(bool hasChoices)
+    {
+        ResolveChoicePanel();
+
+        if (choicePanel == null)
+            return;
+
+        // Ensure parent Canvas is active
+        Canvas parentCanvas = choicePanel.GetComponentInParent<Canvas>();
+        if (parentCanvas != null)
+        {
+            parentCanvas.gameObject.SetActive(true);
+            parentCanvas.enabled = true;
+        }
+
+        choicePanel.SetActive(hasChoices);
+        choicePanel.transform.localScale = Vector3.one;
+
+        UpdateWorldSpaceCanvasOrientation();
     }
 
     private void ShowNode(DialogueNode node)
@@ -166,35 +309,60 @@ public class DialogueManager : MonoBehaviour
         currentNode = node;
         currentChoices = node.choices;
 
-        subtitleText.text = $"<b>{node.speakerName}</b>\n{node.npcDialogue}";
+        if (subtitleText != null)
+            subtitleText.text = $"<b>{node.speakerName}</b>\n{node.npcDialogue}";
 
-        // Show choice panel only if there are choices
         bool hasChoices = (node.choices != null && node.choices.Length > 0);
-        if (choicePanel != null) choicePanel.SetActive(hasChoices);
+        EnsureChoicePanelVisible(hasChoices);
 
-        // Update individual choice texts
-        for (int i = 0; i < choiceTexts.Length; i++)
-            choiceTexts[i].gameObject.SetActive(false);
-
-        for (int i = 0; i < node.choices.Length && i < choiceTexts.Length; i++)
+        if (choiceTexts != null)
         {
-            DialogueChoice choice = node.choices[i];
-            bool unlocked = !choice.requiresClue ||
-                            (ClueManager.Instance != null &&
-                             ClueManager.Instance.HasClue(choice.requiredClueID));
-
-            choiceTexts[i].gameObject.SetActive(true);
-            string keyName = $"[{i + 1}] ";
-
-            if (unlocked)
+            for (int i = 0; i < choiceTexts.Length; i++)
             {
-                choiceTexts[i].text = keyName + choice.choiceText;
-                choiceTexts[i].color = Color.white;
+                if (choiceTexts[i] != null)
+                {
+                    choiceTexts[i].gameObject.SetActive(false);
+                    Button b = choiceTexts[i].GetComponentInParent<Button>();
+                    if (b != null) b.gameObject.SetActive(false);
+                }
             }
-            else
+
+            for (int i = 0; i < node.choices.Length && i < choiceTexts.Length; i++)
             {
-                choiceTexts[i].text = keyName + "???";
-                choiceTexts[i].color = Color.gray;
+                if (choiceTexts[i] == null) continue;
+
+                DialogueChoice choice = node.choices[i];
+                bool unlocked = !choice.requiresClue ||
+                                (ClueManager.Instance != null &&
+                                 ClueManager.Instance.HasClue(choice.requiredClueID));
+
+                choiceTexts[i].gameObject.SetActive(true);
+                Button btn = choiceTexts[i].GetComponentInParent<Button>();
+                if (btn != null) btn.gameObject.SetActive(true);
+
+                string keyName = $"[{i + 1}] ";
+
+                if (unlocked)
+                {
+                    choiceTexts[i].text = keyName + choice.choiceText;
+                    choiceTexts[i].color = Color.white;
+                }
+                else
+                {
+                    choiceTexts[i].text = keyName + "???";
+                    choiceTexts[i].color = Color.gray;
+                }
+
+                // Bind UI Button click listener if present
+                if (btn != null)
+                {
+                    btn.onClick.RemoveAllListeners();
+                    if (unlocked)
+                    {
+                        DialogueChoice capturedChoice = choice;
+                        btn.onClick.AddListener(() => SelectChoice(capturedChoice));
+                    }
+                }
             }
         }
     }
@@ -208,10 +376,8 @@ public class DialogueManager : MonoBehaviour
     {
         isTransitioning = true;
 
-        // Immediately hide choice panel when a choice is made
         if (choicePanel != null) choicePanel.SetActive(false);
 
-        // Apply suspicion
         if (SuspicionManager.Instance != null)
             SuspicionManager.Instance.AddSuspicion(choice.suspicionChange);
 
@@ -221,30 +387,28 @@ public class DialogueManager : MonoBehaviour
             yield break;
         }
 
-        // 1. Leave Mind Space → Reality
         yield return StartCoroutine(LeaveMindSpaceOnly());
 
-        // 2. Show player's spoken line
         string playerLine = string.IsNullOrEmpty(choice.playerResponse)
                             ? choice.choiceText
                             : choice.playerResponse;
-        subtitleText.text = $"<b>{playerName}</b>\n{playerLine}";
+        if (subtitleText != null)
+            subtitleText.text = $"<b>{playerName}</b>\n{playerLine}";
+
         yield return new WaitForSecondsRealtime(playerResponseDuration);
 
-        // 3. Show NPC's reply in reality (if there is a next node)
         DialogueNode next = choice.nextNode;
         if (next != null)
         {
-            subtitleText.text = $"<b>{next.speakerName}</b>\n{next.npcDialogue}";
+            if (subtitleText != null)
+                subtitleText.text = $"<b>{next.speakerName}</b>\n{next.npcDialogue}";
+
             yield return new WaitForSecondsRealtime(npcReplyDelay);
         }
 
-        // 4. Return to Mind Space for next choices
         if (next != null)
         {
             yield return StartCoroutine(EnterMindSpaceOnly());
-
-            // Show choices (if any) after re-entering mind space
             ShowChoicesOnly(next);
         }
         else
@@ -255,95 +419,128 @@ public class DialogueManager : MonoBehaviour
         isTransitioning = false;
     }
 
-    // Leaves mind space but keeps dialogue panel active
     private IEnumerator LeaveMindSpaceOnly()
     {
-        float timer = 0f;
-        while (timer < fadeDuration)
+        if (blackFade != null)
         {
-            timer += Time.unscaledDeltaTime;
-            blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
-            yield return null;
+            float timer = 0f;
+            while (timer < fadeDuration)
+            {
+                timer += Time.unscaledDeltaTime;
+                blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
+                yield return null;
+            }
+            blackFade.alpha = 1f;
         }
-        blackFade.alpha = 1f;
 
-        // Hide choice panel before switching to reality camera
         if (choicePanel != null) choicePanel.SetActive(false);
 
         if (mainCamera != null) mainCamera.enabled = true;
         if (mindCamera != null) mindCamera.enabled = false;
         DisableNPCOutline();
 
-        timer = 0f;
-        while (timer < fadeDuration)
+        if (blackFade != null)
         {
-            timer += Time.unscaledDeltaTime;
-            blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
-            yield return null;
+            float timer = 0f;
+            while (timer < fadeDuration)
+            {
+                timer += Time.unscaledDeltaTime;
+                blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
+                yield return null;
+            }
+            blackFade.alpha = 0f;
         }
-        blackFade.alpha = 0f;
     }
 
-    // Enters mind space without showing NPC dialogue (just choices)
     private IEnumerator EnterMindSpaceOnly()
     {
-        float timer = 0f;
-        while (timer < fadeDuration)
+        if (blackFade != null)
         {
-            timer += Time.unscaledDeltaTime;
-            blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
-            yield return null;
+            float timer = 0f;
+            while (timer < fadeDuration)
+            {
+                timer += Time.unscaledDeltaTime;
+                blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
+                yield return null;
+            }
+            blackFade.alpha = 1f;
         }
-        blackFade.alpha = 1f;
 
         if (mainCamera != null) mainCamera.enabled = false;
         if (mindCamera != null) mindCamera.enabled = true;
         EnableNPCOutline();
 
-        timer = 0f;
-        while (timer < fadeDuration)
+        if (blackFade != null)
         {
-            timer += Time.unscaledDeltaTime;
-            blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
-            yield return null;
+            float timer = 0f;
+            while (timer < fadeDuration)
+            {
+                timer += Time.unscaledDeltaTime;
+                blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
+                yield return null;
+            }
+            blackFade.alpha = 0f;
         }
-        blackFade.alpha = 0f;
     }
 
-    // Updates choices and shows panel only if choices exist
     private void ShowChoicesOnly(DialogueNode node)
     {
         currentNode = node;
         currentChoices = node.choices;
 
-        // Optional mind space prompt
-        subtitleText.text = "<b>✦ Mind Space ✦</b>\nWhat will you say?";
+        if (subtitleText != null)
+            subtitleText.text = "<b>✦ Mind Space ✦</b>\nWhat will you say?";
 
         bool hasChoices = (node.choices != null && node.choices.Length > 0);
-        if (choicePanel != null) choicePanel.SetActive(hasChoices);
+        EnsureChoicePanelVisible(hasChoices);
 
-        for (int i = 0; i < choiceTexts.Length; i++)
-            choiceTexts[i].gameObject.SetActive(false);
-
-        for (int i = 0; i < node.choices.Length && i < choiceTexts.Length; i++)
+        if (choiceTexts != null)
         {
-            DialogueChoice choice = node.choices[i];
-            bool unlocked = !choice.requiresClue ||
-                            (ClueManager.Instance != null &&
-                             ClueManager.Instance.HasClue(choice.requiredClueID));
-
-            choiceTexts[i].gameObject.SetActive(true);
-            string keyName = $"[{i + 1}] ";
-
-            if (unlocked)
+            for (int i = 0; i < choiceTexts.Length; i++)
             {
-                choiceTexts[i].text = keyName + choice.choiceText;
-                choiceTexts[i].color = Color.white;
+                if (choiceTexts[i] != null)
+                {
+                    choiceTexts[i].gameObject.SetActive(false);
+                    Button b = choiceTexts[i].GetComponentInParent<Button>();
+                    if (b != null) b.gameObject.SetActive(false);
+                }
             }
-            else
+
+            for (int i = 0; i < node.choices.Length && i < choiceTexts.Length; i++)
             {
-                choiceTexts[i].text = keyName + "???";
-                choiceTexts[i].color = Color.gray;
+                if (choiceTexts[i] == null) continue;
+
+                DialogueChoice choice = node.choices[i];
+                bool unlocked = !choice.requiresClue ||
+                                (ClueManager.Instance != null &&
+                                 ClueManager.Instance.HasClue(choice.requiredClueID));
+
+                choiceTexts[i].gameObject.SetActive(true);
+                Button btn = choiceTexts[i].GetComponentInParent<Button>();
+                if (btn != null) btn.gameObject.SetActive(true);
+
+                string keyName = $"[{i + 1}] ";
+
+                if (unlocked)
+                {
+                    choiceTexts[i].text = keyName + choice.choiceText;
+                    choiceTexts[i].color = Color.white;
+                }
+                else
+                {
+                    choiceTexts[i].text = keyName + "???";
+                    choiceTexts[i].color = Color.gray;
+                }
+
+                if (btn != null)
+                {
+                    btn.onClick.RemoveAllListeners();
+                    if (unlocked)
+                    {
+                        DialogueChoice capturedChoice = choice;
+                        btn.onClick.AddListener(() => SelectChoice(capturedChoice));
+                    }
+                }
             }
         }
     }
@@ -359,36 +556,45 @@ public class DialogueManager : MonoBehaviour
         if (isTransitioning) yield break;
         isTransitioning = true;
 
-        float timer = 0f;
-        while (timer < fadeDuration)
+        if (blackFade != null)
         {
-            timer += Time.unscaledDeltaTime;
-            blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
-            yield return null;
+            float timer = 0f;
+            while (timer < fadeDuration)
+            {
+                timer += Time.unscaledDeltaTime;
+                blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
+                yield return null;
+            }
+            blackFade.alpha = 1f;
         }
-        blackFade.alpha = 1f;
 
         if (mainCamera != null) mainCamera.enabled = true;
         if (mindCamera != null) mindCamera.enabled = false;
         DisableNPCOutline();
 
+        // Lock cursor back for gameplay
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
         currentNode = null;
         currentChoices = null;
         isDialogueActive = false;
 
-        // Hide UI elements
-        if (choicePanel != null) choicePanel.SetActive(false);
-        dialoguePanel.SetActive(false);
+        if (choicePanel != null && choicePanel != dialoguePanel) choicePanel.SetActive(false);
+        if (dialoguePanel != null) dialoguePanel.SetActive(false);
 
-        timer = 0f;
-        while (timer < fadeDuration)
+        if (blackFade != null)
         {
-            timer += Time.unscaledDeltaTime;
-            blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
-            yield return null;
+            float timer = 0f;
+            while (timer < fadeDuration)
+            {
+                timer += Time.unscaledDeltaTime;
+                blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
+                yield return null;
+            }
+            blackFade.alpha = 0f;
+            blackFade.gameObject.SetActive(false);
         }
-        blackFade.alpha = 0f;
-        blackFade.gameObject.SetActive(false);
 
         isTransitioning = false;
     }
@@ -396,14 +602,10 @@ public class DialogueManager : MonoBehaviour
     private void GameOver()
     {
         Debug.Log("Caught!");
-        // StopAllCoroutines removed – would break the flow.
-        // Instead, just clear state and exit gracefully.
         currentNode = null;
         currentChoices = null;
         isDialogueActive = false;
 
         StartCoroutine(ExitMindSpace());
-
-        // TODO: Arrest cutscene, reload checkpoint, etc.
     }
 }

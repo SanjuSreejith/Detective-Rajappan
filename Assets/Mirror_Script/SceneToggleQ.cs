@@ -1,6 +1,8 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 public class SceneToggleQ : MonoBehaviour
 {
@@ -13,21 +15,14 @@ public class SceneToggleQ : MonoBehaviour
     [Header("Player")]
     [SerializeField] private DetectiveMovement playerMovement;
 
-    // ============================================================
-    // SAVED PLAYER TRANSFORM
-    // ============================================================
-
-    private Vector3 savedPlayerPosition;
-    private Quaternion savedPlayerRotation;
-
-    private bool hasSavedPlayerPosition = false;
-
+    private bool isBoardOpen = false;
     private bool isLoadingScene = false;
 
+    // References to player camera in Nithin
+    private Camera playerCamera;
 
-    // ============================================================
-    // AWAKE
-    // ============================================================
+    // References to board camera in D Board
+    private Camera boardCamera;
 
     private void Awake()
     {
@@ -38,380 +33,330 @@ public class SceneToggleQ : MonoBehaviour
         }
 
         Instance = this;
-
         DontDestroyOnLoad(gameObject);
-
-        SceneManager.sceneLoaded += OnSceneLoaded;
     }
-
-
-    // ============================================================
-    // START
-    // ============================================================
 
     private void Start()
     {
-        // Find player if it wasn't assigned
-        FindPlayer();
+        FindPlayerReferences();
+
+        // Check which scene we started in
+        Scene currentScene = SceneManager.GetActiveScene();
+        if (currentScene.name == boardSceneName)
+        {
+            isBoardOpen = true;
+            SetupBoardCamera();
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else
+        {
+            isBoardOpen = false;
+        }
     }
-
-
-    // ============================================================
-    // UPDATE
-    // ============================================================
 
     private void Update()
     {
         if (isLoadingScene)
             return;
 
-        if (Keyboard.current != null &&
-            Keyboard.current.qKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
         {
             ToggleScene();
         }
     }
 
-
-    // ============================================================
-    // TOGGLE SCENE
-    // ============================================================
-
-    private void ToggleScene()
-    {
-        Scene currentScene = SceneManager.GetActiveScene();
-
-        if (currentScene.name == nithinSceneName)
-        {
-            OpenBoard();
-        }
-        else if (currentScene.name == boardSceneName)
-        {
-            ReturnToNithin();
-        }
-    }
-
-
-    // ============================================================
-    // OPEN D BOARD
-    // ============================================================
-
-    private void OpenBoard()
+    public void ToggleScene()
     {
         if (isLoadingScene)
             return;
 
-        // --------------------------------------------------------
-        // Find player
-        // --------------------------------------------------------
-
-        FindPlayer();
-
-        // --------------------------------------------------------
-        // Save player position and rotation
-        // --------------------------------------------------------
-
-        if (playerMovement != null)
+        if (isBoardOpen)
         {
-            Transform playerTransform =
-                playerMovement.transform;
-
-            savedPlayerPosition =
-                playerTransform.position;
-
-            savedPlayerRotation =
-                playerTransform.rotation;
-
-            hasSavedPlayerPosition = true;
-
-            Debug.Log(
-                "SceneToggleQ: Player position saved: " +
-                savedPlayerPosition
-            );
+            CloseBoardView();
         }
         else
         {
-            Debug.LogWarning(
-                "SceneToggleQ: DetectiveMovement not found. " +
-                "Player position was not saved."
-            );
+            OpenBoardView();
+        }
+    }
+
+    private void OpenBoardView()
+    {
+        Scene boardScene = SceneManager.GetSceneByName(boardSceneName);
+
+        if (!boardScene.isLoaded)
+        {
+            StartCoroutine(LoadBoardAdditivelyAndOpen());
+        }
+        else
+        {
+            SetBoardActiveState(true);
+        }
+    }
+
+    private IEnumerator LoadBoardAdditivelyAndOpen()
+    {
+        isLoadingScene = true;
+        Debug.Log($"[SceneToggleQ] Loading '{boardSceneName}' additively to preserve state...");
+
+        AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(boardSceneName, LoadSceneMode.Additive);
+        while (!asyncLoad.isDone)
+        {
+            yield return null;
         }
 
-
-        // --------------------------------------------------------
-        // Load D Board
-        // --------------------------------------------------------
-
-        isLoadingScene = true;
-
-        Debug.Log(
-            "SceneToggleQ: Loading " +
-            boardSceneName
-        );
-
-        SceneManager.LoadScene(boardSceneName);
-    }
-
-
-    // ============================================================
-    // RETURN TO NITHIN
-    // ============================================================
-
-    private void ReturnToNithin()
-    {
-        if (isLoadingScene)
-            return;
-
-        isLoadingScene = true;
-
-        Debug.Log(
-            "SceneToggleQ: Returning to " +
-            nithinSceneName
-        );
-
-        SceneManager.LoadScene(nithinSceneName);
-    }
-
-
-    // ============================================================
-    // SCENE LOADED
-    // ============================================================
-
-    private void OnSceneLoaded(
-        Scene scene,
-        LoadSceneMode mode)
-    {
         isLoadingScene = false;
+        Debug.Log($"[SceneToggleQ] '{boardSceneName}' loaded additively.");
 
-
-        // ========================================================
-        // NITHIN LOADED
-        // ========================================================
-
-        if (scene.name == nithinSceneName)
-        {
-            Debug.Log(
-                "SceneToggleQ: Nithin loaded."
-            );
-
-            // Give Unity a frame to initialize scene objects
-            StartCoroutine(RestorePlayerAfterLoad());
-
-            return;
-        }
-
-
-        // ========================================================
-        // D BOARD LOADED
-        // ========================================================
-
-        if (scene.name == boardSceneName)
-        {
-            Debug.Log(
-                "SceneToggleQ: D Board loaded."
-            );
-
-            SetupBoardScene();
-
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
-    }
-
-
-    // ============================================================
-    // RESTORE PLAYER
-    // ============================================================
-
-    private System.Collections.IEnumerator RestorePlayerAfterLoad()
-    {
-        // Wait one frame so all scene objects initialize
         yield return null;
 
-        FindPlayer();
-
-        if (playerMovement == null)
-        {
-            Debug.LogError(
-                "SceneToggleQ: Could not find " +
-                "DetectiveMovement after returning to Nithin."
-            );
-
-            yield break;
-        }
-
-
-        if (!hasSavedPlayerPosition)
-        {
-            Debug.LogWarning(
-                "SceneToggleQ: No saved player position."
-            );
-
-            yield break;
-        }
-
-
-        Transform playerTransform =
-            playerMovement.transform;
-
-
-        // --------------------------------------------------------
-        // CharacterController
-        // --------------------------------------------------------
-
-        CharacterController characterController =
-            playerMovement.GetComponent<CharacterController>();
-
-
-        if (characterController != null)
-        {
-            characterController.enabled = false;
-        }
-
-
-        // --------------------------------------------------------
-        // Restore position
-        // --------------------------------------------------------
-
-        playerTransform.position =
-            savedPlayerPosition;
-
-        playerTransform.rotation =
-            savedPlayerRotation;
-
-
-        // --------------------------------------------------------
-        // Re-enable CharacterController
-        // --------------------------------------------------------
-
-        if (characterController != null)
-        {
-            characterController.enabled = true;
-        }
-
-
-        Debug.Log(
-            "SceneToggleQ: Player position restored: " +
-            savedPlayerPosition
-        );
-
-
-        // --------------------------------------------------------
-        // Restore gameplay cursor
-        // --------------------------------------------------------
-
-        Cursor.lockState =
-            CursorLockMode.Locked;
-
-        Cursor.visible = false;
+        SetBoardActiveState(true);
     }
 
-
-    // ============================================================
-    // FIND PLAYER
-    // ============================================================
-
-    private void FindPlayer()
+    private void CloseBoardView()
     {
-        if (playerMovement != null)
-            return;
+        Scene nithinScene = SceneManager.GetSceneByName(nithinSceneName);
 
-        playerMovement =
-            FindObjectOfType<DetectiveMovement>();
+        if (!nithinScene.isLoaded)
+        {
+            StartCoroutine(LoadNithinAdditivelyAndCloseBoard());
+        }
+        else
+        {
+            SetBoardActiveState(false);
+        }
     }
 
-
-    // ============================================================
-    // SETUP D BOARD
-    // ============================================================
-
-    private void SetupBoardScene()
+    private IEnumerator LoadNithinAdditivelyAndCloseBoard()
     {
-        // --------------------------------------------------------
-        // Find all cameras in D Board
-        // --------------------------------------------------------
+        isLoadingScene = true;
+        Debug.Log($"[SceneToggleQ] Loading '{nithinSceneName}' additively...");
 
-        Camera[] cameras =
-            FindObjectsOfType<Camera>(true);
-
-        Camera boardCamera = null;
-
-        foreach (Camera camera in cameras)
+        AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(nithinSceneName, LoadSceneMode.Additive);
+        while (!asyncLoad.isDone)
         {
-            // Prefer camera named DBoardCamera
-            if (camera.name == "DBoardCamera")
+            yield return null;
+        }
+
+        isLoadingScene = false;
+
+        yield return null;
+
+        SetBoardActiveState(false);
+    }
+
+    private void SetBoardActiveState(bool open)
+    {
+        isBoardOpen = open;
+
+        Scene boardScene = SceneManager.GetSceneByName(boardSceneName);
+        Scene nithinScene = SceneManager.GetSceneByName(nithinSceneName);
+
+        // 1. Toggle D Board scene root objects & engine
+        if (boardScene.isLoaded)
+        {
+            GameObject[] boardRootObjects = boardScene.GetRootGameObjects();
+            foreach (GameObject rootObj in boardRootObjects)
             {
-                boardCamera = camera;
-                break;
+                if (rootObj != null)
+                {
+                    rootObj.SetActive(open);
+                }
+            }
+
+            if (open)
+            {
+                SetupBoardCamera();
+            }
+            else if (boardCamera != null)
+            {
+                boardCamera.enabled = false;
             }
         }
 
-
-        // If there isn't a specifically named camera,
-        // use the first camera in D Board.
-        if (boardCamera == null)
+        GameObject engine = GameObject.Find("DetectiveGameEngine");
+        if (engine != null)
         {
-            foreach (Camera camera in cameras)
+            engine.SetActive(open);
+        }
+
+        // 2. Toggle Nithin scene root objects (Hide Nithin 3D house/room environment when D Board is open)
+        if (nithinScene.isLoaded)
+        {
+            GameObject[] nithinRootObjects = nithinScene.GetRootGameObjects();
+            foreach (GameObject rootObj in nithinRootObjects)
             {
-                if (camera.gameObject.scene ==
-                    SceneManager.GetActiveScene())
+                if (rootObj != null && rootObj != gameObject)
                 {
-                    boardCamera = camera;
-                    break;
+                    rootObj.SetActive(!open);
                 }
             }
         }
 
+        // 3. Toggle Nithin Player controls & camera
+        FindPlayerReferences();
 
-        // --------------------------------------------------------
-        // Setup board camera
-        // --------------------------------------------------------
+        if (playerMovement != null)
+        {
+            playerMovement.enabled = !open;
+        }
+
+        if (playerCamera != null)
+        {
+            playerCamera.enabled = !open;
+        }
+
+        // 4. Audio Listener Management (Ensure EXACTLY ONE active AudioListener at all times)
+        ManageAudioListeners(open, boardScene, nithinScene);
+
+        // 5. Event System Management (Ensure EXACTLY ONE active EventSystem at all times)
+        ManageEventSystems(open, boardScene, nithinScene);
+
+        // 6. Cursor Mode
+        if (open)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        Debug.Log($"[SceneToggleQ] Switched view. D Board active: {open}. Nithin house hidden while in D Board. BG is pure BLACK.");
+    }
+
+    private void SetupBoardCamera()
+    {
+        Scene boardScene = SceneManager.GetSceneByName(boardSceneName);
+        if (!boardScene.isLoaded) return;
+
+        // Clean up leftover blue background panel object if present
+        GameObject bgObj = GameObject.Find("DBoardBlueBackgroundPanel");
+        if (bgObj != null)
+        {
+            Destroy(bgObj);
+        }
+
+        Camera[] cameras = FindObjectsOfType<Camera>(true);
+        boardCamera = null;
+
+        foreach (Camera cam in cameras)
+        {
+            if (cam.gameObject.scene == boardScene)
+            {
+                if (cam.name == "DBoardCamera" || boardCamera == null)
+                {
+                    boardCamera = cam;
+                    if (cam.name == "DBoardCamera") break;
+                }
+            }
+        }
 
         if (boardCamera != null)
         {
             boardCamera.enabled = true;
-
-            boardCamera.clearFlags =
-                CameraClearFlags.SolidColor;
-
-            boardCamera.backgroundColor =
-                new Color(
-                    0.04f,
-                    0.04f,
-                    0.04f,
-                    1f
-                );
-
-
-            Debug.Log(
-                "SceneToggleQ: D Board camera activated: " +
-                boardCamera.name
-            );
+            boardCamera.clearFlags = CameraClearFlags.SolidColor;
+            boardCamera.backgroundColor = Color.black; // Pure black background every single time
         }
         else
         {
-            Debug.LogWarning(
-                "SceneToggleQ: No camera found in D Board."
-            );
+            Debug.LogWarning("[SceneToggleQ] No camera found in D Board scene.");
         }
-
-
-        // --------------------------------------------------------
-        // Find any DetectiveMovement accidentally present
-        // --------------------------------------------------------
-
-        playerMovement = null;
     }
 
+    private void ManageAudioListeners(bool isBoardOpen, Scene boardScene, Scene nithinScene)
+    {
+        AudioListener[] allListeners = FindObjectsOfType<AudioListener>(true);
 
-    // ============================================================
-    // DESTROY
-    // ============================================================
+        foreach (AudioListener listener in allListeners)
+        {
+            if (listener == null) continue;
+
+            if (isBoardOpen)
+            {
+                if (boardCamera != null && listener.gameObject == boardCamera.gameObject)
+                {
+                    listener.enabled = true;
+                }
+                else
+                {
+                    listener.enabled = false;
+                }
+            }
+            else
+            {
+                if (playerCamera != null && listener.gameObject == playerCamera.gameObject)
+                {
+                    listener.enabled = true;
+                }
+                else
+                {
+                    listener.enabled = false;
+                }
+            }
+        }
+    }
+
+    private void ManageEventSystems(bool isBoardOpen, Scene boardScene, Scene nithinScene)
+    {
+        EventSystem[] allEventSystems = FindObjectsOfType<EventSystem>(true);
+        if (allEventSystems.Length <= 1) return;
+
+        bool activeFound = false;
+        foreach (var es in allEventSystems)
+        {
+            if (es == null) continue;
+
+            if (isBoardOpen)
+            {
+                if (boardScene.isLoaded && es.gameObject.scene == boardScene && !activeFound)
+                {
+                    es.gameObject.SetActive(true);
+                    es.enabled = true;
+                    activeFound = true;
+                }
+                else
+                {
+                    es.enabled = false;
+                }
+            }
+            else
+            {
+                if (nithinScene.isLoaded && es.gameObject.scene == nithinScene && !activeFound)
+                {
+                    es.gameObject.SetActive(true);
+                    es.enabled = true;
+                    activeFound = true;
+                }
+                else
+                {
+                    es.enabled = false;
+                }
+            }
+        }
+    }
+
+    private void FindPlayerReferences()
+    {
+        if (playerMovement == null)
+        {
+            playerMovement = FindObjectOfType<DetectiveMovement>();
+        }
+
+        if (playerMovement != null)
+        {
+            if (playerCamera == null)
+            {
+                playerCamera = playerMovement.GetComponentInChildren<Camera>();
+            }
+        }
+    }
 
     private void OnDestroy()
     {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-
         if (Instance == this)
         {
             Instance = null;
