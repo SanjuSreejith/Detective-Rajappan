@@ -127,7 +127,7 @@ public class ConnectionManager : MonoBehaviour
         {
             // Start a new connection
             selectedPin = clickedPin;
-            if (tempLineRenderer != null) tempLineRenderer.enabled = true;
+            if (tempLineRenderer != null) tempLineRenderer.enabled = false;
         }
         else if (selectedPin == clickedPin)
         {
@@ -206,9 +206,23 @@ public class ConnectionManager : MonoBehaviour
         RectTransform canvasRect = tempUIContainer?.parent as RectTransform;
         if (canvasRect != null)
         {
+            Canvas canvas = canvasRect.GetComponentInParent<Canvas>();
+            Camera uiCamera = (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay) ? canvas.worldCamera : null;
+            if (uiCamera == null && canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            {
+                uiCamera = Camera.main;
+            }
+
             Vector2 startPos, mousePos;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, selectedPin.GetPinTipWorldPosition(), null, out startPos);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, Mouse.current.position.ReadValue(), null, out mousePos);
+            Vector3 pinWorldPos = selectedPin.GetPinTipWorldPosition();
+            Vector2 mouseScreen = Mouse.current.position.ReadValue();
+
+            Vector2 pinScreen = (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+                ? (Vector2)pinWorldPos
+                : (uiCamera != null ? (Vector2)uiCamera.WorldToScreenPoint(pinWorldPos) : mouseScreen);
+
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, pinScreen, (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) ? null : uiCamera, out startPos);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) ? null : uiCamera, out mousePos);
 
             int count = tempUISegments.Count;
             for (int i = 0; i < count; i++)
@@ -231,17 +245,9 @@ public class ConnectionManager : MonoBehaviour
             }
         }
 
-        // 3D LineRenderer fallback
-        if (Camera.main != null && tempLineRenderer != null && tempLineRenderer.enabled)
+        if (tempLineRenderer != null)
         {
-            Vector3 startPos3D = selectedPin.GetPinTipWorldPosition();
-            startPos3D.z += -0.06f;
-            Vector2 mouseScreen = Mouse.current.position.ReadValue();
-            Vector3 mouseScreenPos = new Vector3(mouseScreen.x, mouseScreen.y, Mathf.Abs(Camera.main.transform.position.z - startPos3D.z));
-            Vector3 mouseWorldPos = Camera.main.ScreenToWorldPoint(mouseScreenPos);
-
-            tempLineRenderer.SetPosition(0, startPos3D);
-            tempLineRenderer.SetPosition(1, mouseWorldPos);
+            tempLineRenderer.enabled = false;
         }
     }
 
