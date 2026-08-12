@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,6 +21,10 @@ public class ConnectionLine : MonoBehaviour
     private void Awake()
     {
         lineRenderer = GetComponent<LineRenderer>();
+        if (lineRenderer != null)
+        {
+            lineRenderer.enabled = false;
+        }
     }
 
     public void Setup(Pin start, Pin end, Material lineMaterial, float width)
@@ -29,13 +34,7 @@ public class ConnectionLine : MonoBehaviour
 
         if (lineRenderer != null)
         {
-            lineRenderer.useWorldSpace = true;
-            if (lineMaterial != null) lineRenderer.material = lineMaterial;
-            lineRenderer.startWidth = width;
-            lineRenderer.endWidth = width;
-            lineRenderer.startColor = Color.red;
-            lineRenderer.endColor = Color.red;
-            lineRenderer.positionCount = segmentCount;
+            lineRenderer.enabled = false; // Ensure 3D LineRenderer is disabled to prevent stray world lines
         }
 
         // Register connections with pins
@@ -88,35 +87,40 @@ public class ConnectionLine : MonoBehaviour
 
         if (uiContainer == null) CreateUISegments();
 
+        if (lineRenderer != null)
+        {
+            lineRenderer.enabled = false;
+        }
+
         RectTransform canvasRect = uiContainer?.parent as RectTransform;
         if (canvasRect == null) return;
 
-        Vector2 p0, p2;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, startPin.GetPinTipWorldPosition(), null, out p0);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, endPin.GetPinTipWorldPosition(), null, out p2);
+        Canvas canvas = canvasRect.GetComponentInParent<Canvas>();
+        Camera uiCamera = GetCanvasCamera(canvas);
+
+        Vector3 w0 = startPin.GetPinTipWorldPosition();
+        Vector3 w2 = endPin.GetPinTipWorldPosition();
+
+        Vector2 p0 = WorldToCanvasPoint(canvasRect, canvas, uiCamera, w0);
+        Vector2 p2 = WorldToCanvasPoint(canvasRect, canvas, uiCamera, w2);
 
         float distance = Vector2.Distance(p0, p2);
         float sagHeight = distance * sagAmountMultiplier;
         Vector2 p1 = Vector2.Lerp(p0, p2, 0.5f) + Vector2.down * sagHeight;
 
-        Vector2[] points = new Vector2[segmentCount];
+        Vector2[] uiPoints = new Vector2[segmentCount];
         for (int i = 0; i < segmentCount; i++)
         {
             float t = i / (float)(segmentCount - 1);
-            points[i] = CalculateQuadraticBezierPoint(t, p0, p1, p2);
-
-            if (lineRenderer != null && lineRenderer.enabled)
-            {
-                lineRenderer.SetPosition(i, new Vector3(points[i].x, points[i].y, -0.06f));
-            }
+            uiPoints[i] = CalculateQuadraticBezierPoint2D(t, p0, p1, p2);
         }
 
-        // Position UI Segments along the curve
+        // Position UI Segments along the 2D curve
         for (int i = 0; i < uiSegments.Count; i++)
         {
-            if (i >= points.Length - 1) break;
-            Vector2 segStart = points[i];
-            Vector2 segEnd = points[i + 1];
+            if (i >= uiPoints.Length - 1) break;
+            Vector2 segStart = uiPoints[i];
+            Vector2 segEnd = uiPoints[i + 1];
 
             Vector2 center = (segStart + segEnd) * 0.5f;
             Vector2 dir = segEnd - segStart;
@@ -130,7 +134,37 @@ public class ConnectionLine : MonoBehaviour
         }
     }
 
-    private Vector2 CalculateQuadraticBezierPoint(float t, Vector2 p0, Vector2 p1, Vector2 p2)
+    private Camera GetCanvasCamera(Canvas canvas)
+    {
+        if (canvas == null) return Camera.main;
+        if (canvas.renderMode == RenderMode.ScreenSpaceOverlay) return null;
+        return canvas.worldCamera != null ? canvas.worldCamera : Camera.main;
+    }
+
+    private Vector2 WorldToCanvasPoint(RectTransform canvasRect, Canvas canvas, Camera uiCamera, Vector3 worldPos)
+    {
+        Vector2 screenPoint;
+        if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+        {
+            screenPoint = worldPos;
+        }
+        else
+        {
+            Camera cam = uiCamera != null ? uiCamera : Camera.main;
+            screenPoint = cam != null ? cam.WorldToScreenPoint(worldPos) : (Vector2)worldPos;
+        }
+
+        Vector2 localPoint;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            canvasRect,
+            screenPoint,
+            (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) ? null : uiCamera,
+            out localPoint
+        );
+        return localPoint;
+    }
+
+    private Vector2 CalculateQuadraticBezierPoint2D(float t, Vector2 p0, Vector2 p1, Vector2 p2)
     {
         float u = 1f - t;
         float tt = t * t;

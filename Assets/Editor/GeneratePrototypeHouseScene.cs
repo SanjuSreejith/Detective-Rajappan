@@ -25,26 +25,9 @@ using UnityEditor.SceneManagement;
 /// - Room 7: Bathroom & Restroom (Iconic Red Plastic Bucket & Mug, Brass water boiler)
 /// - Roof System: Ceiling slabs, Motta Maadi terrace, Parapet walls, Sintex water tank, Staircase headhouse.
 /// </summary>
-[InitializeOnLoad]
 public static class GeneratePrototypeHouseScene
 {
     private const string SCENE_PATH = "Assets/Scenes/prototype.unity";
-    private const string DONE_KEY = "GeneratePrototypeHouseScene_Done_v4";
-
-    static GeneratePrototypeHouseScene()
-    {
-        if (!SessionState.GetBool(DONE_KEY, false))
-        {
-            EditorApplication.delayCall += AutoBuild;
-        }
-    }
-
-    private static void AutoBuild()
-    {
-        if (SessionState.GetBool(DONE_KEY, false)) return;
-        SessionState.SetBool(DONE_KEY, true);
-        BuildPrototypeHouseScene();
-    }
 
     [MenuItem("Detective/Generate Prototype House Scene")]
     public static void BuildPrototypeHouseScene()
