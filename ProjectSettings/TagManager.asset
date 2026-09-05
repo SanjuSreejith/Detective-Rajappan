@@ -25,16 +25,16 @@ TagManager:
   - 
   - 
   - 
-  - 
+  - PropsH
   - Player
   - NPC
   - PickUp
   - MirrorLayer
   - ChoiceUI
-  - 
-  - 
-  - 
-  - 
+  - Obstacle
+  - Hide
+  - MinimapUI
+  - NPCzone
   - 
   - 
   - 
