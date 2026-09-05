@@ -15,6 +15,7 @@ public class DialogueManager : MonoBehaviour
     [Header("Choices")]
     public GameObject choicePanel;          // Parent object containing all choice buttons
     public TMP_Text[] choiceTexts;          // Individual choice text components
+    public GameObject[] choiceSubPanels;    // Subpanels for each choice button
 
     [Header("Mind Space")]
     public Camera mainCamera;
@@ -28,6 +29,7 @@ public class DialogueManager : MonoBehaviour
 
     [Header("Better Flow")]
     public float npcReplyDelay = 1.5f;      // How long NPC reply stays on screen in reality
+    public float textClearDelay = 2f;       // How long text stays before clearing at dialogue end
 
     private DialogueNode currentNode;
     private DialogueChoice[] currentChoices;
@@ -69,6 +71,9 @@ public class DialogueManager : MonoBehaviour
         {
             choicePanel.SetActive(false);
         }
+
+        // Hide all choice buttons initially
+        HideAllChoiceButtons();
     }
 
     private void Update()
@@ -86,6 +91,27 @@ public class DialogueManager : MonoBehaviour
         CheckChoice(1, Keyboard.current?.digit2Key.wasPressedThisFrame ?? false);
         CheckChoice(2, Keyboard.current?.digit3Key.wasPressedThisFrame ?? false);
         CheckChoice(3, Keyboard.current?.digit4Key.wasPressedThisFrame ?? false);
+    }
+
+    private void HideAllChoiceButtons()
+    {
+        if (choiceTexts == null) return;
+
+        for (int i = 0; i < choiceTexts.Length; i++)
+        {
+            if (choiceTexts[i] != null)
+            {
+                choiceTexts[i].gameObject.SetActive(false);
+                Button b = choiceTexts[i].GetComponentInParent<Button>();
+                if (b != null) b.gameObject.SetActive(false);
+            }
+
+            // Hide subpanel if it exists
+            if (choiceSubPanels != null && i < choiceSubPanels.Length && choiceSubPanels[i] != null)
+            {
+                choiceSubPanels[i].SetActive(false);
+            }
+        }
     }
 
     private GameObject FindChoicePanelInScene()
@@ -158,6 +184,51 @@ public class DialogueManager : MonoBehaviour
             {
                 choiceTexts = choicePanel.GetComponentsInChildren<TMP_Text>(true);
             }
+
+            // Auto-populate subpanels if not manually assigned
+            if (choiceSubPanels == null || choiceSubPanels.Length == 0)
+            {
+                AutoPopulateSubPanels();
+            }
+        }
+    }
+
+    private void AutoPopulateSubPanels()
+    {
+        if (choiceTexts == null || choiceTexts.Length == 0) return;
+
+        choiceSubPanels = new GameObject[choiceTexts.Length];
+
+        for (int i = 0; i < choiceTexts.Length; i++)
+        {
+            if (choiceTexts[i] == null) continue;
+
+            // Try to find the parent Button or Panel for each choice text
+            Button btn = choiceTexts[i].GetComponentInParent<Button>();
+            if (btn != null)
+            {
+                choiceSubPanels[i] = btn.gameObject;
+            }
+            else
+            {
+                // If no button, try to find a parent panel
+                Transform parent = choiceTexts[i].transform.parent;
+                while (parent != null && parent != choicePanel.transform)
+                {
+                    if (parent.name.Contains("Choice") || parent.name.Contains("Option") || parent.name.Contains("Button"))
+                    {
+                        choiceSubPanels[i] = parent.gameObject;
+                        break;
+                    }
+                    parent = parent.parent;
+                }
+
+                // Fallback to the text's immediate parent
+                if (choiceSubPanels[i] == null && choiceTexts[i].transform.parent != null)
+                {
+                    choiceSubPanels[i] = choiceTexts[i].transform.parent.gameObject;
+                }
+            }
         }
     }
 
@@ -181,7 +252,7 @@ public class DialogueManager : MonoBehaviour
             if (parentCanvas.renderMode == RenderMode.WorldSpace && activeCam != null)
             {
                 parentCanvas.worldCamera = activeCam;
-                
+
                 // Point front (-Z face) of UI canvas directly towards active camera by directing +Z vector away from camera
                 Vector3 lookDir = parentCanvas.transform.position - activeCam.transform.position;
                 if (lookDir.sqrMagnitude > 0.001f)
@@ -290,18 +361,20 @@ public class DialogueManager : MonoBehaviour
         if (choicePanel == null)
             return;
 
-        // Ensure parent Canvas is active
+        // Ensure parent Canvas is active only if we have choices
         Canvas parentCanvas = choicePanel.GetComponentInParent<Canvas>();
         if (parentCanvas != null)
         {
-            parentCanvas.gameObject.SetActive(true);
-            parentCanvas.enabled = true;
+            parentCanvas.gameObject.SetActive(hasChoices);
+            parentCanvas.enabled = hasChoices;
         }
 
         choicePanel.SetActive(hasChoices);
-        choicePanel.transform.localScale = Vector3.one;
-
-        UpdateWorldSpaceCanvasOrientation();
+        if (hasChoices)
+        {
+            choicePanel.transform.localScale = Vector3.one;
+            UpdateWorldSpaceCanvasOrientation();
+        }
     }
 
     private void ShowNode(DialogueNode node)
@@ -315,53 +388,68 @@ public class DialogueManager : MonoBehaviour
         bool hasChoices = (node.choices != null && node.choices.Length > 0);
         EnsureChoicePanelVisible(hasChoices);
 
-        if (choiceTexts != null)
+        if (hasChoices)
         {
-            for (int i = 0; i < choiceTexts.Length; i++)
+            ShowChoiceButtons(node);
+        }
+        else
+        {
+            // If no choices, just show the dialogue
+            HideAllChoiceButtons();
+        }
+    }
+
+    private void ShowChoiceButtons(DialogueNode node)
+    {
+        if (choiceTexts == null) return;
+
+        // First hide all buttons
+        HideAllChoiceButtons();
+
+        // Show only the number of choices available
+        int choiceCount = Mathf.Min(node.choices.Length, choiceTexts.Length);
+
+        for (int i = 0; i < choiceCount; i++)
+        {
+            if (choiceTexts[i] == null) continue;
+
+            DialogueChoice choice = node.choices[i];
+            bool unlocked = !choice.requiresClue ||
+                            (ClueManager.Instance != null &&
+                             ClueManager.Instance.HasClue(choice.requiredClueID));
+
+            // Activate the subpanel first if it exists
+            if (choiceSubPanels != null && i < choiceSubPanels.Length && choiceSubPanels[i] != null)
             {
-                if (choiceTexts[i] != null)
-                {
-                    choiceTexts[i].gameObject.SetActive(false);
-                    Button b = choiceTexts[i].GetComponentInParent<Button>();
-                    if (b != null) b.gameObject.SetActive(false);
-                }
+                choiceSubPanels[i].SetActive(true);
             }
 
-            for (int i = 0; i < node.choices.Length && i < choiceTexts.Length; i++)
+            // Activate both the text and its parent button
+            choiceTexts[i].gameObject.SetActive(true);
+            Button btn = choiceTexts[i].GetComponentInParent<Button>();
+            if (btn != null) btn.gameObject.SetActive(true);
+
+            string keyName = $"[{i + 1}] ";
+
+            if (unlocked)
             {
-                if (choiceTexts[i] == null) continue;
+                choiceTexts[i].text = keyName + choice.choiceText;
+                choiceTexts[i].color = Color.white;
+            }
+            else
+            {
+                choiceTexts[i].text = keyName + "???";
+                choiceTexts[i].color = Color.gray;
+            }
 
-                DialogueChoice choice = node.choices[i];
-                bool unlocked = !choice.requiresClue ||
-                                (ClueManager.Instance != null &&
-                                 ClueManager.Instance.HasClue(choice.requiredClueID));
-
-                choiceTexts[i].gameObject.SetActive(true);
-                Button btn = choiceTexts[i].GetComponentInParent<Button>();
-                if (btn != null) btn.gameObject.SetActive(true);
-
-                string keyName = $"[{i + 1}] ";
-
+            // Bind UI Button click listener if present
+            if (btn != null)
+            {
+                btn.onClick.RemoveAllListeners();
                 if (unlocked)
                 {
-                    choiceTexts[i].text = keyName + choice.choiceText;
-                    choiceTexts[i].color = Color.white;
-                }
-                else
-                {
-                    choiceTexts[i].text = keyName + "???";
-                    choiceTexts[i].color = Color.gray;
-                }
-
-                // Bind UI Button click listener if present
-                if (btn != null)
-                {
-                    btn.onClick.RemoveAllListeners();
-                    if (unlocked)
-                    {
-                        DialogueChoice capturedChoice = choice;
-                        btn.onClick.AddListener(() => SelectChoice(capturedChoice));
-                    }
+                    DialogueChoice capturedChoice = choice;
+                    btn.onClick.AddListener(() => SelectChoice(capturedChoice));
                 }
             }
         }
@@ -376,7 +464,9 @@ public class DialogueManager : MonoBehaviour
     {
         isTransitioning = true;
 
+        // Hide choices immediately after selection
         if (choicePanel != null) choicePanel.SetActive(false);
+        HideAllChoiceButtons();
 
         if (SuspicionManager.Instance != null)
             SuspicionManager.Instance.AddSuspicion(choice.suspicionChange);
@@ -413,6 +503,10 @@ public class DialogueManager : MonoBehaviour
         }
         else
         {
+            // Clear the text after a delay before ending dialogue
+            yield return new WaitForSecondsRealtime(textClearDelay);
+            if (subtitleText != null)
+                subtitleText.text = "";
             EndDialogue();
         }
 
@@ -434,6 +528,7 @@ public class DialogueManager : MonoBehaviour
         }
 
         if (choicePanel != null) choicePanel.SetActive(false);
+        HideAllChoiceButtons();
 
         if (mainCamera != null) mainCamera.enabled = true;
         if (mindCamera != null) mindCamera.enabled = false;
@@ -494,54 +589,13 @@ public class DialogueManager : MonoBehaviour
         bool hasChoices = (node.choices != null && node.choices.Length > 0);
         EnsureChoicePanelVisible(hasChoices);
 
-        if (choiceTexts != null)
+        if (hasChoices)
         {
-            for (int i = 0; i < choiceTexts.Length; i++)
-            {
-                if (choiceTexts[i] != null)
-                {
-                    choiceTexts[i].gameObject.SetActive(false);
-                    Button b = choiceTexts[i].GetComponentInParent<Button>();
-                    if (b != null) b.gameObject.SetActive(false);
-                }
-            }
-
-            for (int i = 0; i < node.choices.Length && i < choiceTexts.Length; i++)
-            {
-                if (choiceTexts[i] == null) continue;
-
-                DialogueChoice choice = node.choices[i];
-                bool unlocked = !choice.requiresClue ||
-                                (ClueManager.Instance != null &&
-                                 ClueManager.Instance.HasClue(choice.requiredClueID));
-
-                choiceTexts[i].gameObject.SetActive(true);
-                Button btn = choiceTexts[i].GetComponentInParent<Button>();
-                if (btn != null) btn.gameObject.SetActive(true);
-
-                string keyName = $"[{i + 1}] ";
-
-                if (unlocked)
-                {
-                    choiceTexts[i].text = keyName + choice.choiceText;
-                    choiceTexts[i].color = Color.white;
-                }
-                else
-                {
-                    choiceTexts[i].text = keyName + "???";
-                    choiceTexts[i].color = Color.gray;
-                }
-
-                if (btn != null)
-                {
-                    btn.onClick.RemoveAllListeners();
-                    if (unlocked)
-                    {
-                        DialogueChoice capturedChoice = choice;
-                        btn.onClick.AddListener(() => SelectChoice(capturedChoice));
-                    }
-                }
-            }
+            ShowChoiceButtons(node);
+        }
+        else
+        {
+            HideAllChoiceButtons();
         }
     }
 
@@ -581,7 +635,13 @@ public class DialogueManager : MonoBehaviour
         isDialogueActive = false;
 
         if (choicePanel != null && choicePanel != dialoguePanel) choicePanel.SetActive(false);
+        HideAllChoiceButtons();
+
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
+
+        // Clear subtitle text
+        if (subtitleText != null)
+            subtitleText.text = "";
 
         if (blackFade != null)
         {
@@ -605,6 +665,9 @@ public class DialogueManager : MonoBehaviour
         currentNode = null;
         currentChoices = null;
         isDialogueActive = false;
+
+        if (subtitleText != null)
+            subtitleText.text = "";
 
         StartCoroutine(ExitMindSpace());
     }
