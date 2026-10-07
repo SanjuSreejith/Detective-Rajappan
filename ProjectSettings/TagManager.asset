@@ -3,7 +3,17 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - B_C
+  - B_MC
+  - B_UC
+  - M_C
+  - M_MC
+  - M_UC
+  - MM_C
+  - MM_UC
+  - MM_MC
+  - Y_MC
   layers:
   - Default
   - TransparentFX
@@ -15,16 +25,16 @@ TagManager:
   - 
   - 
   - 
-  - 
+  - PropsH
   - Player
   - NPC
   - PickUp
   - MirrorLayer
   - ChoiceUI
-  - 
-  - 
-  - 
-  - 
+  - Obstacle
+  - Hide
+  - MinimapUI
+  - NPCzone
   - 
   - 
   - 

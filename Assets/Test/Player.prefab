@@ -24885,6 +24885,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   holdPoint: {fileID: 5725246258528067675}
+  playerCamera: {fileID: 8853774100999353911}
+  pickupRange: 100
+  pickupLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &8766741849065155510
 GameObject:
   m_ObjectHideFlags: 0
