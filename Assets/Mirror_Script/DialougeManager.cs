@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class DialogueManager : MonoBehaviour
@@ -38,6 +39,31 @@ public class DialogueManager : MonoBehaviour
 
     [Header("NPC Focus")]
     public Outline currentNPC;
+    [Tooltip("Optional target transform; if empty, the current NPC outline is used.")]
+    public Transform dialogueFocusTarget;
+    [SerializeField, Min(0.01f)] private float mindLookSensitivity = 0.2f;
+    [SerializeField, Min(0f)] private float focusHeight = 1.2f;
+
+    [Header("Mind Space HUD")]
+    [Tooltip("Assign the minimap UI root to hide it while mind space is open.")]
+    [SerializeField] private GameObject mapUI;
+    private bool mapWasActive;
+    private bool mapStateCaptured;
+
+    [Header("Player Control During Mind Space")]
+    [Tooltip("Assign the scripts that move the player (for example, PlayerMovement or FirstPersonController).")]
+    [SerializeField] private MonoBehaviour[] playerMovementScripts;
+    [Tooltip("Optional Rigidbody to stop horizontal momentum while mind space is open.")]
+    [SerializeField] private Rigidbody playerRigidbody;
+
+    private bool[] movementScriptsWereEnabled;
+    private RigidbodyConstraints savedPlayerConstraints;
+    private bool controlsLocked;
+    private float mindBaseYaw;
+    private float mindBasePitch;
+    private float mindYawOffset;
+    private float mindPitchOffset;
+    private bool mindLookInitialized;
 
     private void Awake()
     {
@@ -80,6 +106,9 @@ public class DialogueManager : MonoBehaviour
     {
         // Continuously orient choice canvas to face the active camera if it is World Space
         UpdateWorldSpaceCanvasOrientation();
+
+        if (!isTransitioning && isDialogueActive && mindCamera != null && mindCamera.enabled)
+            UpdateMindSpaceLook();
 
         if (isTransitioning || !isDialogueActive)
             return;
@@ -305,6 +334,12 @@ public class DialogueManager : MonoBehaviour
         if (isDialogueActive || isTransitioning)
             return;
 
+        mindLookInitialized = false;
+        if (mapUI != null)
+        {
+            mapWasActive = mapUI.activeSelf;
+            mapStateCaptured = true;
+        }
         StartCoroutine(EnterMindSpace(startNode));
     }
 
@@ -327,9 +362,12 @@ public class DialogueManager : MonoBehaviour
             blackFade.alpha = 1f;
         }
 
-        // Switch cameras
+        // Switch cameras and lock movement while the player is in mind space.
+        SetPlayerControlsLocked(true);
+        SetMapHidden(true);
         if (mainCamera != null) mainCamera.enabled = false;
         if (mindCamera != null) mindCamera.enabled = true;
+        FaceNPCWithMindCamera();
         EnableNPCOutline();
 
         // Enable cursor for UI interaction
@@ -532,6 +570,8 @@ public class DialogueManager : MonoBehaviour
 
         if (mainCamera != null) mainCamera.enabled = true;
         if (mindCamera != null) mindCamera.enabled = false;
+        SetPlayerControlsLocked(false);
+        SetMapHidden(false);
         DisableNPCOutline();
 
         if (blackFade != null)
@@ -561,8 +601,11 @@ public class DialogueManager : MonoBehaviour
             blackFade.alpha = 1f;
         }
 
+        SetPlayerControlsLocked(true);
+        SetMapHidden(true);
         if (mainCamera != null) mainCamera.enabled = false;
         if (mindCamera != null) mindCamera.enabled = true;
+        FaceNPCWithMindCamera();
         EnableNPCOutline();
 
         if (blackFade != null)
@@ -576,6 +619,123 @@ public class DialogueManager : MonoBehaviour
             }
             blackFade.alpha = 0f;
         }
+    }
+
+    private void SetMapHidden(bool hidden)
+    {
+        if (mapUI == null)
+            return;
+
+        if (hidden)
+        {
+            if (!mapStateCaptured)
+            {
+                mapWasActive = mapUI.activeSelf;
+                mapStateCaptured = true;
+            }
+            mapUI.SetActive(false);
+        }
+        else if (mapStateCaptured)
+        {
+            mapUI.SetActive(mapWasActive);
+            mapStateCaptured = false;
+        }
+    }
+
+    private void FaceNPCWithMindCamera()
+    {
+        if (mindCamera == null || mindLookInitialized)
+            return;
+
+        Transform focus = dialogueFocusTarget != null
+            ? dialogueFocusTarget
+            : currentNPC != null ? currentNPC.transform : null;
+        if (focus == null)
+        {
+            Debug.LogWarning("DialogueManager: Assign Dialogue Focus Target or Current NPC to aim the mind camera.", this);
+            return;
+        }
+
+        Vector3 target = focus.position + Vector3.up * focusHeight;
+        Vector3 direction = target - mindCamera.transform.position;
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+
+        Quaternion lookRotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+        Vector3 euler = lookRotation.eulerAngles;
+        mindBaseYaw = euler.y;
+        mindBasePitch = euler.x > 180f ? euler.x - 360f : euler.x;
+        mindYawOffset = 0f;
+        mindPitchOffset = 0f;
+        mindLookInitialized = true;
+        mindCamera.transform.rotation = lookRotation;
+    }
+
+    private void UpdateMindSpaceLook()
+    {
+        // Free look is active during mind space and choices. Keep the pointer usable over UI.
+        if (!mindLookInitialized || Mouse.current == null)
+            return;
+
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+            return;
+
+        Vector2 delta = Mouse.current.delta.ReadValue();
+        mindYawOffset += delta.x * mindLookSensitivity;
+        mindPitchOffset -= delta.y * mindLookSensitivity;
+
+        // No yaw or pitch clamps: the view can rotate freely in either direction.
+        mindCamera.transform.rotation = Quaternion.Euler(
+            mindBasePitch + mindPitchOffset,
+            mindBaseYaw + mindYawOffset,
+            0f);
+    }
+
+    private void SetPlayerControlsLocked(bool locked)
+    {
+        if (controlsLocked == locked)
+            return;
+
+        if (playerMovementScripts == null || playerMovementScripts.Length == 0)
+            Debug.LogWarning("DialogueManager: Assign the player's movement scripts to lock movement during mind space.", this);
+
+        if (locked)
+        {
+            if (playerMovementScripts != null)
+            {
+                movementScriptsWereEnabled = new bool[playerMovementScripts.Length];
+                for (int i = 0; i < playerMovementScripts.Length; i++)
+                {
+                    MonoBehaviour movement = playerMovementScripts[i];
+                    if (movement == null) continue;
+                    movementScriptsWereEnabled[i] = movement.enabled;
+                    movement.enabled = false;
+                }
+            }
+
+            if (playerRigidbody != null)
+            {
+                savedPlayerConstraints = playerRigidbody.constraints;
+                playerRigidbody.linearVelocity = Vector3.zero;
+                playerRigidbody.angularVelocity = Vector3.zero;
+                playerRigidbody.constraints |= RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ;
+            }
+        }
+        else
+        {
+            if (playerMovementScripts != null && movementScriptsWereEnabled != null)
+            {
+                int count = Mathf.Min(playerMovementScripts.Length, movementScriptsWereEnabled.Length);
+                for (int i = 0; i < count; i++)
+                    if (playerMovementScripts[i] != null)
+                        playerMovementScripts[i].enabled = movementScriptsWereEnabled[i];
+            }
+
+            if (playerRigidbody != null)
+                playerRigidbody.constraints = savedPlayerConstraints;
+        }
+
+        controlsLocked = locked;
     }
 
     private void ShowChoicesOnly(DialogueNode node)
@@ -624,6 +784,8 @@ public class DialogueManager : MonoBehaviour
 
         if (mainCamera != null) mainCamera.enabled = true;
         if (mindCamera != null) mindCamera.enabled = false;
+        SetPlayerControlsLocked(false);
+        SetMapHidden(false);
         DisableNPCOutline();
 
         // Lock cursor back for gameplay

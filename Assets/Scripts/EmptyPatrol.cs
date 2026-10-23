@@ -1,543 +1,596 @@
 using UnityEngine;
+using UnityEngine.AI;
 
+[RequireComponent(typeof(NavMeshAgent))]
 public class EnemyPatrol : MonoBehaviour
 {
-    [Header("Patrol Points")]
-    public Transform[] patrolPoints;
+    private enum AIState { Patrol, Chase, Investigate, Search, ReturnToPatrol, Caught }
+
+    [Header("References")]
+    [SerializeField] private NavMeshAgent agent;
+    [SerializeField] private Transform player;
+    [SerializeField] private Animator animator;
+    [SerializeField, Tooltip("Starts once when the enemy detects the player or catches them.")] private DialogueNode caughtDialogue;
 
     [Header("Patrol")]
-    public float patrolSpeed = 2f;
-    public float pointReachDistance = 0.3f;
-    public float waitAtPoint = 1.5f;
+    [SerializeField] private Transform[] patrolPoints;
+    [SerializeField, Min(0f)] private float patrolSpeed = 2f;
+    [SerializeField, Min(0f)] private float waitAtPatrolPoint = 1f;
+    [SerializeField, Min(0.05f)] private float patrolArrivalDistance = 0.4f;
 
-    [Tooltip("Maximum distance the enemy can go from its patrol route before returning")]
-    public float maxPatrolRadius = 10f;
-
-    [Tooltip("How strictly the enemy stays near patrol points (0 = loose, 1 = strict)")]
-    [Range(0f, 1f)]
-    public float patrolStrictness = 0.7f;
-
-    [Header("Player Detection")]
-    public Transform player;
-    [Tooltip("How far the suspect can see.")]
-    public float detectionDistance = 8f;
-    [Range(1f, 360f)]
-    [Tooltip("Field of view of the suspect.")]
-    public float fieldOfView = 100f;
-    [Tooltip("Layers that block vision, such as walls.")]
-    public LayerMask obstacleLayer;
+    [Header("Vision")]
+    [SerializeField, Min(0f)] private float detectionDistance = 10f;
+    [SerializeField, Range(1f, 360f)] private float fieldOfView = 110f;
+    [SerializeField, Min(0f)] private float timeToNotice = 0.35f;
+    [SerializeField, Min(0f)] private float eyeHeight = 1.6f;
+    [SerializeField, Min(0f)] private float playerAimHeight = 1.0f;
+    [SerializeField] private LayerMask visionBlockers = ~0;
 
     [Header("Chase")]
-    public float chaseSpeed = 4f;
-    [Tooltip("Distance at which the detective is caught.")]
-    public float catchDistance = 1.5f;
-    [Tooltip("Maximum distance the enemy will chase before giving up")]
-    public float maxChaseDistance = 15f;
-    [Tooltip("How long the enemy will chase before giving up.")]
-    public float maxChaseTime = 10f;
+    [SerializeField, Min(0f)] private float chaseSpeed = 4.5f;
+    [SerializeField, Min(0.1f)] private float maximumChaseTime = 12f;
+    [SerializeField, Min(0f)] private float catchDistance = 1.3f;
+    [SerializeField, Min(0.1f)] private float sightMemoryTime = 4f;
 
-    [Header("Lost Player")]
-    public float searchTime = 3f;
-    [Tooltip("Search radius around last known position.")]
-    public float searchRadius = 5f;
+    [Header("Search")]
+    [SerializeField, Min(0f)] private float searchDuration = 5f;
+    [SerializeField, Min(0f)] private float searchRadius = 4f;
+    [SerializeField, Min(0.1f)] private float searchPause = 0.8f;
 
-    [Header("Caught Dialogue")]
-    public DialogueNode caughtDialogue;
+    [Header("Navigation")]
+    [SerializeField, Min(0.1f)] private float destinationSampleRadius = 2f;
+    [SerializeField, Min(0.1f)] private float stuckCheckInterval = 1f;
+    [SerializeField, Min(0f)] private float minimumProgress = 0.08f;
+    [SerializeField, Min(0.1f)] private float stuckRecoveryTime = 2.5f;
 
-    [Header("Obstacle Avoidance")]
-    [Tooltip("Distance to check for obstacles ahead")]
-    public float obstacleCheckDistance = 1.5f;
-    [Tooltip("Layers that are considered obstacles for movement")]
-    public LayerMask obstacleAvoidanceLayer;
+    [Header("Runtime (read only)")]
+    [SerializeField] public bool playerDetected;
+    [SerializeField] private Vector3 lastKnownPosition;
+    [SerializeField] private string currentStateName;
 
-    [HideInInspector]
-    public bool playerDetected;
-    [HideInInspector]
-    public Vector3 lastKnownPosition;
-
-    private Transform currentPatrolPoint;
+    private AIState state = AIState.Patrol;
     private int currentPatrolIndex = -1;
-    private float waitTimer;
-    private float searchTimer;
+    private float patrolWaitTimer;
+    private float noticeTimer;
     private float chaseTimer;
-    private bool waitingAtPoint;
-    private bool playerCaught;
-    private EnemyState currentState = EnemyState.Patrol;
-    private Vector3 patrolCenter;
-    private float currentPatrolRadius;
+    private float lostSightTimer;
+    private float searchTimer;
+    private float searchPauseTimer;
+    private float stuckCheckTimer;
+    private float stuckTimer;
+    private float previousRemainingDistance;
+    private int searchAttempts;
+    private int stuckRecoveries;
+    private Vector3 lastPosition;
+    private Vector3 activeDestination;
+    private bool hasActiveDestination;
+    private bool dialogueTriggered;
 
-    private enum EnemyState
+    public bool PlayerDetected => playerDetected;
+    public Vector3 LastKnownPosition => lastKnownPosition;
+
+    private void Reset()
     {
-        Patrol,
-        Chase,
-        Search,
-        ReturnToPatrol,
-        Caught
+        agent = GetComponent<NavMeshAgent>();
+    }
+
+    private void Awake()
+    {
+        if (agent == null)
+            agent = GetComponent<NavMeshAgent>();
+
+        if (player == null)
+        {
+            GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+            if (playerObject != null)
+                player = playerObject.transform;
+        }
     }
 
     private void Start()
     {
-        CalculatePatrolCenter();
-        ChooseRandomPatrolPoint();
-
-        if (player == null)
+        if (agent == null)
         {
-            GameObject foundPlayer = GameObject.FindGameObjectWithTag("Player");
-            if (foundPlayer != null)
-                player = foundPlayer.transform;
+            Debug.LogError("EnemyPatrol requires a NavMeshAgent.", this);
+            enabled = false;
+            return;
         }
+
+        if (!agent.isOnNavMesh)
+        {
+            Debug.LogError("EnemyPatrol's NavMeshAgent is not on a baked NavMesh.", this);
+            enabled = false;
+            return;
+        }
+
+        agent.autoRepath = true;
+        agent.isStopped = false;
+        lastPosition = transform.position;
+        lastKnownPosition = transform.position;
+        currentStateName = state.ToString();
+        agent.speed = patrolSpeed;
+        ChooseNextPatrolPoint();
     }
 
     private void Update()
     {
-        if (player == null)
+        if (agent == null || !agent.isOnNavMesh || state == AIState.Caught)
             return;
 
-        // ==========================================
-        // CATCH PLAYER REGARDLESS OF DETECTION/FOV
-        // ==========================================
-        float distanceToPlayer = FlatDistance(transform.position, player.position);
+        bool canSeePlayer = CanSeePlayer(out float distanceToPlayer);
+        UpdatePerception(canSeePlayer, distanceToPlayer);
 
-        if (!playerCaught && distanceToPlayer <= catchDistance)
+        if (state == AIState.Chase && player != null &&
+            FlatDistance(transform.position, player.position) <= catchDistance)
         {
             CatchPlayer();
             return;
         }
 
-        // ==========================================
-        // CHECK PATROL AREA LIMITS
-        // ==========================================
-        float distanceFromPatrolCenter = FlatDistance(transform.position, patrolCenter);
-
-        // If enemy is too far from patrol area, force return
-        if (currentState != EnemyState.Caught &&
-            distanceFromPatrolCenter > maxPatrolRadius)
+        switch (state)
         {
-            if (currentState == EnemyState.Chase && distanceFromPatrolCenter > maxChaseDistance)
-            {
-                // Give up chase if too far from patrol area
-                Debug.Log("Enemy gave up chase - too far from patrol area!");
-                playerDetected = false;
-                currentState = EnemyState.ReturnToPatrol;
-                searchTimer = 0;
-            }
-            else if (currentState != EnemyState.ReturnToPatrol && currentState != EnemyState.Chase)
-            {
-                currentState = EnemyState.ReturnToPatrol;
-            }
+            case AIState.Patrol:
+                TickPatrol();
+                break;
+            case AIState.Chase:
+                TickChase(canSeePlayer);
+                break;
+            case AIState.Investigate:
+                TickInvestigate();
+                break;
+            case AIState.Search:
+                TickSearch();
+                break;
+            case AIState.ReturnToPatrol:
+                TickReturnToPatrol();
+                break;
         }
 
-        // ==========================================
-        // VISION DETECTION
-        // ==========================================
-        bool canSeePlayer = CheckPlayerDetection();
+        CheckForStuckAgent();
+        UpdateAnimator();
+    }
 
-        if (canSeePlayer && distanceFromPatrolCenter <= maxChaseDistance)
+    private void UpdatePerception(bool canSeePlayer, float distanceToPlayer)
+    {
+        if (canSeePlayer && player != null)
         {
-            playerDetected = true;
             lastKnownPosition = player.position;
-            chaseTimer = maxChaseTime;
+            lostSightTimer = 0f;
 
-            if (!playerCaught && currentState != EnemyState.ReturnToPatrol)
-                currentState = EnemyState.Chase;
+            if (state == AIState.Chase)
+            {
+                playerDetected = true;
+                return;
+            }
+
+            // A target found while investigating/searching is recognized immediately.
+            if (state == AIState.Investigate || state == AIState.Search)
+            {
+                playerDetected = true;
+                EnterState(AIState.Chase);
+                return;
+            }
+
+            float closeness = detectionDistance > 0f
+                ? 1f - Mathf.Clamp01(distanceToPlayer / detectionDistance)
+                : 1f;
+            noticeTimer += Time.deltaTime * Mathf.Lerp(0.7f, 1.5f, closeness);
+            playerDetected = noticeTimer >= timeToNotice;
+            if (playerDetected)
+                EnterState(AIState.Chase);
         }
-        else if (playerDetected && currentState == EnemyState.Chase)
+        else
         {
             playerDetected = false;
+            noticeTimer = Mathf.Max(0f, noticeTimer - Time.deltaTime * 2f);
 
-            // Only search if within patrol area
-            if (distanceFromPatrolCenter <= maxPatrolRadius * patrolStrictness)
+            if (state == AIState.Chase)
             {
-                currentState = EnemyState.Search;
-                searchTimer = searchTime;
-                Debug.Log("Lost sight of detective!");
+                lostSightTimer += Time.deltaTime;
+                if (lostSightTimer >= sightMemoryTime)
+                    EnterState(AIState.Investigate);
             }
-            else
-            {
-                currentState = EnemyState.ReturnToPatrol;
-            }
-        }
-
-        // ==========================================
-        // AI STATE
-        // ==========================================
-        switch (currentState)
-        {
-            case EnemyState.Patrol:
-                Patrol();
-                break;
-
-            case EnemyState.Chase:
-                ChasePlayer();
-                break;
-
-            case EnemyState.Search:
-                SearchLastKnownPosition();
-                break;
-
-            case EnemyState.ReturnToPatrol:
-                ReturnToPatrolArea();
-                break;
-
-            case EnemyState.Caught:
-                break;
         }
     }
 
-    // =========================================================
-    // PLAYER DETECTION (FIXED)
-    // =========================================================
-    private bool CheckPlayerDetection()
+    private bool CanSeePlayer(out float distance)
     {
+        distance = 0f;
         if (player == null)
             return false;
 
-        Vector3 enemyEyePosition = transform.position + Vector3.up * 1.5f;
-        Vector3 playerTargetPosition = player.position + Vector3.up * 1f;
-        Vector3 directionToPlayer = playerTargetPosition - enemyEyePosition;
-        float distanceToPlayer = directionToPlayer.magnitude;
-
-        // Too far away
-        if (distanceToPlayer > detectionDistance)
+        Vector3 eye = transform.position + Vector3.up * eyeHeight;
+        Vector3 target = player.position + Vector3.up * playerAimHeight;
+        Vector3 toPlayer = target - eye;
+        distance = toPlayer.magnitude;
+        if (distance > detectionDistance || distance <= 0.001f)
             return false;
 
         Vector3 flatDirection = player.position - transform.position;
         flatDirection.y = 0f;
-
-        // Check FOV
-        float angle = Vector3.Angle(transform.forward, flatDirection.normalized);
-        if (angle > fieldOfView / 2f)
+        if (flatDirection.sqrMagnitude < 0.001f ||
+            Vector3.Angle(transform.forward, flatDirection) > fieldOfView * 0.5f)
             return false;
 
-        // Check if wall/obstacle is blocking vision
-        if (Physics.Raycast(
-            enemyEyePosition,
-            directionToPlayer.normalized,
-            out RaycastHit hit,
-            distanceToPlayer,
-            obstacleLayer))
+        if (visionBlockers.value == 0)
+            return true;
+
+        if (Physics.Raycast(eye, toPlayer / distance, out RaycastHit hit, distance,
+            visionBlockers, QueryTriggerInteraction.Ignore))
         {
-            return false;
+            return hit.transform == player || hit.transform.IsChildOf(player);
         }
 
         return true;
     }
 
-    // =========================================================
-    // PATROL
-    // =========================================================
-    private void Patrol()
+    private void TickPatrol()
     {
-        if (patrolPoints == null || patrolPoints.Length == 0)
-            return;
-
-        if (currentPatrolPoint == null)
+        agent.speed = patrolSpeed;
+        if (!HasValidPatrolPoints())
         {
-            ChooseRandomPatrolPoint();
+            agent.isStopped = true;
             return;
         }
 
-        if (waitingAtPoint)
+        if (patrolWaitTimer > 0f)
         {
-            waitTimer -= Time.deltaTime;
+            patrolWaitTimer -= Time.deltaTime;
+            agent.isStopped = true;
+            if (patrolWaitTimer <= 0f)
+                ChooseNextPatrolPoint();
+            return;
+        }
 
-            if (waitTimer <= 0f)
+        agent.isStopped = false;
+        if (HasArrived(patrolArrivalDistance))
+        {
+            agent.isStopped = true;
+            patrolWaitTimer = waitAtPatrolPoint;
+            if (patrolWaitTimer <= 0f)
+                ChooseNextPatrolPoint();
+        }
+    }
+
+    private void TickChase(bool canSeePlayer)
+    {
+        agent.speed = chaseSpeed;
+        agent.isStopped = false;
+        chaseTimer += Time.deltaTime;
+
+        if (chaseTimer >= maximumChaseTime)
+        {
+            EnterState(AIState.ReturnToPatrol);
+            return;
+        }
+
+        if (canSeePlayer && player != null)
+        {
+            SetDestinationWhenChanged(player.position, 0.5f);
+            return;
+        }
+
+        // Keep moving toward the last sighting while the perception timer runs.
+        SetDestinationWhenChanged(lastKnownPosition, 0.25f);
+        if (HasArrived(0.5f))
+            EnterState(AIState.Investigate);
+    }
+
+    private void TickInvestigate()
+    {
+        agent.speed = patrolSpeed * 1.15f;
+        agent.isStopped = false;
+        SetDestinationWhenChanged(lastKnownPosition, 0.25f);
+        if (HasArrived(0.5f))
+            EnterState(AIState.Search);
+    }
+
+    private void TickSearch()
+    {
+        agent.speed = patrolSpeed;
+        searchTimer += Time.deltaTime;
+        if (searchTimer >= searchDuration)
+        {
+            EnterState(AIState.ReturnToPatrol);
+            return;
+        }
+
+        if (searchPauseTimer > 0f)
+        {
+            searchPauseTimer -= Time.deltaTime;
+            agent.isStopped = true;
+            return;
+        }
+
+        if (!hasActiveDestination || HasArrived(0.4f))
+        {
+            if (searchAttempts >= 5 || !ChooseSearchPoint())
             {
-                waitingAtPoint = false;
-                ChooseRandomPatrolPoint();
-            }
-
-            return;
-        }
-
-        // Check for obstacles before moving
-        if (HasObstacleInFront())
-        {
-            waitTimer = waitAtPoint * 0.5f;
-            waitingAtPoint = true;
-            return;
-        }
-
-        MoveTowards(currentPatrolPoint.position, patrolSpeed);
-
-        float distance = FlatDistance(
-            transform.position,
-            currentPatrolPoint.position
-        );
-
-        if (distance <= pointReachDistance)
-        {
-            waitingAtPoint = true;
-            waitTimer = waitAtPoint;
-        }
-    }
-
-    private void ChooseRandomPatrolPoint()
-    {
-        if (patrolPoints == null || patrolPoints.Length == 0)
-            return;
-
-        if (patrolPoints.Length == 1)
-        {
-            currentPatrolIndex = 0;
-            currentPatrolPoint = patrolPoints[0];
-            return;
-        }
-
-        int newIndex;
-        do
-        {
-            newIndex = Random.Range(0, patrolPoints.Length);
-        }
-        while (newIndex == currentPatrolIndex);
-
-        currentPatrolIndex = newIndex;
-        currentPatrolPoint = patrolPoints[newIndex];
-    }
-
-    // =========================================================
-    // CHASE (LIMITED)
-    // =========================================================
-    private void ChasePlayer()
-    {
-        if (player == null)
-            return;
-
-        chaseTimer -= Time.deltaTime;
-        float distanceFromPatrolCenter = FlatDistance(transform.position, patrolCenter);
-
-        // Give up chase if timeout or too far from patrol area
-        if (chaseTimer <= 0f || distanceFromPatrolCenter > maxChaseDistance)
-        {
-            Debug.Log("Enemy gave up chase - returning to patrol!");
-            playerDetected = false;
-            currentState = EnemyState.ReturnToPatrol;
-            return;
-        }
-
-        float distance = FlatDistance(transform.position, player.position);
-
-        if (distance <= catchDistance)
-        {
-            CatchPlayer();
-            return;
-        }
-
-        // Check for obstacles before chasing
-        if (HasObstacleInFront())
-        {
-            TryNavigateObstacle();
-            return;
-        }
-
-        MoveTowards(player.position, chaseSpeed);
-    }
-
-    // =========================================================
-    // SEARCH (LIMITED)
-    // =========================================================
-    private void SearchLastKnownPosition()
-    {
-        float distance = FlatDistance(
-            transform.position,
-            lastKnownPosition
-        );
-
-        if (distance > pointReachDistance)
-        {
-            // Check for obstacles during search
-            if (HasObstacleInFront())
-            {
-                TryNavigateObstacle();
+                EnterState(AIState.ReturnToPatrol);
                 return;
             }
-
-            MoveTowards(
-                lastKnownPosition,
-                patrolSpeed
-            );
-
-            return;
+            searchAttempts++;
+            searchPauseTimer = searchPause;
         }
-
-        searchTimer -= Time.deltaTime;
-
-        if (searchTimer <= 0f)
+        else
         {
-            Debug.Log("Detective escaped. Returning to patrol.");
-            currentState = EnemyState.Patrol;
-            waitingAtPoint = false;
-            ChooseRandomPatrolPoint();
+            agent.isStopped = false;
         }
     }
 
-    // =========================================================
-    // RETURN TO PATROL (NEW)
-    // =========================================================
-    private void ReturnToPatrolArea()
+    private void TickReturnToPatrol()
     {
-        // Find nearest patrol point
-        Transform nearestPoint = GetNearestPatrolPoint();
-
-        if (nearestPoint == null)
+        agent.speed = patrolSpeed * 1.2f;
+        if (!HasValidPatrolPoints())
         {
-            currentState = EnemyState.Patrol;
+            EnterState(AIState.Patrol);
             return;
         }
 
-        float distanceToPoint = FlatDistance(transform.position, nearestPoint.position);
-
-        // Check if we've reached the patrol area
-        if (distanceToPoint <= pointReachDistance)
+        if (!hasActiveDestination || HasArrived(patrolArrivalDistance))
         {
-            currentState = EnemyState.Patrol;
-            currentPatrolPoint = nearestPoint;
-            ChooseRandomPatrolPoint();
-            waitingAtPoint = false;
+            Transform nearest = GetNearestPatrolPoint();
+            if (nearest == null)
+            {
+                EnterState(AIState.Patrol);
+                return;
+            }
+            currentPatrolIndex = System.Array.IndexOf(patrolPoints, nearest);
+            SetDestinationWhenChanged(nearest.position, 0f);
+        }
+
+        agent.isStopped = false;
+        if (HasArrived(patrolArrivalDistance))
+        {
+            EnterState(AIState.Patrol);
+            ChooseNextPatrolPoint();
+        }
+    }
+
+    private void EnterState(AIState nextState)
+    {
+        if (state == nextState)
+            return;
+
+        state = nextState;
+        currentStateName = state.ToString();
+        stuckTimer = 0f;
+        stuckCheckTimer = 0f;
+        stuckRecoveries = 0;
+        hasActiveDestination = false;
+        agent.isStopped = false;
+
+        switch (state)
+        {
+            case AIState.Chase:
+                chaseTimer = 0f;
+                lostSightTimer = 0f;
+                StartDialogueOnce();
+                break;
+            case AIState.Investigate:
+                playerDetected = false;
+                break;
+            case AIState.Search:
+                searchTimer = 0f;
+                searchPauseTimer = 0f;
+                searchAttempts = 0;
+                hasActiveDestination = false;
+                break;
+            case AIState.ReturnToPatrol:
+                playerDetected = false;
+                hasActiveDestination = false;
+                break;
+        }
+    }
+
+    private void ChooseNextPatrolPoint()
+    {
+        if (!HasValidPatrolPoints())
+        {
+            hasActiveDestination = false;
             return;
         }
 
-        // Move towards nearest patrol point
-        if (HasObstacleInFront())
+        int validCount = 0;
+        for (int i = 0; i < patrolPoints.Length; i++)
+            if (patrolPoints[i] != null) validCount++;
+
+        bool canAvoidPrevious = validCount > 1 && currentPatrolIndex >= 0 &&
+            currentPatrolIndex < patrolPoints.Length && patrolPoints[currentPatrolIndex] != null;
+        int choice = Random.Range(0, canAvoidPrevious ? validCount - 1 : validCount);
+        int selectedIndex = -1;
+
+        for (int i = 0; i < patrolPoints.Length; i++)
         {
-            TryNavigateObstacle();
+            if (patrolPoints[i] == null || (canAvoidPrevious && i == currentPatrolIndex))
+                continue;
+            if (choice-- == 0)
+            {
+                selectedIndex = i;
+                break;
+            }
+        }
+
+        if (selectedIndex < 0)
+            return;
+
+        currentPatrolIndex = selectedIndex;
+        SetDestinationWhenChanged(patrolPoints[selectedIndex].position, 0f);
+    }
+
+    private bool ChooseSearchPoint()
+    {
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            Vector2 offset = Random.insideUnitCircle * searchRadius;
+            Vector3 candidate = lastKnownPosition + new Vector3(offset.x, 0f, offset.y);
+            if (NavMesh.SamplePosition(candidate, out NavMeshHit hit,
+                destinationSampleRadius, agent.areaMask))
+            {
+                SetDestinationWhenChanged(hit.position, 0f);
+                agent.isStopped = false;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void SetDestinationWhenChanged(Vector3 destination, float changeThreshold)
+    {
+        if (hasActiveDestination && FlatDistance(activeDestination, destination) <= changeThreshold)
+            return;
+
+        if (!NavMesh.SamplePosition(destination, out NavMeshHit hit,
+            destinationSampleRadius, agent.areaMask))
+        {
+            hasActiveDestination = false;
             return;
         }
 
-        MoveTowards(nearestPoint.position, patrolSpeed * 1.3f); // Move a bit faster when returning
+        if (agent.SetDestination(hit.position))
+        {
+            activeDestination = hit.position;
+            hasActiveDestination = true;
+            stuckTimer = 0f;
+            stuckCheckTimer = 0f;
+            previousRemainingDistance = float.PositiveInfinity;
+        }
+    }
+
+    private bool HasArrived(float tolerance)
+    {
+        if (agent.pathPending)
+            return false;
+        if (!agent.hasPath)
+            return hasActiveDestination && FlatDistance(transform.position, activeDestination) <= tolerance;
+        return agent.remainingDistance <= Mathf.Max(agent.stoppingDistance, tolerance);
+    }
+
+    private void CheckForStuckAgent()
+    {
+        if (agent.isStopped || agent.pathPending || !hasActiveDestination)
+        {
+            stuckTimer = 0f;
+            return;
+        }
+
+        stuckCheckTimer += Time.deltaTime;
+        if (stuckCheckTimer < Mathf.Max(0.1f, stuckCheckInterval))
+            return;
+        stuckCheckTimer = 0f;
+
+        bool invalidPath = agent.pathStatus == NavMeshPathStatus.PathInvalid;
+        float moved = FlatDistance(transform.position, lastPosition);
+        bool madeProgress = agent.remainingDistance < previousRemainingDistance - minimumProgress;
+        lastPosition = transform.position;
+        previousRemainingDistance = agent.remainingDistance;
+
+        if (!invalidPath && (moved >= minimumProgress || madeProgress))
+        {
+            stuckTimer = 0f;
+            stuckRecoveries = 0;
+            return;
+        }
+
+        stuckTimer += Mathf.Max(0.1f, stuckCheckInterval);
+        if (stuckTimer < stuckRecoveryTime)
+            return;
+
+        stuckTimer = 0f;
+        stuckRecoveries++;
+        agent.ResetPath();
+        hasActiveDestination = false;
+
+        if (state == AIState.Patrol)
+        {
+            ChooseNextPatrolPoint();
+        }
+        else if (state == AIState.Search)
+        {
+            if (!ChooseSearchPoint())
+                EnterState(AIState.ReturnToPatrol);
+        }
+        else if (stuckRecoveries >= 2)
+        {
+            EnterState(AIState.ReturnToPatrol);
+        }
+        else if (state == AIState.Chase && player != null && playerDetected)
+        {
+            SetDestinationWhenChanged(player.position, 0f);
+        }
+        else
+        {
+            SetDestinationWhenChanged(lastKnownPosition, 0f);
+        }
+    }
+
+    private bool HasValidPatrolPoints()
+    {
+        if (patrolPoints == null)
+            return false;
+        for (int i = 0; i < patrolPoints.Length; i++)
+            if (patrolPoints[i] != null) return true;
+        return false;
     }
 
     private Transform GetNearestPatrolPoint()
     {
-        if (patrolPoints == null || patrolPoints.Length == 0)
+        Transform nearest = null;
+        float nearestDistance = float.PositiveInfinity;
+        if (patrolPoints == null)
             return null;
-
-        Transform nearest = patrolPoints[0];
-        float nearestDistance = FlatDistance(transform.position, nearest.position);
 
         foreach (Transform point in patrolPoints)
         {
-            if (point == null) continue;
-
+            if (point == null)
+                continue;
             float distance = FlatDistance(transform.position, point.position);
             if (distance < nearestDistance)
             {
-                nearest = point;
                 nearestDistance = distance;
+                nearest = point;
             }
         }
-
         return nearest;
     }
 
-    // =========================================================
-    // OBSTACLE AVOIDANCE
-    // =========================================================
-    private bool HasObstacleInFront()
-    {
-        Vector3 checkPosition = transform.position + Vector3.up * 0.5f;
-        Vector3 direction = transform.forward;
-
-        // Check for obstacles in front
-        if (Physics.Raycast(
-            checkPosition,
-            direction,
-            out RaycastHit hit,
-            obstacleCheckDistance,
-            obstacleAvoidanceLayer))
-        {
-            return true;
-        }
-
-        // Check slightly to the sides as well
-        float sideAngle = 15f;
-        Vector3 leftDirection = Quaternion.Euler(0, -sideAngle, 0) * direction;
-        Vector3 rightDirection = Quaternion.Euler(0, sideAngle, 0) * direction;
-
-        if (Physics.Raycast(checkPosition, leftDirection, obstacleCheckDistance, obstacleAvoidanceLayer) ||
-            Physics.Raycast(checkPosition, rightDirection, obstacleCheckDistance, obstacleAvoidanceLayer))
-        {
-            return true;
-        }
-
-        return false;
-    }
-
-    private void TryNavigateObstacle()
-    {
-        float[] angles = { 30f, -30f, 60f, -60f };
-
-        foreach (float angle in angles)
-        {
-            Vector3 newDirection = Quaternion.Euler(0, angle, 0) * transform.forward;
-
-            if (!Physics.Raycast(
-                transform.position + Vector3.up * 0.5f,
-                newDirection,
-                obstacleCheckDistance * 0.8f,
-                obstacleAvoidanceLayer))
-            {
-                Vector3 targetPosition = transform.position + newDirection * 0.5f;
-                MoveTowards(targetPosition, patrolSpeed);
-                return;
-            }
-        }
-
-        Debug.Log("Enemy stuck - waiting");
-    }
-
-    // =========================================================
-    // CAUGHT
-    // =========================================================
     private void CatchPlayer()
     {
-        if (playerCaught)
+        if (state == AIState.Caught)
             return;
 
-        playerCaught = true;
+        EnterState(AIState.Caught);
         playerDetected = false;
-        currentState = EnemyState.Caught;
+        agent.isStopped = true;
+        agent.ResetPath();
+        FaceTowards(player.position);
 
-        LookAtTarget(player.position);
-
-        Debug.Log("DETECTIVE CAUGHT!");
-
-        if (DialogueManager.Instance != null && caughtDialogue != null)
-        {
-            DialogueManager.Instance.StartDialogue(caughtDialogue);
-        }
-        else
-        {
-            Debug.LogWarning("DialogueManager or caughtDialogue is missing.");
-        }
+        StartDialogueOnce();
     }
 
-    // =========================================================
-    // MOVEMENT
-    // =========================================================
-    private void MoveTowards(Vector3 destination, float speed)
+    private void StartDialogueOnce()
     {
-        Vector3 targetPosition = destination;
-        targetPosition.y = transform.position.y;
-
-        transform.position = Vector3.MoveTowards(
-            transform.position,
-            targetPosition,
-            speed * Time.deltaTime
-        );
-
-        LookAtTarget(targetPosition);
+        if (dialogueTriggered) return;
+        if (caughtDialogue == null)
+        {
+            Debug.LogWarning("Assign a DialogueNode to Caught Dialogue in the EnemyPatrol Inspector.", this);
+            return;
+        }
+        if (DialogueManager.Instance == null)
+        {
+            Debug.LogWarning("DialogueManager.Instance is missing, so the enemy dialogue cannot start.", this);
+            return;
+        }
+        dialogueTriggered = true;
+        DialogueManager.Instance.StartDialogue(caughtDialogue);
     }
 
-    private void LookAtTarget(Vector3 target)
+    private void FaceTowards(Vector3 target)
     {
         Vector3 direction = target - transform.position;
         direction.y = 0f;
-
         if (direction.sqrMagnitude > 0.001f)
-        {
             transform.rotation = Quaternion.LookRotation(direction);
-        }
     }
 
     private float FlatDistance(Vector3 a, Vector3 b)
@@ -547,147 +600,82 @@ public class EnemyPatrol : MonoBehaviour
         return Vector3.Distance(a, b);
     }
 
-    // =========================================================
-    // PATROL AREA CALCULATION
-    // =========================================================
-    private void CalculatePatrolCenter()
+    private void UpdateAnimator()
     {
-        if (patrolPoints == null || patrolPoints.Length == 0)
-        {
-            patrolCenter = transform.position;
-            currentPatrolRadius = maxPatrolRadius;
+        if (animator == null)
             return;
-        }
 
-        // Calculate center of all patrol points
-        Vector3 sum = Vector3.zero;
-        int validPoints = 0;
-
-        foreach (Transform point in patrolPoints)
-        {
-            if (point != null)
-            {
-                sum += point.position;
-                validPoints++;
-            }
-        }
-
-        if (validPoints > 0)
-        {
-            patrolCenter = sum / validPoints;
-        }
-        else
-        {
-            patrolCenter = transform.position;
-        }
-
-        // Calculate max radius from center to furthest patrol point
-        float maxRadius = 0f;
-        foreach (Transform point in patrolPoints)
-        {
-            if (point != null)
-            {
-                float distance = FlatDistance(patrolCenter, point.position);
-                if (distance > maxRadius)
-                {
-                    maxRadius = distance;
-                }
-            }
-        }
-
-        // Set patrol radius based on actual patrol points plus some buffer
-        currentPatrolRadius = maxRadius + (maxPatrolRadius * patrolStrictness);
-        currentPatrolRadius = Mathf.Clamp(currentPatrolRadius, maxRadius, maxPatrolRadius);
+        animator.SetFloat("Speed", agent.velocity.magnitude);
+        animator.SetBool("IsChasing", state == AIState.Chase);
     }
 
-    // =========================================================
-    // RESET
-    // =========================================================
     public void ResetEnemy()
     {
-        playerCaught = false;
+        if (agent == null || !agent.isOnNavMesh)
+            return;
+
+        agent.isStopped = false;
+        agent.ResetPath();
+        state = AIState.Patrol;
+        currentStateName = state.ToString();
+        dialogueTriggered = false;
         playerDetected = false;
-        currentState = EnemyState.Patrol;
+        noticeTimer = 0f;
         chaseTimer = 0f;
+        lostSightTimer = 0f;
         searchTimer = 0f;
-        waitTimer = 0f;
-        waitingAtPoint = false;
-        ChooseRandomPatrolPoint();
+        searchPauseTimer = 0f;
+        patrolWaitTimer = 0f;
+        stuckTimer = 0f;
+        stuckRecoveries = 0;
+        hasActiveDestination = false;
+        lastKnownPosition = transform.position;
+        ChooseNextPatrolPoint();
     }
 
-    // =========================================================
-    // DEBUG GIZMOS
-    // =========================================================
     private void OnDrawGizmosSelected()
     {
-        // Detection range
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, detectionDistance);
-
-        // Catch range
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, catchDistance);
 
-        // Patrol area
-        if (patrolPoints != null && patrolPoints.Length > 0)
-        {
-            // Calculate patrol center for visualization
-            Vector3 center = Vector3.zero;
-            foreach (Transform point in patrolPoints)
-            {
-                if (point != null)
-                    center += point.position;
-            }
-            center /= patrolPoints.Length;
-
-            // Draw patrol area radius
-            Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere(center, maxPatrolRadius);
-
-            // Draw max chase radius
-            Gizmos.color = Color.magenta;
-            Gizmos.DrawWireSphere(center, maxChaseDistance);
-        }
-
-        // FOV lines
-        Gizmos.color = Color.blue;
-        Vector3 leftDirection = Quaternion.Euler(0f, -fieldOfView / 2f, 0f) * transform.forward;
-        Vector3 rightDirection = Quaternion.Euler(0f, fieldOfView / 2f, 0f) * transform.forward;
-        Gizmos.DrawLine(transform.position, transform.position + leftDirection * detectionDistance);
-        Gizmos.DrawLine(transform.position, transform.position + rightDirection * detectionDistance);
-
-        // Patrol points
+        Gizmos.color = Color.cyan;
         if (patrolPoints != null)
         {
-            Gizmos.color = Color.green;
             foreach (Transform point in patrolPoints)
             {
-                if (point != null)
-                {
-                    Gizmos.DrawSphere(point.position, 0.2f);
-                    Gizmos.DrawLine(transform.position, point.position);
-                }
+                if (point == null)
+                    continue;
+                Gizmos.DrawSphere(point.position, 0.18f);
+                Gizmos.DrawLine(transform.position, point.position);
             }
         }
 
-        // Obstacle check distance
-        Gizmos.color = Color.magenta;
-        Vector3 checkPos = transform.position + Vector3.up * 0.5f;
-        Gizmos.DrawLine(checkPos, checkPos + transform.forward * obstacleCheckDistance);
+        Vector3 left = Quaternion.Euler(0f, -fieldOfView * 0.5f, 0f) * transform.forward;
+        Vector3 right = Quaternion.Euler(0f, fieldOfView * 0.5f, 0f) * transform.forward;
+        Gizmos.color = Color.blue;
+        Gizmos.DrawLine(transform.position + Vector3.up * eyeHeight,
+            transform.position + Vector3.up * eyeHeight + left * detectionDistance);
+        Gizmos.DrawLine(transform.position + Vector3.up * eyeHeight,
+            transform.position + Vector3.up * eyeHeight + right * detectionDistance);
 
-        // Show line to player
         if (player != null)
         {
             Gizmos.color = playerDetected ? Color.red : Color.green;
-            Gizmos.DrawLine(
-                transform.position + Vector3.up * 1.5f,
-                player.position + Vector3.up
-            );
+            Gizmos.DrawLine(transform.position + Vector3.up * eyeHeight,
+                player.position + Vector3.up * playerAimHeight);
         }
 
-        // Show current state
-#if UNITY_EDITOR
-        UnityEditor.Handles.Label(transform.position + Vector3.up * 2.5f, $"State: {currentState}");
-#endif
+        Gizmos.color = Color.magenta;
+        Gizmos.DrawSphere(lastKnownPosition, 0.2f);
     }
 }
+
+
+
+
+
+
+
+
