@@ -43,6 +43,10 @@ public class DialogueManager : MonoBehaviour
     public Transform dialogueFocusTarget;
     [SerializeField, Min(0.01f)] private float mindLookSensitivity = 0.2f;
     [SerializeField, Min(0f)] private float focusHeight = 1.2f;
+    [Tooltip("Seconds used to smoothly turn the Mind Camera toward the NPC.")]
+    [SerializeField, Min(0.05f)] private float focusRotationDuration = 0.8f;
+    [Tooltip("Seconds used to smoothly reset the Mind Camera to world rotation (0, 0, 0) when the whole dialogue ends.")]
+    [SerializeField, Min(0.05f)] private float mindCameraResetDuration = 0.6f;
 
     [Header("Mind Space HUD")]
     [Tooltip("Assign the minimap UI root to hide it while mind space is open.")]
@@ -55,6 +59,8 @@ public class DialogueManager : MonoBehaviour
     [SerializeField] private MonoBehaviour[] playerMovementScripts;
     [Tooltip("Optional Rigidbody to stop horizontal momentum while mind space is open.")]
     [SerializeField] private Rigidbody playerRigidbody;
+    [Tooltip("Optional player body/root transform. If assigned, it smoothly turns to the Mind Camera heading when dialogue ends.")]
+    [SerializeField] private Transform playerBodyTransform;
 
     private bool[] movementScriptsWereEnabled;
     private RigidbodyConstraints savedPlayerConstraints;
@@ -64,6 +70,7 @@ public class DialogueManager : MonoBehaviour
     private float mindYawOffset;
     private float mindPitchOffset;
     private bool mindLookInitialized;
+    private Coroutine mindFocusCoroutine;
 
     private void Awake()
     {
@@ -365,9 +372,14 @@ public class DialogueManager : MonoBehaviour
         // Switch cameras and lock movement while the player is in mind space.
         SetPlayerControlsLocked(true);
         SetMapHidden(true);
+        // Start from the player's current view, then smoothly turn toward the NPC.
+        if (mindCamera != null && mainCamera != null)
+            mindCamera.transform.rotation = mainCamera.transform.rotation;
         if (mainCamera != null) mainCamera.enabled = false;
         if (mindCamera != null) mindCamera.enabled = true;
-        FaceNPCWithMindCamera();
+        mindLookInitialized = false;
+        if (mindFocusCoroutine != null) StopCoroutine(mindFocusCoroutine);
+        mindFocusCoroutine = StartCoroutine(SmoothFaceNPCWithMindCamera());
         EnableNPCOutline();
 
         // Enable cursor for UI interaction
@@ -495,6 +507,10 @@ public class DialogueManager : MonoBehaviour
 
     private void SelectChoice(DialogueChoice choice)
     {
+        // Ignore UI clicks while fading, switching cameras, or resetting the Mind Camera.
+        if (isTransitioning || !isDialogueActive)
+            return;
+
         StartCoroutine(HandleChoice(choice));
     }
 
@@ -545,7 +561,12 @@ public class DialogueManager : MonoBehaviour
             yield return new WaitForSecondsRealtime(textClearDelay);
             if (subtitleText != null)
                 subtitleText.text = "";
+            // HandleChoice already marked the dialogue as transitioning. Release that
+            // guard before calling EndDialogue, otherwise EndDialogue returns early
+            // and the final camera reset never runs.
+            isTransitioning = false;
             EndDialogue();
+            yield break;
         }
 
         isTransitioning = false;
@@ -603,9 +624,14 @@ public class DialogueManager : MonoBehaviour
 
         SetPlayerControlsLocked(true);
         SetMapHidden(true);
+        // Preserve the player's current view before smoothly turning toward the NPC.
+        if (mindCamera != null && mainCamera != null)
+            mindCamera.transform.rotation = mainCamera.transform.rotation;
         if (mainCamera != null) mainCamera.enabled = false;
         if (mindCamera != null) mindCamera.enabled = true;
-        FaceNPCWithMindCamera();
+        mindLookInitialized = false;
+        if (mindFocusCoroutine != null) StopCoroutine(mindFocusCoroutine);
+        mindFocusCoroutine = StartCoroutine(SmoothFaceNPCWithMindCamera());
         EnableNPCOutline();
 
         if (blackFade != null)
@@ -642,33 +668,53 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    private void FaceNPCWithMindCamera()
+    private IEnumerator SmoothFaceNPCWithMindCamera()
     {
-        if (mindCamera == null || mindLookInitialized)
-            return;
+        if (mindCamera == null)
+            yield break;
 
         Transform focus = dialogueFocusTarget != null
             ? dialogueFocusTarget
             : currentNPC != null ? currentNPC.transform : null;
+
         if (focus == null)
         {
             Debug.LogWarning("DialogueManager: Assign Dialogue Focus Target or Current NPC to aim the mind camera.", this);
-            return;
+            yield break;
         }
 
-        Vector3 target = focus.position + Vector3.up * focusHeight;
-        Vector3 direction = target - mindCamera.transform.position;
+        Vector3 targetPosition = focus.position + Vector3.up * focusHeight;
+        Vector3 direction = targetPosition - mindCamera.transform.position;
         if (direction.sqrMagnitude < 0.001f)
-            return;
+            yield break;
 
-        Quaternion lookRotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
-        Vector3 euler = lookRotation.eulerAngles;
+        Quaternion startRotation = mindCamera.transform.rotation;
+        Quaternion targetRotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+        float duration = Mathf.Max(0.05f, focusRotationDuration);
+        float elapsed = 0f;
+
+        // Smoothly turn from the player's current view to the NPC instead of snapping.
+        while (elapsed < duration)
+        {
+            if (mindCamera == null || !mindCamera.enabled)
+                yield break;
+
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            // SmoothStep easing gives a gentle start and stop.
+            t = t * t * (3f - 2f * t);
+            mindCamera.transform.rotation = Quaternion.Slerp(startRotation, targetRotation, t);
+            yield return null;
+        }
+
+        mindCamera.transform.rotation = targetRotation;
+
+        Vector3 euler = targetRotation.eulerAngles;
         mindBaseYaw = euler.y;
         mindBasePitch = euler.x > 180f ? euler.x - 360f : euler.x;
         mindYawOffset = 0f;
         mindPitchOffset = 0f;
         mindLookInitialized = true;
-        mindCamera.transform.rotation = lookRotation;
     }
 
     private void UpdateMindSpaceLook()
@@ -770,25 +816,35 @@ public class DialogueManager : MonoBehaviour
         if (isTransitioning) yield break;
         isTransitioning = true;
 
-        if (blackFade != null)
+        // Keep movement and look scripts disabled throughout the complete return turn.
+        // Include the mouse-look script in Player Movement Scripts in the Inspector.
+        SetPlayerControlsLocked(true);
+
+        // No fade here: keep the Mind Camera visible so its return rotation feels
+        // like the player naturally turning their head back, not a hidden camera cut.
+        // isTransitioning remains true, so mouse look and dialogue choices are ignored.
+        if (choicePanel != null) choicePanel.SetActive(false);
+        HideAllChoiceButtons();
+
+        if (mindFocusCoroutine != null)
         {
-            float timer = 0f;
-            while (timer < fadeDuration)
-            {
-                timer += Time.unscaledDeltaTime;
-                blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
-                yield return null;
-            }
-            blackFade.alpha = 1f;
+            StopCoroutine(mindFocusCoroutine);
+            mindFocusCoroutine = null;
         }
+
+        if (mindCamera != null)
+            yield return StartCoroutine(SmoothResetMindCameraRotation());
+
+        // Match the gameplay camera to the final visible Mind Camera orientation
+        // before switching, preventing a sudden angle jump at the camera handoff.
+        if (mainCamera != null && mindCamera != null)
+            mainCamera.transform.rotation = mindCamera.transform.rotation;
 
         if (mainCamera != null) mainCamera.enabled = true;
         if (mindCamera != null) mindCamera.enabled = false;
-        SetPlayerControlsLocked(false);
         SetMapHidden(false);
         DisableNPCOutline();
 
-        // Lock cursor back for gameplay
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
@@ -798,27 +854,66 @@ public class DialogueManager : MonoBehaviour
 
         if (choicePanel != null && choicePanel != dialoguePanel) choicePanel.SetActive(false);
         HideAllChoiceButtons();
-
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        if (subtitleText != null) subtitleText.text = "";
 
-        // Clear subtitle text
-        if (subtitleText != null)
-            subtitleText.text = "";
+        // Restore player controls only after the camera handoff is complete.
+        SetPlayerControlsLocked(false);
+        isTransitioning = false;
+    }
 
-        if (blackFade != null)
+    private IEnumerator SmoothResetMindCameraRotation()
+    {
+        if (mindCamera == null)
+            yield break;
+
+        Transform camTransform = mindCamera.transform;
+        Quaternion startLocalRotation = camTransform.localRotation;
+        Quaternion targetLocalRotation = Quaternion.identity;
+        float duration = Mathf.Max(0.05f, mindCameraResetDuration);
+        float elapsed = 0f;
+
+        // Capture the heading the player was looking toward before resetting the child camera.
+        // The body turn is optional because some projects rotate the player through a separate root.
+        bool rotatePlayerBody = playerBodyTransform != null;
+        Quaternion bodyStartRotation = Quaternion.identity;
+        Quaternion bodyTargetRotation = Quaternion.identity;
+
+        if (rotatePlayerBody)
         {
-            float timer = 0f;
-            while (timer < fadeDuration)
-            {
-                timer += Time.unscaledDeltaTime;
-                blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
-                yield return null;
-            }
-            blackFade.alpha = 0f;
-            blackFade.gameObject.SetActive(false);
+            bodyStartRotation = playerBodyTransform.rotation;
+            float desiredYaw = mindCamera.transform.eulerAngles.y;
+            bodyTargetRotation = Quaternion.Euler(
+                playerBodyTransform.eulerAngles.x,
+                desiredYaw,
+                playerBodyTransform.eulerAngles.z);
         }
 
-        isTransitioning = false;
+        mindLookInitialized = false;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            // Smooth ease-in/ease-out to make it feel like a natural head/body turn.
+            float eased = t * t * (3f - 2f * t);
+
+            camTransform.localRotation = Quaternion.Slerp(startLocalRotation, targetLocalRotation, eased);
+
+            if (rotatePlayerBody)
+                playerBodyTransform.rotation = Quaternion.Slerp(bodyStartRotation, bodyTargetRotation, eased);
+
+            yield return null;
+        }
+
+        camTransform.localRotation = targetLocalRotation;
+        if (rotatePlayerBody)
+            playerBodyTransform.rotation = bodyTargetRotation;
+
+        mindBaseYaw = 0f;
+        mindBasePitch = 0f;
+        mindYawOffset = 0f;
+        mindPitchOffset = 0f;
     }
 
     private void GameOver()
