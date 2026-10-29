@@ -1,5 +1,7 @@
+
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Unity.Cinemachine;
 
 [RequireComponent(typeof(CharacterController))]
 public class DetectiveMovement : MonoBehaviour
@@ -23,10 +25,13 @@ public class DetectiveMovement : MonoBehaviour
     [SerializeField] private float maxLookAngle = 80f;
     [SerializeField] private float turnSmoothness = 12f;
 
+    [Header("Cinematic Camera Look")]
+    [SerializeField] private float cinematicLookSensitivity = 0.25f;
+    [SerializeField] private bool invertCinematicY = false;
+
     [Header("Head Bob")]
     [SerializeField] private float walkBobSpeed = 6f;
     [SerializeField] private float walkBobAmount = 0.025f;
-
     [SerializeField] private float speedWalkBobSpeed = 9f;
     [SerializeField] private float speedWalkBobAmount = 0.04f;
 
@@ -42,13 +47,16 @@ public class DetectiveMovement : MonoBehaviour
     private float verticalVelocity;
     private float cameraPitch;
     private float targetYaw;
-
     private float currentSpeed;
     private float defaultCameraY;
     private float bobTimer;
 
     private bool speedWalking;
     private bool crouching;
+    private bool cinematicMode;
+
+    private CinemachineCamera activeCinematicCamera;
+    private CinemachinePanTilt cinematicPanTilt;
 
     private void Awake()
     {
@@ -60,9 +68,6 @@ public class DetectiveMovement : MonoBehaviour
 
     private void Start()
     {
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
-
         if (cameraHolder == null)
         {
             Camera cam = GetComponentInChildren<Camera>();
@@ -74,15 +79,90 @@ public class DetectiveMovement : MonoBehaviour
         targetYaw = transform.eulerAngles.y;
 
         if (cameraHolder != null)
+        {
             defaultCameraY = cameraHolder.localPosition.y;
+
+            cameraPitch = cameraHolder.localEulerAngles.x;
+
+            if (cameraPitch > 180f)
+                cameraPitch -= 360f;
+        }
+
+        LockCursor();
     }
 
     private void Update()
     {
+        if (cinematicMode)
+        {
+            HandleCinematicLook();
+            return;
+        }
+
         HandleLook();
         HandleMovement();
         HandleHeadBob();
         UpdateAnimations();
+    }
+
+    // Called by SafeTrigger when entering/exiting cinematic mode.
+    public void SetCinematicCamera(CinemachineCamera camera)
+    {
+        activeCinematicCamera = camera;
+        cinematicMode = camera != null;
+
+        cinematicPanTilt = null;
+
+        if (cinematicMode)
+        {
+            cinematicPanTilt =
+                activeCinematicCamera.GetComponent<CinemachinePanTilt>();
+
+            // The Cinemachine camera needs Pan Tilt enabled.
+            if (cinematicPanTilt == null)
+            {
+                Debug.LogError(
+                    "The cinematic camera needs a Cinemachine Pan Tilt component.",
+                    activeCinematicCamera);
+            }
+
+            lookInput = Vector2.zero;
+        }
+
+        if (!cinematicMode)
+        {
+            moveInput = Vector2.zero;
+            speedWalking = false;
+        }
+    }
+
+    private void HandleCinematicLook()
+    {
+        if (cinematicPanTilt == null)
+            return;
+
+        // Mouse delta changes the Cinemachine camera's Pan/Tilt axes.
+        var panAxis = cinematicPanTilt.PanAxis;
+        var tiltAxis = cinematicPanTilt.TiltAxis;
+
+        panAxis.Value +=
+            lookInput.x * cinematicLookSensitivity;
+
+        float verticalInput = invertCinematicY
+            ? lookInput.y
+            : -lookInput.y;
+
+        tiltAxis.Value +=
+            verticalInput * cinematicLookSensitivity;
+
+        // Respect the axis limits configured in Cinemachine.
+        tiltAxis.Value = Mathf.Clamp(
+            tiltAxis.Value,
+            tiltAxis.Range.x,
+            tiltAxis.Range.y);
+
+        cinematicPanTilt.PanAxis = panAxis;
+        cinematicPanTilt.TiltAxis = tiltAxis;
     }
 
     private void HandleMovement()
@@ -104,7 +184,7 @@ public class DetectiveMovement : MonoBehaviour
             transform.right * moveInput.x +
             transform.forward * moveInput.y;
 
-        if (controller.isGrounded && verticalVelocity < 0)
+        if (controller.isGrounded && verticalVelocity < 0f)
             verticalVelocity = -2f;
 
         verticalVelocity += gravity * Time.deltaTime;
@@ -133,6 +213,7 @@ public class DetectiveMovement : MonoBehaviour
             Quaternion.Euler(0f, smoothYaw, 0f);
 
         cameraPitch -= mouseY;
+
         cameraPitch = Mathf.Clamp(
             cameraPitch,
             -maxLookAngle,
@@ -159,6 +240,7 @@ public class DetectiveMovement : MonoBehaviour
             bobTimer = 0f;
 
             Vector3 pos = cameraHolder.localPosition;
+
             pos.y = Mathf.Lerp(
                 pos.y,
                 defaultCameraY,
@@ -168,13 +250,11 @@ public class DetectiveMovement : MonoBehaviour
             return;
         }
 
-        float bobSpeed =
-            speedWalking
+        float bobSpeed = speedWalking
             ? speedWalkBobSpeed
             : walkBobSpeed;
 
-        float bobAmount =
-            speedWalking
+        float bobAmount = speedWalking
             ? speedWalkBobAmount
             : walkBobAmount;
 
@@ -193,13 +273,10 @@ public class DetectiveMovement : MonoBehaviour
         if (animator == null)
             return;
 
-        bool isWalking =
-            moveInput.sqrMagnitude > 0.01f;
+        bool isWalking = moveInput.sqrMagnitude > 0.01f;
 
         animator.SetBool("isWalking", isWalking);
     }
-
-    // INPUT SYSTEM
 
     public void OnMove(InputValue value)
     {
@@ -218,7 +295,7 @@ public class DetectiveMovement : MonoBehaviour
 
     public void OnJump(InputValue value)
     {
-        if (!value.isPressed)
+        if (cinematicMode || !value.isPressed)
             return;
 
         if (controller.isGrounded)
@@ -230,26 +307,27 @@ public class DetectiveMovement : MonoBehaviour
 
     public void OnCrouch(InputValue value)
     {
-        if (!value.isPressed)
+        if (cinematicMode || !value.isPressed)
             return;
 
         crouching = !crouching;
 
-        controller.height =
-            crouching
+        controller.height = crouching
             ? crouchingHeight
             : standingHeight;
 
-        controller.center =
-            new Vector3(
-                0f,
-                controller.height / 2f,
-                0f);
+        controller.center = new Vector3(
+            0f, controller.height / 2f, 0f);
 
         if (cameraHolder != null)
         {
-            defaultCameraY =
-                crouching ? 0.7f : 1.6f;
+            defaultCameraY = crouching ? 0.7f : 1.6f;
         }
+    }
+
+    private void LockCursor()
+    {
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 }

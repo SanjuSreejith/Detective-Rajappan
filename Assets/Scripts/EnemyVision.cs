@@ -1,4 +1,6 @@
+
 using UnityEngine;
+using UnityEngine.Video;
 
 public class EnemyVision : MonoBehaviour
 {
@@ -9,85 +11,147 @@ public class EnemyVision : MonoBehaviour
     public float detectionRadius = 5f;
 
     [Header("Vision Settings")]
-    [Range(0, 360)]
+    [Range(0f, 360f)]
     public float fieldOfView = 90f;
 
-    [Header("Raycast Settings")]
-    public LayerMask obstacleMask;
+    public Transform eyes;
+    public float playerAimHeight = 1f;
+
+    [Header("Hiding")]
+    public bool ignorePlayerWhileHiding = true;
+
+    [Header("Debug")]
+    public bool showDebugRays = true;
 
     private EnemyPatrol enemyPatrol;
 
-    void Start()
+    public bool PlayerDetected { get; private set; }
+
+    private void Awake()
     {
-        // Get the EnemyPatrol script attached to this enemy
         enemyPatrol = GetComponent<EnemyPatrol>();
     }
 
-    void Update()
+    private void Start()
     {
-        // Make sure the player is assigned
+        if (player == null)
+        {
+            GameObject playerObject =
+                GameObject.FindGameObjectWithTag("Player");
+
+            if (playerObject != null)
+                player = playerObject.transform;
+        }
+    }
+
+    private void Update()
+    {
+        PlayerDetected = false;
+
+        if (enemyPatrol != null)
+            enemyPatrol.playerDetected = false;
+
         if (player == null)
             return;
 
-        // Reset detection every frame
-        if (enemyPatrol != null)
+        // Do not detect Rajappan while he is hidden.
+        if (ignorePlayerWhileHiding &&
+            HidePlayer.Instance != null &&
+            HidePlayer.Instance.IsHiding)
         {
-            enemyPatrol.playerDetected = false;
-
+            return;
         }
 
-        // STEP 1 - Check distance
-        float distance = Vector3.Distance(transform.position, player.position);
+        Vector3 origin = eyes != null
+            ? eyes.position
+            : transform.position + Vector3.up * 1.5f;
 
+        Vector3 target = player.position +
+                         Vector3.up * playerAimHeight;
+
+        Vector3 direction = target - origin;
+        float distance = direction.magnitude;
+
+        // 1. Distance check
         if (distance > detectionRadius)
             return;
 
-        // STEP 2 - Check field of view
-        Vector3 directionToPlayer = (player.position - transform.position).normalized;
+        // 2. Field-of-view check
+        float angle = Vector3.Angle(
+            transform.forward, direction.normalized);
 
-        float angle = Vector3.Angle(transform.forward, directionToPlayer);
-
-        if (angle > fieldOfView / 2f)
+        if (angle > fieldOfView * 0.5f)
             return;
 
-        // STEP 3 - Raycast (Line of Sight)
-        RaycastHit hit;
+        // 3. Check what is actually blocking the line of sight.
+        bool visible = HasLineOfSight(origin, direction, distance);
 
-        Vector3 rayOrigin = transform.position + Vector3.up * 0.5f;
-
-        Debug.DrawRay(rayOrigin, directionToPlayer * detectionRadius, Color.green);
-
-        if (Physics.Raycast(rayOrigin, directionToPlayer, out hit, detectionRadius))
+        if (showDebugRays)
         {
-            if (hit.transform == player)
-            {
-                Debug.Log("PLAYER DETECTED");
-
-                if (enemyPatrol != null)
-                {
-                    enemyPatrol.playerDetected = true;
-                }
-            }
-            else
-            {
-                Debug.Log("Vision Blocked By: " + hit.collider.name);
-
-                if (enemyPatrol != null)
-                {
-                    enemyPatrol.playerDetected = false;
-                }
-            }
+            Debug.DrawRay(
+                origin,
+                direction.normalized * distance,
+                visible ? Color.green : Color.red);
         }
+
+        if (!visible)
+            return;
+
+        PlayerDetected = true;
+
+        if (enemyPatrol != null)
+            enemyPatrol.playerDetected = true;
+    }
+
+    private bool HasLineOfSight(
+        Vector3 origin,
+        Vector3 direction,
+        float distance)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(
+            origin,
+            direction.normalized,
+            distance,
+            Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore);
+
+        // Inspect hits from nearest to farthest.
+        System.Array.Sort(hits,
+            (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (RaycastHit hit in hits)
+        {
+            Transform hitTransform = hit.transform;
+
+            // Ignore this enemy and its child colliders.
+            if (hitTransform == transform ||
+                hitTransform.IsChildOf(transform))
+            {
+                continue;
+            }
+
+            // The first relevant hit determines visibility.
+            if (hitTransform == player ||
+                hitTransform.IsChildOf(player))
+            {
+                return true;
+            }
+
+            // A wall, furniture, or another object blocks vision.
+            return false;
+        }
+
+        return false;
     }
 
     private void OnDrawGizmosSelected()
     {
-        // Draw detection radius
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, detectionRadius);
 
-        // Draw enemy forward direction
         Gizmos.color = Color.blue;
-        Gizmos.DrawRay(transform.position, transform.forward * detectionRadius);
+        Gizmos.DrawRay(
+            transform.position,
+            transform.forward * detectionRadius);
     }
 }
