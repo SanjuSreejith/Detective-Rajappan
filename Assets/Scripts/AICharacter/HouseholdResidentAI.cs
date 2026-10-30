@@ -1,4 +1,5 @@
 
+using JetBrains.Annotations;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -92,11 +93,18 @@ public class HouseholdResidentAI : MonoBehaviour
     [Min(0.5f)]
     public float minimumDialogueDistance = 2.5f;
 
+
+
+    [Header("Personal Item that player can interact with")]
+
+    public SafeTrigger safeTrigger;
+
     [Header("Runtime")]
     public ResidentState state = ResidentState.Routine;
     public bool playerDetected;
     public Vector3 lastSeenPosition;
     public bool hasLastSeenPosition;
+
 
     public System.Action<HouseholdResidentAI> PlayerCaught;
     public System.Action<string> ResidentReaction;
@@ -754,6 +762,17 @@ public class HouseholdResidentAI : MonoBehaviour
             return;
 
         dialogueTriggered = true;
+
+        // Force exit from the safe, solved or unsolved.
+        if (safeTrigger != null)
+        {
+            Debug.Log("[AI] Player caught. Forcing exit from safe.");
+            safeTrigger.ForceExitSafe();
+        }
+        else
+        {
+            Debug.LogError("[AI] SafeTrigger reference is missing!");
+        }
 
         StopAgentForDialogue();
         FacePlayerForDialogue();
