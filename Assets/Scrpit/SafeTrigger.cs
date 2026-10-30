@@ -7,27 +7,25 @@ using Unity.Cinemachine;
 public class SafeTrigger : MonoBehaviour
 {
     [Header("Player")]
-    public GameObject player;
-    public DetectiveMovement detectiveMovement;
-    public MonoBehaviour[] otherMovementScripts;
+    [SerializeField] private GameObject player;
+    [SerializeField] private DetectiveMovement detectiveMovement;
+    [SerializeField] private MonoBehaviour[] otherMovementScripts;
 
     [Header("Cinemachine Cameras")]
-    public CinemachineCamera playerCamera;
-    public CinemachineCamera safeCamera;
+    [SerializeField] private CinemachineCamera playerCamera;
+    [SerializeField] private CinemachineCamera lockedSafeCamera;
+    [SerializeField] private CinemachineCamera unlockedSafeCamera;
 
     [Header("Safe Puzzle UI")]
-    public GameObject safePuzzle;
+    //[SerializeField] private GameObject safePuzzle;
 
     [Header("Camera Priority")]
-    public int activePriority = 20;
-    public int inactivePriority = 0;
+    [SerializeField] private int activePriority = 20;
+    [SerializeField] private int inactivePriority = 0;
 
     private bool inRange;
     private bool puzzleOpen;
     private bool exitingSafe;
-
-    private int originalPlayerPriority;
-    private int originalSafePriority;
 
     private bool[] originalMovementStates;
 
@@ -39,19 +37,14 @@ public class SafeTrigger : MonoBehaviour
             Debug.LogWarning("SafeTrigger: Assign the Player.", this);
 
         if (detectiveMovement == null && player != null)
-        {
-            detectiveMovement =
-                player.GetComponent<DetectiveMovement>();
-        }
+            detectiveMovement = player.GetComponent<DetectiveMovement>();
 
-        if (playerCamera != null)
-            originalPlayerPriority = playerCamera.Priority;
+        // Ensure safe cameras start inactive.
+        if (lockedSafeCamera != null)
+            lockedSafeCamera.Priority = inactivePriority;
 
-        if (safeCamera != null)
-        {
-            originalSafePriority = safeCamera.Priority;
-            safeCamera.Priority = inactivePriority;
-        }
+        if (unlockedSafeCamera != null)
+            unlockedSafeCamera.Priority = inactivePriority;
     }
 
     private void Update()
@@ -67,11 +60,8 @@ public class SafeTrigger : MonoBehaviour
             return;
         }
 
-        if (inRange &&
-            Keyboard.current.eKey.wasPressedThisFrame)
-        {
+        if (inRange && Keyboard.current.eKey.wasPressedThisFrame)
             StartCoroutine(EnterSafe());
-        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -102,10 +92,10 @@ public class SafeTrigger : MonoBehaviour
         if (puzzleOpen || exitingSafe)
             yield break;
 
-        if (playerCamera == null || safeCamera == null)
+        if (playerCamera == null || lockedSafeCamera == null)
         {
             Debug.LogError(
-                "SafeTrigger: Assign both Cinemachine cameras.",
+                "SafeTrigger: Assign Player Camera and Locked Safe Camera.",
                 this);
 
             yield break;
@@ -113,12 +103,7 @@ public class SafeTrigger : MonoBehaviour
 
         puzzleOpen = true;
 
-        // Capture current camera priorities.
-        originalPlayerPriority = playerCamera.Priority;
-        originalSafePriority = safeCamera.Priority;
-
-        // Disable additional movement scripts.
-        // DetectiveMovement remains enabled for Cinemachine look.
+        // Save movement states.
         if (otherMovementScripts != null)
         {
             originalMovementStates =
@@ -136,18 +121,41 @@ public class SafeTrigger : MonoBehaviour
             }
         }
 
-        // Enable safe camera look.
-        if (detectiveMovement != null)
-            detectiveMovement.SetCinematicCamera(safeCamera);
-
-        // Switch to safe camera.
+        // Activate the locked camera.
         playerCamera.Priority = inactivePriority;
-        safeCamera.Priority = activePriority;
+        lockedSafeCamera.Priority = activePriority;
+
+        if (unlockedSafeCamera != null)
+            unlockedSafeCamera.Priority = inactivePriority;
+
+        // Update player camera look reference.
+        if (detectiveMovement != null)
+            detectiveMovement.SetCinematicCamera(lockedSafeCamera);
+
+        //if (safePuzzle != null)
+        //    safePuzzle.SetActive(true);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
         yield return null;
+    }
+
+    // ---------------------------------------------------------
+    // SWITCH TO UNLOCKED CAMERA
+    // Called by SafeDial when the password is correct.
+    // ---------------------------------------------------------
+
+    public void SwitchToUnlockedCamera()
+    {
+        if (!puzzleOpen || unlockedSafeCamera == null)
+            return;
+
+        lockedSafeCamera.Priority = inactivePriority;
+        unlockedSafeCamera.Priority = activePriority;
+
+        if (detectiveMovement != null)
+            detectiveMovement.SetCinematicCamera(unlockedSafeCamera);
     }
 
     // ---------------------------------------------------------
@@ -163,8 +171,10 @@ public class SafeTrigger : MonoBehaviour
 
         RestoreGameplayCamera();
 
-        puzzleOpen = false;
+        //if (safePuzzle != null)
+        //    safePuzzle.SetActive(false);
 
+        puzzleOpen = false;
         exitingSafe = false;
     }
 
@@ -174,44 +184,43 @@ public class SafeTrigger : MonoBehaviour
 
     public void ForceExitSafe()
     {
-        if (exitingSafe)
-            return;
-
-        if (!puzzleOpen)
+        if (!puzzleOpen || exitingSafe)
             return;
 
         Debug.Log("[SafeTrigger] Player caught. Forcing exit from safe.");
 
         exitingSafe = true;
 
-        // Close the safe puzzle UI, whether solved or unsolved.
         //if (safePuzzle != null)
         //    safePuzzle.SetActive(false);
 
-        // Restore normal gameplay camera and movement.
         RestoreGameplayCamera();
 
         puzzleOpen = false;
         exitingSafe = false;
     }
+
     // ---------------------------------------------------------
     // RESTORE GAMEPLAY
     // ---------------------------------------------------------
 
     private void RestoreGameplayCamera()
     {
-        // Restore Cinemachine priorities.
-        if (safeCamera != null)
-            safeCamera.Priority = inactivePriority;
-
+        // Restore camera priorities.
         if (playerCamera != null)
             playerCamera.Priority = activePriority;
 
-        // Return mouse look to the normal player camera.
+        if (lockedSafeCamera != null)
+            lockedSafeCamera.Priority = inactivePriority;
+
+        if (unlockedSafeCamera != null)
+            unlockedSafeCamera.Priority = inactivePriority;
+
+        // Restore player camera look.
         if (detectiveMovement != null)
             detectiveMovement.SetCinematicCamera(null);
 
-        // Restore additional movement scripts.
+        // Restore movement scripts.
         if (otherMovementScripts != null &&
             originalMovementStates != null)
         {

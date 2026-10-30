@@ -1,0 +1,11 @@
+{
+  "name": "DetectiveRajappan.PivotEditor.Editor",
+  "rootNamespace": "DetectiveRajappan.PivotEditor.Editor",
+  "references": [
+    "DetectiveRajappan.PivotEditor.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

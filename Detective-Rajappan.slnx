@@ -1,4 +1,6 @@
 ﻿<Solution>
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="DetectiveRajappan.PivotEditor.Editor.csproj" />
+  <Project Path="DetectiveRajappan.PivotEditor.Runtime.csproj" />
 </Solution>

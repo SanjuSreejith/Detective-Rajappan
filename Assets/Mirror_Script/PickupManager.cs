@@ -8,91 +8,103 @@ public class PlayerPickup : MonoBehaviour
     [Header("References")]
     [SerializeField] private Transform holdPoint;
     [SerializeField] private Camera playerCamera;
-    [SerializeField] private SafeTrigger safeTrigger;
+    [SerializeField] private EvidenceMeter evidenceMeter;
 
     [Header("Pickup Settings")]
-    public float pickupRange = 2.5f;
-    public LayerMask pickupLayers = ~0;
+    [SerializeField] private float pickupRange = 2.5f;
+    [SerializeField] private LayerMask pickupLayers = ~0;
 
     private PickupableItem heldItem;
+
     private readonly List<PickupableItem> inventory =
         new List<PickupableItem>();
 
-    private void Start()
+    private void Awake()
     {
-        if (playerCamera == null)
-            playerCamera = GetComponent<Camera>();
-
         if (playerCamera == null)
             playerCamera = Camera.main;
 
-        if (safeTrigger == null)
-            safeTrigger = FindObjectOfType<SafeTrigger>();
+        if (evidenceMeter == null)
+            evidenceMeter = FindFirstObjectByType<EvidenceMeter>();
     }
 
     private void Update()
     {
-        if (playerCamera == null || Keyboard.current == null)
+        if (playerCamera == null)
             return;
 
-        // Do not process normal pickup/drop/store input
-        // while the safe puzzle is being used.
-        if (safeTrigger != null && safeTrigger.IsPuzzleOpen)
+        if (Keyboard.current == null)
             return;
 
-        Debug.DrawRay(
-            playerCamera.transform.position,
-            playerCamera.transform.forward * pickupRange,
-            Color.red
-        );
+        HandlePickupInput();
+        HandleDropInput();
+        HandleStoreInput();
+    }
 
-        if (Keyboard.current.eKey.wasPressedThisFrame)
+    private void HandlePickupInput()
+    {
+        if (!Keyboard.current.eKey.wasPressedThisFrame)
+            return;
+
+        if (heldItem != null)
+            return;
+
+        TryPickupWithRaycast();
+    }
+
+    private void HandleDropInput()
+    {
+        if (!Keyboard.current.qKey.wasPressedThisFrame)
+            return;
+
+        if (heldItem == null)
+            return;
+
+        heldItem.Drop();
+        heldItem = null;
+    }
+
+    private void HandleStoreInput()
+    {
+        if (!Keyboard.current.fKey.wasPressedThisFrame)
+            return;
+
+        if (heldItem == null)
+            return;
+
+        if (IsEvidenceTag(heldItem.tag))
         {
-            if (heldItem == null)
-                TryPickupWithRaycast();
+            StoreEvidenceItem(heldItem.gameObject);
+            heldItem.Store();
+            heldItem = null;
+            return;
         }
 
-        if (Keyboard.current.qKey.wasPressedThisFrame)
+        if (!heldItem.canStore)
         {
-            if (heldItem != null)
-            {
-                heldItem.Drop();
-                heldItem = null;
-            }
+            Debug.Log("Cannot Store: " + heldItem.itemName);
+            return;
         }
 
-        if (Keyboard.current.fKey.wasPressedThisFrame)
-        {
-            if (heldItem != null)
-            {
-                if (IsEvidenceTag(heldItem.tag))
-                {
-                    StoreEvidenceItem(heldItem.gameObject);
-                    heldItem.Store();
-                    heldItem = null;
-                }
-                else
-                {
-                    if (!heldItem.canStore)
-                    {
-                        Debug.Log("Cannot Store: " + heldItem.itemName);
-                        return;
-                    }
+        inventory.Add(heldItem);
 
-                    inventory.Add(heldItem);
-                    Debug.Log("Stored: " + heldItem.itemName);
+        Debug.Log("Stored: " + heldItem.itemName);
 
-                    heldItem.Store();
-                    heldItem = null;
-                }
-            }
-        }
+        heldItem.Store();
+        heldItem = null;
     }
 
     private void TryPickupWithRaycast()
     {
         Ray ray = playerCamera.ViewportPointToRay(
             new Vector3(0.5f, 0.5f, 0f)
+        );
+
+        Debug.DrawRay(
+            ray.origin,
+            ray.direction * pickupRange,
+            Color.red,
+            1f
         );
 
         if (!Physics.Raycast(
@@ -102,68 +114,74 @@ public class PlayerPickup : MonoBehaviour
             pickupLayers,
             QueryTriggerInteraction.Ignore))
         {
-            Debug.Log("Nothing in pickup range.");
+            Debug.Log("Nothing in range.");
             return;
         }
 
         Debug.Log("Raycast hit: " + hit.collider.name);
 
-        // Look on the hit object and its parents.
+        // Check evidence first.
+        if (IsEvidenceTag(hit.collider.tag))
+        {
+            StoreEvidenceItem(hit.collider.gameObject);
+            return;
+        }
+
+        // Find PickupableItem on the collider or its parent.
         PickupableItem item =
             hit.collider.GetComponentInParent<PickupableItem>();
 
-        if (item != null)
+        if (item == null)
         {
-            heldItem = item;
-            heldItem.PickUp(holdPoint);
-
-            Debug.Log("Picked Up: " + heldItem.itemName);
+            Debug.Log("This object cannot be picked up.");
             return;
         }
 
-        GameObject hitObj = hit.collider.gameObject;
+        heldItem = item;
+        heldItem.PickUp(holdPoint);
 
-        if (IsEvidenceTag(hitObj.tag))
-        {
-            StoreEvidenceItem(hitObj);
-            return;
-        }
-
-        Debug.Log("Hit object is not a pickable item.");
+        Debug.Log("Picked Up: " + heldItem.itemName);
     }
 
-    private bool IsEvidenceTag(string tag)
+    private bool IsEvidenceTag(string objectTag)
     {
-        EvidenceMeter meter = FindObjectOfType<EvidenceMeter>();
-
-        if (meter == null)
+        if (evidenceMeter == null)
             return false;
 
-        return tag == meter.tagMainClue ||
-               tag == meter.tagFillerClue;
+        return objectTag == evidenceMeter.tagMainClue ||
+               objectTag == evidenceMeter.tagFillerClue;
     }
 
     private void StoreEvidenceItem(GameObject obj)
     {
-        string itemTag = obj.tag;
+        if (obj == null)
+            return;
 
-        InventoryManager.AddItem(itemTag);
+        string evidenceTag = obj.tag;
 
-        EvidenceMeter meter = FindObjectOfType<EvidenceMeter>();
+        InventoryManager.AddItem(evidenceTag);
 
-        if (meter != null)
+        if (evidenceMeter != null)
         {
-            int mainCount =
-                InventoryManager.GetCount(meter.tagMainClue);
+            int mainCount = InventoryManager.GetCount(
+                evidenceMeter.tagMainClue
+            );
 
-            int fillerCount =
-                InventoryManager.GetCount(meter.tagFillerClue);
+            int fillerCount = InventoryManager.GetCount(
+                evidenceMeter.tagFillerClue
+            );
 
-            meter.SetCounts(mainCount, fillerCount);
+            evidenceMeter.SetCounts(mainCount, fillerCount);
+
+            Debug.Log(
+                $"Meter updated: Main={mainCount}, " +
+                $"Filler={fillerCount}, " +
+                $"Percent={evidenceMeter.IsAccusable}"
+            );
         }
 
         obj.SetActive(false);
 
-        Debug.Log("Stored evidence: " + itemTag);
+        Debug.Log("Stored evidence: " + evidenceTag);
     }
 }
