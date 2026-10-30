@@ -73,7 +73,9 @@ public class DetectiveMovement : MonoBehaviour
             Camera cam = GetComponentInChildren<Camera>();
 
             if (cam != null)
-                cameraHolder = cam.transform;
+                cameraHolder = cam.transform.parent != null
+                    ? cam.transform.parent
+                    : cam.transform;
         }
 
         targetYaw = transform.eulerAngles.y;
@@ -105,7 +107,7 @@ public class DetectiveMovement : MonoBehaviour
         UpdateAnimations();
     }
 
-    // Called by SafeTrigger when entering/exiting cinematic mode.
+    // SafeTrigger compatibility.
     public void SetCinematicCamera(CinemachineCamera camera)
     {
         activeCinematicCamera = camera;
@@ -118,7 +120,6 @@ public class DetectiveMovement : MonoBehaviour
             cinematicPanTilt =
                 activeCinematicCamera.GetComponent<CinemachinePanTilt>();
 
-            // The Cinemachine camera needs Pan Tilt enabled.
             if (cinematicPanTilt == null)
             {
                 Debug.LogError(
@@ -128,8 +129,7 @@ public class DetectiveMovement : MonoBehaviour
 
             lookInput = Vector2.zero;
         }
-
-        if (!cinematicMode)
+        else
         {
             moveInput = Vector2.zero;
             speedWalking = false;
@@ -141,7 +141,6 @@ public class DetectiveMovement : MonoBehaviour
         if (cinematicPanTilt == null)
             return;
 
-        // Mouse delta changes the Cinemachine camera's Pan/Tilt axes.
         var panAxis = cinematicPanTilt.PanAxis;
         var tiltAxis = cinematicPanTilt.TiltAxis;
 
@@ -155,7 +154,6 @@ public class DetectiveMovement : MonoBehaviour
         tiltAxis.Value +=
             verticalInput * cinematicLookSensitivity;
 
-        // Respect the axis limits configured in Cinemachine.
         tiltAxis.Value = Mathf.Clamp(
             tiltAxis.Value,
             tiltAxis.Range.x,
@@ -224,6 +222,44 @@ public class DetectiveMovement : MonoBehaviour
             cameraHolder.localRotation =
                 Quaternion.Euler(cameraPitch, 0f, 0f);
         }
+    }
+
+    // Call this immediately before restoring player controls
+    // after Mind Space. It prevents the old yaw/pitch values
+    // from pulling the camera back to its previous orientation.
+    public void SynchronizeFromCamera(Camera viewCamera)
+    {
+        if (viewCamera == null)
+            return;
+
+        float newYaw = viewCamera.transform.eulerAngles.y;
+
+        transform.rotation = Quaternion.Euler(
+            transform.eulerAngles.x,
+            newYaw,
+            transform.eulerAngles.z);
+
+        targetYaw = newYaw;
+
+        if (cameraHolder != null)
+        {
+            Vector3 direction = viewCamera.transform.forward;
+
+            float relativePitch = Vector3.SignedAngle(
+                Vector3.ProjectOnPlane(direction, transform.up),
+                direction,
+                transform.right);
+
+            cameraPitch = Mathf.Clamp(
+                relativePitch,
+                -maxLookAngle,
+                maxLookAngle);
+
+            cameraHolder.localRotation =
+                Quaternion.Euler(cameraPitch, 0f, 0f);
+        }
+
+        lookInput = Vector2.zero;
     }
 
     private void HandleHeadBob()
@@ -320,9 +356,7 @@ public class DetectiveMovement : MonoBehaviour
             0f, controller.height / 2f, 0f);
 
         if (cameraHolder != null)
-        {
             defaultCameraY = crouching ? 0.7f : 1.6f;
-        }
     }
 
     private void LockCursor()
