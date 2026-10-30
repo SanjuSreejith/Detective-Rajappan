@@ -1,3 +1,4 @@
+
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -14,13 +15,17 @@ public class DialogueManager : MonoBehaviour
     public TMP_Text subtitleText;
 
     [Header("Choices")]
-    public GameObject choicePanel;          // Parent object containing all choice buttons
-    public TMP_Text[] choiceTexts;          // Individual choice text components
-    public GameObject[] choiceSubPanels;    // Subpanels for each choice button
+    public GameObject choicePanel;
+    public TMP_Text[] choiceTexts;
+    public GameObject[] choiceSubPanels;
 
-    [Header("Mind Space")]
+    [Header("Mind Space Cameras")]
+    [Tooltip("Normal gameplay output camera.")]
     public Camera mainCamera;
+
+    [Tooltip("Independent Unity camera used during Mind Space.")]
     public Camera mindCamera;
+
     public CanvasGroup blackFade;
     public float fadeDuration = 0.5f;
 
@@ -28,48 +33,67 @@ public class DialogueManager : MonoBehaviour
     public string playerName = "Rajappan";
     public float playerResponseDuration = 2f;
 
-    [Header("Better Flow")]
-    public float npcReplyDelay = 1.5f;      // How long NPC reply stays on screen in reality
-    public float textClearDelay = 2f;       // How long text stays before clearing at dialogue end
-
-    private DialogueNode currentNode;
-    private DialogueChoice[] currentChoices;
-    private bool isTransitioning = false;
-    private bool isDialogueActive = false;   // Prevents double start
+    [Header("Dialogue Timing")]
+    public float npcReplyDelay = 1.5f;
+    public float textClearDelay = 2f;
 
     [Header("NPC Focus")]
     public Outline currentNPC;
-    [Tooltip("Optional target transform; if empty, the current NPC outline is used.")]
+
+    [Tooltip("Optional target transform. If empty, the current NPC outline is used.")]
     public Transform dialogueFocusTarget;
-    [SerializeField, Min(0.01f)] private float mindLookSensitivity = 0.2f;
-    [SerializeField, Min(0f)] private float focusHeight = 1.2f;
-    [Tooltip("Seconds used to smoothly turn the Mind Camera toward the NPC.")]
-    [SerializeField, Min(0.05f)] private float focusRotationDuration = 0.8f;
-    [Tooltip("Seconds used to smoothly reset the Mind Camera to world rotation (0, 0, 0) when the whole dialogue ends.")]
-    [SerializeField, Min(0.05f)] private float mindCameraResetDuration = 0.6f;
+
+    [SerializeField, Min(0.01f)]
+    private float mindLookSensitivity = 0.2f;
+
+    [SerializeField, Min(0f)]
+    private float focusHeight = 1.2f;
+
+    [Header("Player Body Rotation")]
+    [Tooltip("Assign the player root transform.")]
+    [SerializeField]
+    private Transform playerBodyTransform;
+
+    [SerializeField, Min(0.05f)]
+    private float playerTurnDuration = 0.8f;
+
+    [Header("Movement Synchronisation")]
+    [Tooltip("Assign the player's DetectiveMovement component.")]
+    [SerializeField]
+    private DetectiveMovement detectiveMovement;
 
     [Header("Mind Space HUD")]
-    [Tooltip("Assign the minimap UI root to hide it while mind space is open.")]
-    [SerializeField] private GameObject mapUI;
+    [Tooltip("Assign the minimap UI root.")]
+    [SerializeField]
+    private GameObject mapUI;
+
     private bool mapWasActive;
     private bool mapStateCaptured;
 
     [Header("Player Control During Mind Space")]
-    [Tooltip("Assign the scripts that move the player (for example, PlayerMovement or FirstPersonController).")]
-    [SerializeField] private MonoBehaviour[] playerMovementScripts;
-    [Tooltip("Optional Rigidbody to stop horizontal momentum while mind space is open.")]
-    [SerializeField] private Rigidbody playerRigidbody;
-    [Tooltip("Optional player body/root transform. If assigned, it smoothly turns to the Mind Camera heading when dialogue ends.")]
-    [SerializeField] private Transform playerBodyTransform;
+    [Tooltip("Assign DetectiveMovement and any other scripts that should be disabled during Mind Space.")]
+    [SerializeField]
+    private MonoBehaviour[] playerMovementScripts;
+
+    [Tooltip("Optional Rigidbody to stop horizontal momentum.")]
+    [SerializeField]
+    private Rigidbody playerRigidbody;
 
     private bool[] movementScriptsWereEnabled;
     private RigidbodyConstraints savedPlayerConstraints;
     private bool controlsLocked;
-    private float mindBaseYaw;
-    private float mindBasePitch;
-    private float mindYawOffset;
-    private float mindPitchOffset;
+
+    private DialogueNode currentNode;
+    private DialogueChoice[] currentChoices;
+
+    private bool isTransitioning;
+    private bool isDialogueActive;
+
+    private bool mindSpaceActive;
     private bool mindLookInitialized;
+
+    private float mindCameraRoll;
+
     private Coroutine mindFocusCoroutine;
 
     private void Awake()
@@ -83,39 +107,49 @@ public class DialogueManager : MonoBehaviour
     private void Start()
     {
         if (mainCamera == null)
-            Debug.LogWarning("DialogueManager: Main Camera not assigned!");
+            Debug.LogWarning("DialogueManager: Main Camera not assigned!", this);
+
         if (mindCamera == null)
-            Debug.LogWarning("DialogueManager: Mind Camera not assigned!");
+            Debug.LogWarning("DialogueManager: Mind Camera not assigned!", this);
+
+        if (playerBodyTransform == null)
+            Debug.LogWarning("DialogueManager: Player Body Transform not assigned!", this);
+
+        if (detectiveMovement == null && playerBodyTransform != null)
+            detectiveMovement = playerBodyTransform.GetComponent<DetectiveMovement>();
 
         if (mindCamera != null)
             mindCamera.enabled = false;
 
         if (blackFade != null)
         {
-            blackFade.alpha = 0;
+            blackFade.alpha = 0f;
             blackFade.gameObject.SetActive(false);
         }
 
-        if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        if (dialoguePanel != null)
+            dialoguePanel.SetActive(false);
 
-        // Resolve choice panel early
         ResolveChoicePanel();
-        if (choicePanel != null && choicePanel != dialoguePanel)
-        {
-            choicePanel.SetActive(false);
-        }
 
-        // Hide all choice buttons initially
+        if (choicePanel != null && choicePanel != dialoguePanel)
+            choicePanel.SetActive(false);
+
         HideAllChoiceButtons();
     }
 
     private void Update()
     {
-        // Continuously orient choice canvas to face the active camera if it is World Space
         UpdateWorldSpaceCanvasOrientation();
 
-        if (!isTransitioning && isDialogueActive && mindCamera != null && mindCamera.enabled)
+        if (!isTransitioning &&
+            isDialogueActive &&
+            mindSpaceActive &&
+            mindCamera != null &&
+            mindCamera.enabled)
+        {
             UpdateMindSpaceLook();
+        }
 
         if (isTransitioning || !isDialogueActive)
             return;
@@ -129,21 +163,45 @@ public class DialogueManager : MonoBehaviour
         CheckChoice(3, Keyboard.current?.digit4Key.wasPressedThisFrame ?? false);
     }
 
+    // Keep the independent Mind Camera at the Main Camera's
+    // world position and rotation during normal gameplay.
+    private void LateUpdate()
+    {
+        if (mindSpaceActive ||
+            mainCamera == null ||
+            mindCamera == null)
+            return;
+
+        mindCamera.transform.SetPositionAndRotation(
+            mainCamera.transform.position,
+            mainCamera.transform.rotation);
+    }
+
+    // ---------------------------------------------------------
+    // CHOICE UI
+    // ---------------------------------------------------------
+
     private void HideAllChoiceButtons()
     {
-        if (choiceTexts == null) return;
+        if (choiceTexts == null)
+            return;
 
         for (int i = 0; i < choiceTexts.Length; i++)
         {
             if (choiceTexts[i] != null)
             {
                 choiceTexts[i].gameObject.SetActive(false);
-                Button b = choiceTexts[i].GetComponentInParent<Button>();
-                if (b != null) b.gameObject.SetActive(false);
+
+                Button button =
+                    choiceTexts[i].GetComponentInParent<Button>();
+
+                if (button != null)
+                    button.gameObject.SetActive(false);
             }
 
-            // Hide subpanel if it exists
-            if (choiceSubPanels != null && i < choiceSubPanels.Length && choiceSubPanels[i] != null)
+            if (choiceSubPanels != null &&
+                i < choiceSubPanels.Length &&
+                choiceSubPanels[i] != null)
             {
                 choiceSubPanels[i].SetActive(false);
             }
@@ -152,39 +210,59 @@ public class DialogueManager : MonoBehaviour
 
     private GameObject FindChoicePanelInScene()
     {
-        // Search all Canvases in scene (including inactive ones)
-        Canvas[] allCanvases = Resources.FindObjectsOfTypeAll<Canvas>();
-        foreach (Canvas c in allCanvases)
-        {
-            if (c == null || c.gameObject == null) continue;
-            if (!c.gameObject.scene.isLoaded) continue;
+        Canvas[] allCanvases =
+            Resources.FindObjectsOfTypeAll<Canvas>();
 
-            if (c.gameObject.name == "Canvas" && c.transform.parent != null && c.transform.parent.name.Contains("Enemy"))
+        foreach (Canvas canvas in allCanvases)
+        {
+            if (canvas == null || canvas.gameObject == null)
+                continue;
+
+            if (!canvas.gameObject.scene.isLoaded)
+                continue;
+
+            if (canvas.gameObject.name == "Canvas" &&
+                canvas.transform.parent != null &&
+                canvas.transform.parent.name.Contains("Enemy"))
             {
-                Transform panelTrans = c.transform.Find("Panel");
-                if (panelTrans != null) return panelTrans.gameObject;
+                Transform panelTransform =
+                    canvas.transform.Find("Panel");
+
+                if (panelTransform != null)
+                    return panelTransform.gameObject;
             }
         }
 
-        // Fallback: Find any child named "Panel" under an Enemy object
-        GameObject enemyObj = GameObject.Find("Enemy");
-        if (enemyObj != null)
+        GameObject enemyObject = GameObject.Find("Enemy");
+
+        if (enemyObject != null)
         {
-            Transform panelTrans = enemyObj.transform.Find("Canvas/Panel");
-            if (panelTrans != null) return panelTrans.gameObject;
+            Transform panelTransform =
+                enemyObject.transform.Find("Canvas/Panel");
+
+            if (panelTransform != null)
+                return panelTransform.gameObject;
         }
 
-        // Fallback: search for any Panel with TMP_Text children that is not dialoguePanel
-        foreach (Canvas c in allCanvases)
+        foreach (Canvas canvas in allCanvases)
         {
-            if (c == null || c.gameObject == null) continue;
-            if (!c.gameObject.scene.isLoaded) continue;
+            if (canvas == null || canvas.gameObject == null)
+                continue;
 
-            Transform panelTrans = c.transform.Find("Panel");
-            if (panelTrans != null && panelTrans.gameObject != dialoguePanel)
+            if (!canvas.gameObject.scene.isLoaded)
+                continue;
+
+            Transform panelTransform =
+                canvas.transform.Find("Panel");
+
+            if (panelTransform != null &&
+                panelTransform.gameObject != dialoguePanel)
             {
-                TMP_Text[] texts = panelTrans.GetComponentsInChildren<TMP_Text>(true);
-                if (texts != null && texts.Length > 0) return panelTrans.gameObject;
+                TMP_Text[] texts =
+                    panelTransform.GetComponentsInChildren<TMP_Text>(true);
+
+                if (texts != null && texts.Length > 0)
+                    return panelTransform.gameObject;
             }
         }
 
@@ -193,76 +271,89 @@ public class DialogueManager : MonoBehaviour
 
     private void ResolveChoicePanel()
     {
-        bool isInvalid = (choicePanel == null ||
-                          choicePanel == dialoguePanel ||
-                          (dialoguePanel != null && choicePanel.transform.IsChildOf(dialoguePanel.transform)));
+        bool invalid =
+            choicePanel == null ||
+            choicePanel == dialoguePanel ||
+            (dialoguePanel != null &&
+             choicePanel.transform.IsChildOf(dialoguePanel.transform));
 
-        if (isInvalid)
+        if (invalid)
         {
             GameObject foundPanel = FindChoicePanelInScene();
+
             if (foundPanel != null)
-            {
                 choicePanel = foundPanel;
-            }
         }
 
-        if (choicePanel != null)
+        if (choicePanel == null)
+            return;
+
+        Canvas parentCanvas =
+            choicePanel.GetComponentInParent<Canvas>();
+
+        if (parentCanvas != null &&
+            !parentCanvas.gameObject.activeSelf)
         {
-            // Activate parent canvas if disabled
-            Canvas parentCanvas = choicePanel.GetComponentInParent<Canvas>();
-            if (parentCanvas != null && !parentCanvas.gameObject.activeSelf)
-            {
-                parentCanvas.gameObject.SetActive(true);
-                parentCanvas.enabled = true;
-            }
-
-            if (choiceTexts == null || choiceTexts.Length == 0 || choiceTexts[0] == null || (dialoguePanel != null && choiceTexts[0].transform.IsChildOf(dialoguePanel.transform)))
-            {
-                choiceTexts = choicePanel.GetComponentsInChildren<TMP_Text>(true);
-            }
-
-            // Auto-populate subpanels if not manually assigned
-            if (choiceSubPanels == null || choiceSubPanels.Length == 0)
-            {
-                AutoPopulateSubPanels();
-            }
+            parentCanvas.gameObject.SetActive(true);
+            parentCanvas.enabled = true;
         }
+
+        if (choiceTexts == null ||
+            choiceTexts.Length == 0 ||
+            choiceTexts[0] == null ||
+            (dialoguePanel != null &&
+             choiceTexts[0].transform.IsChildOf(dialoguePanel.transform)))
+        {
+            choiceTexts =
+                choicePanel.GetComponentsInChildren<TMP_Text>(true);
+        }
+
+        if (choiceSubPanels == null || choiceSubPanels.Length == 0)
+            AutoPopulateSubPanels();
     }
 
     private void AutoPopulateSubPanels()
     {
-        if (choiceTexts == null || choiceTexts.Length == 0) return;
+        if (choiceTexts == null || choiceTexts.Length == 0)
+            return;
 
         choiceSubPanels = new GameObject[choiceTexts.Length];
 
         for (int i = 0; i < choiceTexts.Length; i++)
         {
-            if (choiceTexts[i] == null) continue;
+            if (choiceTexts[i] == null)
+                continue;
 
-            // Try to find the parent Button or Panel for each choice text
-            Button btn = choiceTexts[i].GetComponentInParent<Button>();
-            if (btn != null)
+            Button button =
+                choiceTexts[i].GetComponentInParent<Button>();
+
+            if (button != null)
             {
-                choiceSubPanels[i] = btn.gameObject;
+                choiceSubPanels[i] = button.gameObject;
             }
             else
             {
-                // If no button, try to find a parent panel
                 Transform parent = choiceTexts[i].transform.parent;
-                while (parent != null && parent != choicePanel.transform)
+
+                while (parent != null &&
+                       parent != choicePanel.transform)
                 {
-                    if (parent.name.Contains("Choice") || parent.name.Contains("Option") || parent.name.Contains("Button"))
+                    if (parent.name.Contains("Choice") ||
+                        parent.name.Contains("Option") ||
+                        parent.name.Contains("Button"))
                     {
                         choiceSubPanels[i] = parent.gameObject;
                         break;
                     }
+
                     parent = parent.parent;
                 }
 
-                // Fallback to the text's immediate parent
-                if (choiceSubPanels[i] == null && choiceTexts[i].transform.parent != null)
+                if (choiceSubPanels[i] == null &&
+                    choiceTexts[i].transform.parent != null)
                 {
-                    choiceSubPanels[i] = choiceTexts[i].transform.parent.gameObject;
+                    choiceSubPanels[i] =
+                        choiceTexts[i].transform.parent.gameObject;
                 }
             }
         }
@@ -275,133 +366,43 @@ public class DialogueManager : MonoBehaviour
         if (choicePanel == null || !choicePanel.activeSelf)
             return;
 
-        Canvas parentCanvas = choicePanel.GetComponentInParent<Canvas>();
-        if (parentCanvas != null)
+        Canvas parentCanvas =
+            choicePanel.GetComponentInParent<Canvas>();
+
+        if (parentCanvas == null)
+            return;
+
+        if (!parentCanvas.gameObject.activeSelf)
+            parentCanvas.gameObject.SetActive(true);
+
+        if (!parentCanvas.enabled)
+            parentCanvas.enabled = true;
+
+        Camera activeCamera =
+            mindSpaceActive ? mindCamera : mainCamera;
+
+        if (activeCamera == null || !activeCamera.enabled)
+            activeCamera = Camera.main;
+
+        if (activeCamera == null)
+            return;
+
+        if (parentCanvas.renderMode == RenderMode.WorldSpace)
         {
-            if (!parentCanvas.gameObject.activeSelf) parentCanvas.gameObject.SetActive(true);
-            if (!parentCanvas.enabled) parentCanvas.enabled = true;
+            parentCanvas.worldCamera = activeCamera;
 
-            Camera activeCam = (mindCamera != null && mindCamera.enabled) ? mindCamera : mainCamera;
-            if (activeCam == null || !activeCam.enabled) activeCam = Camera.main;
-            if (activeCam == null) activeCam = FindObjectOfType<Camera>();
+            Vector3 lookDirection =
+                parentCanvas.transform.position -
+                activeCamera.transform.position;
 
-            if (parentCanvas.renderMode == RenderMode.WorldSpace && activeCam != null)
+            if (lookDirection.sqrMagnitude > 0.001f)
             {
-                parentCanvas.worldCamera = activeCam;
-
-                // Point front (-Z face) of UI canvas directly towards active camera by directing +Z vector away from camera
-                Vector3 lookDir = parentCanvas.transform.position - activeCam.transform.position;
-                if (lookDir.sqrMagnitude > 0.001f)
-                {
-                    parentCanvas.transform.rotation = Quaternion.LookRotation(lookDir, Vector3.up);
-                }
+                parentCanvas.transform.rotation =
+                    Quaternion.LookRotation(
+                        lookDirection,
+                        Vector3.up);
             }
         }
-    }
-
-    private void EnableNPCOutline()
-    {
-        if (currentNPC == null)
-            return;
-
-        currentNPC.enabled = true;
-    }
-
-    private void DisableNPCOutline()
-    {
-        if (currentNPC == null)
-            return;
-
-        currentNPC.enabled = false;
-    }
-
-    private void CheckChoice(int index, bool pressed)
-    {
-        if (!pressed)
-            return;
-
-        if (index >= currentChoices.Length)
-            return;
-
-        DialogueChoice choice = currentChoices[index];
-
-        bool unlocked = !choice.requiresClue ||
-                        (ClueManager.Instance != null &&
-                         ClueManager.Instance.HasClue(choice.requiredClueID));
-
-        if (unlocked)
-        {
-            Debug.Log("Selected: " + choice.choiceText);
-            SelectChoice(choice);
-        }
-    }
-
-    public void StartDialogue(DialogueNode startNode)
-    {
-        if (isDialogueActive || isTransitioning)
-            return;
-
-        mindLookInitialized = false;
-        if (mapUI != null)
-        {
-            mapWasActive = mapUI.activeSelf;
-            mapStateCaptured = true;
-        }
-        StartCoroutine(EnterMindSpace(startNode));
-    }
-
-    private IEnumerator EnterMindSpace(DialogueNode startNode)
-    {
-        isTransitioning = true;
-        isDialogueActive = true;
-
-        if (blackFade != null)
-        {
-            blackFade.gameObject.SetActive(true);
-
-            float timer = 0f;
-            while (timer < fadeDuration)
-            {
-                timer += Time.unscaledDeltaTime;
-                blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
-                yield return null;
-            }
-            blackFade.alpha = 1f;
-        }
-
-        // Switch cameras and lock movement while the player is in mind space.
-        SetPlayerControlsLocked(true);
-        SetMapHidden(true);
-        // Start from the player's current view, then smoothly turn toward the NPC.
-        if (mindCamera != null && mainCamera != null)
-            mindCamera.transform.rotation = mainCamera.transform.rotation;
-        if (mainCamera != null) mainCamera.enabled = false;
-        if (mindCamera != null) mindCamera.enabled = true;
-        mindLookInitialized = false;
-        if (mindFocusCoroutine != null) StopCoroutine(mindFocusCoroutine);
-        mindFocusCoroutine = StartCoroutine(SmoothFaceNPCWithMindCamera());
-        EnableNPCOutline();
-
-        // Enable cursor for UI interaction
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-
-        if (dialoguePanel != null) dialoguePanel.SetActive(true);
-        ShowNode(startNode);
-
-        if (blackFade != null)
-        {
-            float timer = 0f;
-            while (timer < fadeDuration)
-            {
-                timer += Time.unscaledDeltaTime;
-                blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
-                yield return null;
-            }
-            blackFade.alpha = 0f;
-        }
-
-        isTransitioning = false;
     }
 
     private void EnsureChoicePanelVisible(bool hasChoices)
@@ -411,8 +412,9 @@ public class DialogueManager : MonoBehaviour
         if (choicePanel == null)
             return;
 
-        // Ensure parent Canvas is active only if we have choices
-        Canvas parentCanvas = choicePanel.GetComponentInParent<Canvas>();
+        Canvas parentCanvas =
+            choicePanel.GetComponentInParent<Canvas>();
+
         if (parentCanvas != null)
         {
             parentCanvas.gameObject.SetActive(hasChoices);
@@ -420,6 +422,7 @@ public class DialogueManager : MonoBehaviour
         }
 
         choicePanel.SetActive(hasChoices);
+
         if (hasChoices)
         {
             choicePanel.transform.localScale = Vector3.one;
@@ -427,63 +430,229 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
+    // ---------------------------------------------------------
+    // NPC OUTLINE
+    // ---------------------------------------------------------
+
+    private void EnableNPCOutline()
+    {
+        if (currentNPC != null)
+            currentNPC.enabled = true;
+    }
+
+    private void DisableNPCOutline()
+    {
+        if (currentNPC != null)
+            currentNPC.enabled = false;
+    }
+
+    // ---------------------------------------------------------
+    // DIALOGUE START
+    // ---------------------------------------------------------
+
+    public void StartDialogue(DialogueNode startNode)
+    {
+        if (isDialogueActive || isTransitioning)
+            return;
+
+        if (mapUI != null)
+        {
+            mapWasActive = mapUI.activeSelf;
+            mapStateCaptured = true;
+        }
+
+        StartCoroutine(EnterMindSpace(startNode));
+    }
+
+    private IEnumerator EnterMindSpace(DialogueNode startNode)
+    {
+        isTransitioning = true;
+        isDialogueActive = true;
+
+        yield return StartCoroutine(Fade(0f, 1f));
+
+        SetPlayerControlsLocked(true);
+        SetMapHidden(true);
+
+        SwitchToMindCamera();
+
+        EnableNPCOutline();
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (dialoguePanel != null)
+            dialoguePanel.SetActive(true);
+
+        ShowNode(startNode);
+
+        yield return StartCoroutine(Fade(1f, 0f));
+
+        isTransitioning = false;
+    }
+
+    private void SwitchToMindCamera()
+    {
+        if (mainCamera == null || mindCamera == null)
+            return;
+
+        // Copy the complete current gameplay camera pose.
+        mindCamera.transform.SetPositionAndRotation(
+            mainCamera.transform.position,
+            mainCamera.transform.rotation);
+
+        mindCameraRoll = mindCamera.transform.eulerAngles.z;
+
+        mainCamera.enabled = false;
+        mindCamera.enabled = true;
+
+        mindSpaceActive = true;
+        mindLookInitialized = true;
+
+        if (mindFocusCoroutine != null)
+            StopCoroutine(mindFocusCoroutine);
+
+        mindFocusCoroutine = StartCoroutine(RotatePlayerToNPC());
+    }
+
+    // ---------------------------------------------------------
+    // FADE
+    // ---------------------------------------------------------
+
+    private IEnumerator Fade(float from, float to)
+    {
+        if (blackFade == null)
+            yield break;
+
+        blackFade.gameObject.SetActive(true);
+
+        float duration = Mathf.Max(0.01f, fadeDuration);
+        float timer = 0f;
+
+        blackFade.alpha = from;
+
+        while (timer < duration)
+        {
+            timer += Time.unscaledDeltaTime;
+
+            blackFade.alpha =
+                Mathf.Lerp(from, to, timer / duration);
+
+            yield return null;
+        }
+
+        blackFade.alpha = to;
+
+        if (Mathf.Approximately(to, 0f))
+            blackFade.gameObject.SetActive(false);
+    }
+
+    // ---------------------------------------------------------
+    // DIALOGUE NODES
+    // ---------------------------------------------------------
+
     private void ShowNode(DialogueNode node)
     {
+        if (node == null)
+        {
+            Debug.LogWarning("DialogueManager: Attempted to show a null node.");
+            return;
+        }
+
         currentNode = node;
         currentChoices = node.choices;
 
         if (subtitleText != null)
-            subtitleText.text = $"<b>{node.speakerName}</b>\n{node.npcDialogue}";
+        {
+            subtitleText.text =
+                $"<b>{node.speakerName}</b>\n{node.npcDialogue}";
+        }
 
-        bool hasChoices = (node.choices != null && node.choices.Length > 0);
+        bool hasChoices =
+            node.choices != null &&
+            node.choices.Length > 0;
+
         EnsureChoicePanelVisible(hasChoices);
 
         if (hasChoices)
-        {
             ShowChoiceButtons(node);
-        }
         else
-        {
-            // If no choices, just show the dialogue
             HideAllChoiceButtons();
+    }
+
+    private void ShowChoicesOnly(DialogueNode node)
+    {
+        if (node == null)
+            return;
+
+        currentNode = node;
+        currentChoices = node.choices;
+
+        if (subtitleText != null)
+        {
+            subtitleText.text =
+                "<b>✦ Mind Space ✦</b>\nWhat will you say?";
         }
+
+        bool hasChoices =
+            node.choices != null &&
+            node.choices.Length > 0;
+
+        EnsureChoicePanelVisible(hasChoices);
+
+        if (hasChoices)
+            ShowChoiceButtons(node);
+        else
+            HideAllChoiceButtons();
     }
 
     private void ShowChoiceButtons(DialogueNode node)
     {
-        if (choiceTexts == null) return;
+        if (choiceTexts == null)
+            return;
 
-        // First hide all buttons
         HideAllChoiceButtons();
 
-        // Show only the number of choices available
-        int choiceCount = Mathf.Min(node.choices.Length, choiceTexts.Length);
+        if (node.choices == null)
+            return;
+
+        int choiceCount =
+            Mathf.Min(node.choices.Length, choiceTexts.Length);
 
         for (int i = 0; i < choiceCount; i++)
         {
-            if (choiceTexts[i] == null) continue;
+            if (choiceTexts[i] == null)
+                continue;
 
             DialogueChoice choice = node.choices[i];
-            bool unlocked = !choice.requiresClue ||
-                            (ClueManager.Instance != null &&
-                             ClueManager.Instance.HasClue(choice.requiredClueID));
 
-            // Activate the subpanel first if it exists
-            if (choiceSubPanels != null && i < choiceSubPanels.Length && choiceSubPanels[i] != null)
+            bool unlocked =
+                !choice.requiresClue ||
+                (ClueManager.Instance != null &&
+                 ClueManager.Instance.HasClue(choice.requiredClueID));
+
+            if (choiceSubPanels != null &&
+                i < choiceSubPanels.Length &&
+                choiceSubPanels[i] != null)
             {
                 choiceSubPanels[i].SetActive(true);
             }
 
-            // Activate both the text and its parent button
             choiceTexts[i].gameObject.SetActive(true);
-            Button btn = choiceTexts[i].GetComponentInParent<Button>();
-            if (btn != null) btn.gameObject.SetActive(true);
+
+            Button button =
+                choiceTexts[i].GetComponentInParent<Button>();
+
+            if (button != null)
+                button.gameObject.SetActive(true);
 
             string keyName = $"[{i + 1}] ";
 
             if (unlocked)
             {
-                choiceTexts[i].text = keyName + choice.choiceText;
+                choiceTexts[i].text =
+                    keyName + choice.choiceText;
+
                 choiceTexts[i].color = Color.white;
             }
             else
@@ -492,22 +661,48 @@ public class DialogueManager : MonoBehaviour
                 choiceTexts[i].color = Color.gray;
             }
 
-            // Bind UI Button click listener if present
-            if (btn != null)
+            if (button != null)
             {
-                btn.onClick.RemoveAllListeners();
+                button.onClick.RemoveAllListeners();
+
                 if (unlocked)
                 {
                     DialogueChoice capturedChoice = choice;
-                    btn.onClick.AddListener(() => SelectChoice(capturedChoice));
+
+                    button.onClick.AddListener(
+                        () => SelectChoice(capturedChoice));
                 }
             }
         }
     }
 
+    // ---------------------------------------------------------
+    // CHOICE INPUT
+    // ---------------------------------------------------------
+
+    private void CheckChoice(int index, bool pressed)
+    {
+        if (!pressed ||
+            currentChoices == null ||
+            index >= currentChoices.Length)
+            return;
+
+        DialogueChoice choice = currentChoices[index];
+
+        bool unlocked =
+            !choice.requiresClue ||
+            (ClueManager.Instance != null &&
+             ClueManager.Instance.HasClue(choice.requiredClueID));
+
+        if (unlocked)
+        {
+            Debug.Log("Selected: " + choice.choiceText);
+            SelectChoice(choice);
+        }
+    }
+
     private void SelectChoice(DialogueChoice choice)
     {
-        // Ignore UI clicks while fading, switching cameras, or resetting the Mind Camera.
         if (isTransitioning || !isDialogueActive)
             return;
 
@@ -518,12 +713,14 @@ public class DialogueManager : MonoBehaviour
     {
         isTransitioning = true;
 
-        // Hide choices immediately after selection
-        if (choicePanel != null) choicePanel.SetActive(false);
+        if (choicePanel != null)
+            choicePanel.SetActive(false);
+
         HideAllChoiceButtons();
 
         if (SuspicionManager.Instance != null)
-            SuspicionManager.Instance.AddSuspicion(choice.suspicionChange);
+            SuspicionManager.Instance.AddSuspicion(
+                choice.suspicionChange);
 
         if (choice.gameOver)
         {
@@ -533,38 +730,50 @@ public class DialogueManager : MonoBehaviour
 
         yield return StartCoroutine(LeaveMindSpaceOnly());
 
-        string playerLine = string.IsNullOrEmpty(choice.playerResponse)
-                            ? choice.choiceText
-                            : choice.playerResponse;
-        if (subtitleText != null)
-            subtitleText.text = $"<b>{playerName}</b>\n{playerLine}";
+        string playerLine =
+            string.IsNullOrEmpty(choice.playerResponse)
+                ? choice.choiceText
+                : choice.playerResponse;
 
-        yield return new WaitForSecondsRealtime(playerResponseDuration);
+        if (subtitleText != null)
+        {
+            subtitleText.text =
+                $"<b>{playerName}</b>\n{playerLine}";
+        }
+
+        yield return new WaitForSecondsRealtime(
+            playerResponseDuration);
 
         DialogueNode next = choice.nextNode;
+
         if (next != null)
         {
             if (subtitleText != null)
-                subtitleText.text = $"<b>{next.speakerName}</b>\n{next.npcDialogue}";
+            {
+                subtitleText.text =
+                    $"<b>{next.speakerName}</b>\n{next.npcDialogue}";
+            }
 
-            yield return new WaitForSecondsRealtime(npcReplyDelay);
+            yield return new WaitForSecondsRealtime(
+                npcReplyDelay);
         }
 
         if (next != null)
         {
             yield return StartCoroutine(EnterMindSpaceOnly());
+
             ShowChoicesOnly(next);
         }
         else
         {
-            // Clear the text after a delay before ending dialogue
-            yield return new WaitForSecondsRealtime(textClearDelay);
+            yield return new WaitForSecondsRealtime(
+                textClearDelay);
+
             if (subtitleText != null)
                 subtitleText.text = "";
-            // HandleChoice already marked the dialogue as transitioning. Release that
-            // guard before calling EndDialogue, otherwise EndDialogue returns early
-            // and the final camera reset never runs.
+
             isTransitioning = false;
+
             EndDialogue();
             yield break;
         }
@@ -572,80 +781,323 @@ public class DialogueManager : MonoBehaviour
         isTransitioning = false;
     }
 
+    // ---------------------------------------------------------
+    // MIND SPACE CAMERA TRANSITIONS
+    // ---------------------------------------------------------
+
     private IEnumerator LeaveMindSpaceOnly()
     {
-        if (blackFade != null)
-        {
-            float timer = 0f;
-            while (timer < fadeDuration)
-            {
-                timer += Time.unscaledDeltaTime;
-                blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
-                yield return null;
-            }
-            blackFade.alpha = 1f;
-        }
+        yield return StartCoroutine(Fade(0f, 1f));
 
-        if (choicePanel != null) choicePanel.SetActive(false);
+        if (choicePanel != null)
+            choicePanel.SetActive(false);
+
         HideAllChoiceButtons();
 
-        if (mainCamera != null) mainCamera.enabled = true;
-        if (mindCamera != null) mindCamera.enabled = false;
+        SwitchToMainCamera();
+
         SetPlayerControlsLocked(false);
         SetMapHidden(false);
         DisableNPCOutline();
 
-        if (blackFade != null)
-        {
-            float timer = 0f;
-            while (timer < fadeDuration)
-            {
-                timer += Time.unscaledDeltaTime;
-                blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
-                yield return null;
-            }
-            blackFade.alpha = 0f;
-        }
+        yield return StartCoroutine(Fade(1f, 0f));
     }
 
     private IEnumerator EnterMindSpaceOnly()
     {
-        if (blackFade != null)
-        {
-            float timer = 0f;
-            while (timer < fadeDuration)
-            {
-                timer += Time.unscaledDeltaTime;
-                blackFade.alpha = Mathf.Lerp(0f, 1f, timer / fadeDuration);
-                yield return null;
-            }
-            blackFade.alpha = 1f;
-        }
+        yield return StartCoroutine(Fade(0f, 1f));
 
         SetPlayerControlsLocked(true);
         SetMapHidden(true);
-        // Preserve the player's current view before smoothly turning toward the NPC.
-        if (mindCamera != null && mainCamera != null)
-            mindCamera.transform.rotation = mainCamera.transform.rotation;
-        if (mainCamera != null) mainCamera.enabled = false;
-        if (mindCamera != null) mindCamera.enabled = true;
-        mindLookInitialized = false;
-        if (mindFocusCoroutine != null) StopCoroutine(mindFocusCoroutine);
-        mindFocusCoroutine = StartCoroutine(SmoothFaceNPCWithMindCamera());
+
+        SwitchToMindCamera();
+
         EnableNPCOutline();
 
-        if (blackFade != null)
-        {
-            float timer = 0f;
-            while (timer < fadeDuration)
-            {
-                timer += Time.unscaledDeltaTime;
-                blackFade.alpha = Mathf.Lerp(1f, 0f, timer / fadeDuration);
-                yield return null;
-            }
-            blackFade.alpha = 0f;
-        }
+        yield return StartCoroutine(Fade(1f, 0f));
     }
+
+    private void SwitchToMainCamera()
+    {
+        if (mainCamera == null || mindCamera == null)
+            return;
+
+        // Transfer the final Mind Camera pose before switching.
+        mainCamera.transform.SetPositionAndRotation(
+            mindCamera.transform.position,
+            mindCamera.transform.rotation);
+
+        // Synchronise the player's yaw and pitch controller.
+        if (detectiveMovement != null)
+            detectiveMovement.SynchronizeFromCamera(mindCamera);
+
+        mindCamera.enabled = false;
+        mainCamera.enabled = true;
+
+        mindSpaceActive = false;
+        mindLookInitialized = false;
+    }
+
+    // ---------------------------------------------------------
+    // PLAYER ROTATION TOWARDS NPC
+    // ---------------------------------------------------------
+
+    private IEnumerator RotatePlayerToNPC()
+    {
+        Transform focus = dialogueFocusTarget != null
+            ? dialogueFocusTarget
+            : currentNPC != null
+                ? currentNPC.transform
+                : null;
+
+        if (playerBodyTransform == null)
+        {
+            Debug.LogWarning(
+                "DialogueManager: Assign Player Body Transform.",
+                this);
+
+            mindFocusCoroutine = null;
+            yield break;
+        }
+
+        if (focus == null)
+        {
+            Debug.LogWarning(
+                "DialogueManager: No NPC focus target assigned.",
+                this);
+
+            mindFocusCoroutine = null;
+            yield break;
+        }
+
+        Vector3 targetPosition =
+            focus.position + Vector3.up * focusHeight;
+
+        Vector3 direction =
+            targetPosition - playerBodyTransform.position;
+
+        // Horizontal direction only.
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude < 0.001f)
+        {
+            mindFocusCoroutine = null;
+            yield break;
+        }
+
+        Quaternion startBodyRotation =
+            playerBodyTransform.rotation;
+
+        Quaternion targetBodyRotation =
+            Quaternion.Euler(
+                startBodyRotation.eulerAngles.x,
+                Quaternion.LookRotation(direction).eulerAngles.y,
+                startBodyRotation.eulerAngles.z);
+
+        Quaternion startCameraRotation =
+            mindCamera != null
+                ? mindCamera.transform.rotation
+                : Quaternion.identity;
+
+        float startCameraYaw =
+            startBodyRotation.eulerAngles.y;
+
+        float targetCameraYaw =
+            targetBodyRotation.eulerAngles.y;
+
+        float yawDifference =
+            Mathf.DeltaAngle(startCameraYaw, targetCameraYaw);
+
+        float duration =
+            Mathf.Max(0.05f, playerTurnDuration);
+
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            if (playerBodyTransform == null)
+                yield break;
+
+            elapsed += Time.unscaledDeltaTime;
+
+            float t = Mathf.Clamp01(elapsed / duration);
+
+            // SmoothStep easing.
+            float eased = t * t * (3f - 2f * t);
+
+            playerBodyTransform.rotation =
+                Quaternion.Slerp(
+                    startBodyRotation,
+                    targetBodyRotation,
+                    eased);
+
+            // Rotate the independent Mind Camera by the same
+            // horizontal amount as the player root.
+            // Its position remains unchanged.
+            if (mindCamera != null)
+            {
+                float currentYawOffset =
+                    yawDifference * eased;
+
+                Quaternion yawRotation =
+                    Quaternion.Euler(
+                        0f,
+                        currentYawOffset,
+                        0f);
+
+                mindCamera.transform.rotation =
+                    yawRotation * startCameraRotation;
+
+                mindCameraRoll =
+                    mindCamera.transform.eulerAngles.z;
+            }
+
+            yield return null;
+        }
+
+        playerBodyTransform.rotation = targetBodyRotation;
+
+        if (mindCamera != null)
+        {
+            Quaternion finalYawRotation =
+                Quaternion.Euler(0f, yawDifference, 0f);
+
+            mindCamera.transform.rotation =
+                finalYawRotation * startCameraRotation;
+
+            mindCameraRoll =
+                mindCamera.transform.eulerAngles.z;
+        }
+
+        if (detectiveMovement != null && mindCamera != null)
+        {
+            detectiveMovement.SynchronizeFromCamera(mindCamera);
+        }
+
+        mindFocusCoroutine = null;
+    }
+
+    // ---------------------------------------------------------
+    // MIND SPACE FREE LOOK
+    // ---------------------------------------------------------
+
+    private void UpdateMindSpaceLook()
+    {
+        if (!mindLookInitialized ||
+            mindCamera == null ||
+            Mouse.current == null)
+            return;
+
+        // Don't rotate the camera while clicking UI.
+        if (EventSystem.current != null &&
+            EventSystem.current.IsPointerOverGameObject())
+            return;
+
+        Vector2 delta = Mouse.current.delta.ReadValue();
+
+        Vector3 euler =
+            mindCamera.transform.eulerAngles;
+
+        float pitch = euler.x > 180f
+            ? euler.x - 360f
+            : euler.x;
+
+        float yaw = euler.y;
+
+        yaw += delta.x * mindLookSensitivity;
+        pitch -= delta.y * mindLookSensitivity;
+
+        pitch = Mathf.Clamp(pitch, -80f, 80f);
+
+        // X = pitch, Y = yaw, Z = preserved roll.
+        mindCamera.transform.rotation =
+            Quaternion.Euler(
+                pitch,
+                yaw,
+                mindCameraRoll);
+    }
+
+    // ---------------------------------------------------------
+    // PLAYER CONTROLS
+    // ---------------------------------------------------------
+
+    private void SetPlayerControlsLocked(bool locked)
+    {
+        if (controlsLocked == locked)
+            return;
+
+        if (playerMovementScripts == null ||
+            playerMovementScripts.Length == 0)
+        {
+            Debug.LogWarning(
+                "DialogueManager: Assign player movement scripts to lock movement during Mind Space.",
+                this);
+        }
+
+        if (locked)
+        {
+            if (playerMovementScripts != null)
+            {
+                movementScriptsWereEnabled =
+                    new bool[playerMovementScripts.Length];
+
+                for (int i = 0; i < playerMovementScripts.Length; i++)
+                {
+                    MonoBehaviour movement =
+                        playerMovementScripts[i];
+
+                    if (movement == null)
+                        continue;
+
+                    movementScriptsWereEnabled[i] =
+                        movement.enabled;
+
+                    movement.enabled = false;
+                }
+            }
+
+            if (playerRigidbody != null)
+            {
+                savedPlayerConstraints =
+                    playerRigidbody.constraints;
+
+                playerRigidbody.linearVelocity = Vector3.zero;
+                playerRigidbody.angularVelocity = Vector3.zero;
+
+                playerRigidbody.constraints |=
+                    RigidbodyConstraints.FreezePositionX |
+                    RigidbodyConstraints.FreezePositionZ;
+            }
+        }
+        else
+        {
+            if (playerMovementScripts != null &&
+                movementScriptsWereEnabled != null)
+            {
+                int count = Mathf.Min(
+                    playerMovementScripts.Length,
+                    movementScriptsWereEnabled.Length);
+
+                for (int i = 0; i < count; i++)
+                {
+                    if (playerMovementScripts[i] != null)
+                    {
+                        playerMovementScripts[i].enabled =
+                            movementScriptsWereEnabled[i];
+                    }
+                }
+            }
+
+            if (playerRigidbody != null)
+                playerRigidbody.constraints = savedPlayerConstraints;
+        }
+
+        controlsLocked = locked;
+    }
+
+    // ---------------------------------------------------------
+    // MAP
+    // ---------------------------------------------------------
 
     private void SetMapHidden(bool hidden)
     {
@@ -659,6 +1111,7 @@ public class DialogueManager : MonoBehaviour
                 mapWasActive = mapUI.activeSelf;
                 mapStateCaptured = true;
             }
+
             mapUI.SetActive(false);
         }
         else if (mapStateCaptured)
@@ -668,162 +1121,30 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    private IEnumerator SmoothFaceNPCWithMindCamera()
-    {
-        if (mindCamera == null)
-            yield break;
-
-        Transform focus = dialogueFocusTarget != null
-            ? dialogueFocusTarget
-            : currentNPC != null ? currentNPC.transform : null;
-
-        if (focus == null)
-        {
-            Debug.LogWarning("DialogueManager: Assign Dialogue Focus Target or Current NPC to aim the mind camera.", this);
-            yield break;
-        }
-
-        Vector3 targetPosition = focus.position + Vector3.up * focusHeight;
-        Vector3 direction = targetPosition - mindCamera.transform.position;
-        if (direction.sqrMagnitude < 0.001f)
-            yield break;
-
-        Quaternion startRotation = mindCamera.transform.rotation;
-        Quaternion targetRotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
-        float duration = Mathf.Max(0.05f, focusRotationDuration);
-        float elapsed = 0f;
-
-        // Smoothly turn from the player's current view to the NPC instead of snapping.
-        while (elapsed < duration)
-        {
-            if (mindCamera == null || !mindCamera.enabled)
-                yield break;
-
-            elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            // SmoothStep easing gives a gentle start and stop.
-            t = t * t * (3f - 2f * t);
-            mindCamera.transform.rotation = Quaternion.Slerp(startRotation, targetRotation, t);
-            yield return null;
-        }
-
-        mindCamera.transform.rotation = targetRotation;
-
-        Vector3 euler = targetRotation.eulerAngles;
-        mindBaseYaw = euler.y;
-        mindBasePitch = euler.x > 180f ? euler.x - 360f : euler.x;
-        mindYawOffset = 0f;
-        mindPitchOffset = 0f;
-        mindLookInitialized = true;
-    }
-
-    private void UpdateMindSpaceLook()
-    {
-        // Free look is active during mind space and choices. Keep the pointer usable over UI.
-        if (!mindLookInitialized || Mouse.current == null)
-            return;
-
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
-            return;
-
-        Vector2 delta = Mouse.current.delta.ReadValue();
-        mindYawOffset += delta.x * mindLookSensitivity;
-        mindPitchOffset -= delta.y * mindLookSensitivity;
-
-        // No yaw or pitch clamps: the view can rotate freely in either direction.
-        mindCamera.transform.rotation = Quaternion.Euler(
-            mindBasePitch + mindPitchOffset,
-            mindBaseYaw + mindYawOffset,
-            0f);
-    }
-
-    private void SetPlayerControlsLocked(bool locked)
-    {
-        if (controlsLocked == locked)
-            return;
-
-        if (playerMovementScripts == null || playerMovementScripts.Length == 0)
-            Debug.LogWarning("DialogueManager: Assign the player's movement scripts to lock movement during mind space.", this);
-
-        if (locked)
-        {
-            if (playerMovementScripts != null)
-            {
-                movementScriptsWereEnabled = new bool[playerMovementScripts.Length];
-                for (int i = 0; i < playerMovementScripts.Length; i++)
-                {
-                    MonoBehaviour movement = playerMovementScripts[i];
-                    if (movement == null) continue;
-                    movementScriptsWereEnabled[i] = movement.enabled;
-                    movement.enabled = false;
-                }
-            }
-
-            if (playerRigidbody != null)
-            {
-                savedPlayerConstraints = playerRigidbody.constraints;
-                playerRigidbody.linearVelocity = Vector3.zero;
-                playerRigidbody.angularVelocity = Vector3.zero;
-                playerRigidbody.constraints |= RigidbodyConstraints.FreezePositionX | RigidbodyConstraints.FreezePositionZ;
-            }
-        }
-        else
-        {
-            if (playerMovementScripts != null && movementScriptsWereEnabled != null)
-            {
-                int count = Mathf.Min(playerMovementScripts.Length, movementScriptsWereEnabled.Length);
-                for (int i = 0; i < count; i++)
-                    if (playerMovementScripts[i] != null)
-                        playerMovementScripts[i].enabled = movementScriptsWereEnabled[i];
-            }
-
-            if (playerRigidbody != null)
-                playerRigidbody.constraints = savedPlayerConstraints;
-        }
-
-        controlsLocked = locked;
-    }
-
-    private void ShowChoicesOnly(DialogueNode node)
-    {
-        currentNode = node;
-        currentChoices = node.choices;
-
-        if (subtitleText != null)
-            subtitleText.text = "<b>✦ Mind Space ✦</b>\nWhat will you say?";
-
-        bool hasChoices = (node.choices != null && node.choices.Length > 0);
-        EnsureChoicePanelVisible(hasChoices);
-
-        if (hasChoices)
-        {
-            ShowChoiceButtons(node);
-        }
-        else
-        {
-            HideAllChoiceButtons();
-        }
-    }
+    // ---------------------------------------------------------
+    // DIALOGUE END
+    // ---------------------------------------------------------
 
     public void EndDialogue()
     {
-        if (isTransitioning) return;
+        if (isTransitioning || !isDialogueActive)
+            return;
+
         StartCoroutine(ExitMindSpace());
     }
 
     private IEnumerator ExitMindSpace()
     {
-        if (isTransitioning) yield break;
+        if (isTransitioning)
+            yield break;
+
         isTransitioning = true;
 
-        // Keep movement and look scripts disabled throughout the complete return turn.
-        // Include the mouse-look script in Player Movement Scripts in the Inspector.
         SetPlayerControlsLocked(true);
 
-        // No fade here: keep the Mind Camera visible so its return rotation feels
-        // like the player naturally turning their head back, not a hidden camera cut.
-        // isTransitioning remains true, so mouse look and dialogue choices are ignored.
-        if (choicePanel != null) choicePanel.SetActive(false);
+        if (choicePanel != null)
+            choicePanel.SetActive(false);
+
         HideAllChoiceButtons();
 
         if (mindFocusCoroutine != null)
@@ -832,16 +1153,10 @@ public class DialogueManager : MonoBehaviour
             mindFocusCoroutine = null;
         }
 
-        if (mindCamera != null)
-            yield return StartCoroutine(SmoothResetMindCameraRotation());
+        // Do not reset the Mind Camera to identity.
+        // Transfer its final view directly to Main Camera.
+        SwitchToMainCamera();
 
-        // Match the gameplay camera to the final visible Mind Camera orientation
-        // before switching, preventing a sudden angle jump at the camera handoff.
-        if (mainCamera != null && mindCamera != null)
-            mainCamera.transform.rotation = mindCamera.transform.rotation;
-
-        if (mainCamera != null) mainCamera.enabled = true;
-        if (mindCamera != null) mindCamera.enabled = false;
         SetMapHidden(false);
         DisableNPCOutline();
 
@@ -852,79 +1167,42 @@ public class DialogueManager : MonoBehaviour
         currentChoices = null;
         isDialogueActive = false;
 
-        if (choicePanel != null && choicePanel != dialoguePanel) choicePanel.SetActive(false);
-        HideAllChoiceButtons();
-        if (dialoguePanel != null) dialoguePanel.SetActive(false);
-        if (subtitleText != null) subtitleText.text = "";
+        if (choicePanel != null &&
+            choicePanel != dialoguePanel)
+        {
+            choicePanel.SetActive(false);
+        }
 
-        // Restore player controls only after the camera handoff is complete.
+        HideAllChoiceButtons();
+
+        if (dialoguePanel != null)
+            dialoguePanel.SetActive(false);
+
+        if (subtitleText != null)
+            subtitleText.text = "";
+
         SetPlayerControlsLocked(false);
+
         isTransitioning = false;
     }
 
-    private IEnumerator SmoothResetMindCameraRotation()
-    {
-        if (mindCamera == null)
-            yield break;
-
-        Transform camTransform = mindCamera.transform;
-        Quaternion startLocalRotation = camTransform.localRotation;
-        Quaternion targetLocalRotation = Quaternion.identity;
-        float duration = Mathf.Max(0.05f, mindCameraResetDuration);
-        float elapsed = 0f;
-
-        // Capture the heading the player was looking toward before resetting the child camera.
-        // The body turn is optional because some projects rotate the player through a separate root.
-        bool rotatePlayerBody = playerBodyTransform != null;
-        Quaternion bodyStartRotation = Quaternion.identity;
-        Quaternion bodyTargetRotation = Quaternion.identity;
-
-        if (rotatePlayerBody)
-        {
-            bodyStartRotation = playerBodyTransform.rotation;
-            float desiredYaw = mindCamera.transform.eulerAngles.y;
-            bodyTargetRotation = Quaternion.Euler(
-                playerBodyTransform.eulerAngles.x,
-                desiredYaw,
-                playerBodyTransform.eulerAngles.z);
-        }
-
-        mindLookInitialized = false;
-
-        while (elapsed < duration)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(elapsed / duration);
-            // Smooth ease-in/ease-out to make it feel like a natural head/body turn.
-            float eased = t * t * (3f - 2f * t);
-
-            camTransform.localRotation = Quaternion.Slerp(startLocalRotation, targetLocalRotation, eased);
-
-            if (rotatePlayerBody)
-                playerBodyTransform.rotation = Quaternion.Slerp(bodyStartRotation, bodyTargetRotation, eased);
-
-            yield return null;
-        }
-
-        camTransform.localRotation = targetLocalRotation;
-        if (rotatePlayerBody)
-            playerBodyTransform.rotation = bodyTargetRotation;
-
-        mindBaseYaw = 0f;
-        mindBasePitch = 0f;
-        mindYawOffset = 0f;
-        mindPitchOffset = 0f;
-    }
+    // ---------------------------------------------------------
+    // GAME OVER
+    // ---------------------------------------------------------
 
     private void GameOver()
     {
         Debug.Log("Caught!");
+
         currentNode = null;
         currentChoices = null;
-        isDialogueActive = false;
 
         if (subtitleText != null)
             subtitleText.text = "";
+
+        // HandleChoice has already set isTransitioning to true.
+        // Release it so ExitMindSpace can run.
+        isTransitioning = false;
 
         StartCoroutine(ExitMindSpace());
     }
