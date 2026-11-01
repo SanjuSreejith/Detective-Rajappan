@@ -3135,6 +3135,8 @@ MonoBehaviour:
   privacy: 2
   owner: {fileID: 534516372}
   playerTag: Player
+  puzzleInteractionBehaviours:
+  - {fileID: 1152815709}
 --- !u!65 &434432371
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3154,8 +3156,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0.537248, y: 1, z: 0.76066816}
+  m_Center: {x: -0.23137577, y: 0, z: 0.11966932}
 --- !u!23 &434432372
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4342,7 +4344,18 @@ MonoBehaviour:
   - {fileID: 1291718985}
   unexpectedTurnPause: 1.5
   caughtDialogue: {fileID: 11400000, guid: 6a41cb1378f214b418e9be7df1a340e3, type: 2}
+  suspiciousReentryDialogue: {fileID: 11400000, guid: aa58a9cead0ac2d4791d8723998e9e76, type: 2}
+  normalReentryDialogue: {fileID: 11400000, guid: c1d400a76e313f340be9cfc430bec253, type: 2}
+  escapeTimeExpiredDialogue: {fileID: 11400000, guid: efd3ff31d47e49546ac8d03ff0a67114, type: 2}
   minimumDialogueDistance: 4
+  timeToLeaveAfterEscape: 30
+  consciousRoutinePoints:
+  - {fileID: 2137973725}
+  - {fileID: 1291718985}
+  consciousMovePauseMin: 2
+  consciousMovePauseMax: 5
+  consciousArrivalDistance: 0.65
+  returnToNormalDelayAfterPlayerLeaves: 12
   safeTrigger: {fileID: 277188947}
   state: 0
   playerDetected: 0
@@ -8640,7 +8653,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6863774641455515073, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 19.22
+      value: 7.09
       objectReference: {fileID: 0}
     - target: {fileID: 6863774641455515073, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: m_LocalPosition.y
@@ -8648,7 +8661,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6863774641455515073, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -21.32
+      value: -16.89
       objectReference: {fileID: 0}
     - target: {fileID: 6863774641455515073, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: m_LocalRotation.w

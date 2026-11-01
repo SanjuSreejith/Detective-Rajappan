@@ -36,6 +36,8 @@ public class DialogueManager : MonoBehaviour
     [Header("Dialogue Timing")]
     public float npcReplyDelay = 1.5f;
     public float textClearDelay = 2f;
+    [Tooltip("How long a dialogue-only line remains visible before closing automatically.")]
+    public float dialogueOnlyDisplayDuration = 3.5f;
 
     [Header("NPC Focus")]
     public Outline currentNPC;
@@ -85,6 +87,10 @@ public class DialogueManager : MonoBehaviour
 
     private DialogueNode currentNode;
     private DialogueChoice[] currentChoices;
+
+    private HouseholdResidentAI activeResident;
+    private bool successfulEscapeSelected;
+    private bool autoCloseDialogueOnly;
 
     private bool isTransitioning;
     private bool isDialogueActive;
@@ -452,8 +458,28 @@ public class DialogueManager : MonoBehaviour
 
     public void StartDialogue(DialogueNode startNode)
     {
-        if (isDialogueActive || isTransitioning)
+        StartDialogue(startNode, null);
+    }
+
+    public void StartDialogue(DialogueNode startNode, HouseholdResidentAI resident)
+    {
+        StartDialogueInternal(startNode, resident, false);
+    }
+
+    /// <summary>Starts an NPC speech line with no player choices, then closes it automatically.</summary>
+    public void StartDialogueOnly(DialogueNode startNode, HouseholdResidentAI resident)
+    {
+        StartDialogueInternal(startNode, resident, true);
+    }
+
+    private void StartDialogueInternal(DialogueNode startNode, HouseholdResidentAI resident, bool dialogueOnly)
+    {
+        if (isDialogueActive || isTransitioning || startNode == null)
             return;
+
+        activeResident = resident;
+        successfulEscapeSelected = false;
+        autoCloseDialogueOnly = dialogueOnly;
 
         if (mapUI != null)
         {
@@ -489,6 +515,19 @@ public class DialogueManager : MonoBehaviour
         yield return StartCoroutine(Fade(1f, 0f));
 
         isTransitioning = false;
+
+        if (autoCloseDialogueOnly)
+            StartCoroutine(AutoCloseDialogueOnly());
+    }
+
+    private IEnumerator AutoCloseDialogueOnly()
+    {
+        yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, dialogueOnlyDisplayDuration));
+        if (autoCloseDialogueOnly && isDialogueActive && !isTransitioning)
+        {
+            autoCloseDialogueOnly = false;
+            EndDialogue();
+        }
     }
 
     private void SwitchToMindCamera()
@@ -560,7 +599,7 @@ public class DialogueManager : MonoBehaviour
         }
 
         currentNode = node;
-        currentChoices = node.choices;
+        currentChoices = autoCloseDialogueOnly ? null : node.choices;
 
         if (subtitleText != null)
         {
@@ -569,6 +608,7 @@ public class DialogueManager : MonoBehaviour
         }
 
         bool hasChoices =
+            !autoCloseDialogueOnly &&
             node.choices != null &&
             node.choices.Length > 0;
 
@@ -626,10 +666,13 @@ public class DialogueManager : MonoBehaviour
 
             DialogueChoice choice = node.choices[i];
 
-            bool unlocked =
-                !choice.requiresClue ||
-                (ClueManager.Instance != null &&
-                 ClueManager.Instance.HasClue(choice.requiredClueID));
+            bool alreadyUsed = activeResident != null &&
+                activeResident.IsDialogueChoiceUsed(node, i);
+
+            bool unlocked = !alreadyUsed &&
+                (!choice.requiresClue ||
+                 (ClueManager.Instance != null &&
+                  ClueManager.Instance.HasClue(choice.requiredClueID)));
 
             if (choiceSubPanels != null &&
                 i < choiceSubPanels.Length &&
@@ -648,11 +691,14 @@ public class DialogueManager : MonoBehaviour
 
             string keyName = $"[{i + 1}] ";
 
-            if (unlocked)
+            if (alreadyUsed)
             {
-                choiceTexts[i].text =
-                    keyName + choice.choiceText;
-
+                choiceTexts[i].text = keyName + choice.choiceText + " (USED)";
+                choiceTexts[i].color = Color.gray;
+            }
+            else if (unlocked)
+            {
+                choiceTexts[i].text = keyName + choice.choiceText;
                 choiceTexts[i].color = Color.white;
             }
             else
@@ -689,10 +735,12 @@ public class DialogueManager : MonoBehaviour
 
         DialogueChoice choice = currentChoices[index];
 
-        bool unlocked =
-            !choice.requiresClue ||
-            (ClueManager.Instance != null &&
-             ClueManager.Instance.HasClue(choice.requiredClueID));
+        bool alreadyUsed = activeResident != null &&
+            activeResident.IsDialogueChoiceUsed(currentNode, index);
+        bool unlocked = !alreadyUsed &&
+            (!choice.requiresClue ||
+             (ClueManager.Instance != null &&
+              ClueManager.Instance.HasClue(choice.requiredClueID)));
 
         if (unlocked)
         {
@@ -703,8 +751,19 @@ public class DialogueManager : MonoBehaviour
 
     private void SelectChoice(DialogueChoice choice)
     {
-        if (isTransitioning || !isDialogueActive)
+        if (isTransitioning || !isDialogueActive || choice == null)
             return;
+
+        if (activeResident != null && currentNode != null && currentChoices != null)
+        {
+            for (int i = 0; i < currentChoices.Length; i++)
+            {
+                if (currentChoices[i] != choice) continue;
+                if (activeResident.IsDialogueChoiceUsed(currentNode, i)) return;
+                activeResident.MarkDialogueChoiceUsed(currentNode, i);
+                break;
+            }
+        }
 
         StartCoroutine(HandleChoice(choice));
     }
@@ -727,6 +786,9 @@ public class DialogueManager : MonoBehaviour
             GameOver();
             yield break;
         }
+
+        if (choice.successfulEscape)
+            successfulEscapeSelected = true;
 
         yield return StartCoroutine(LeaveMindSpaceOnly());
 
@@ -1182,6 +1244,19 @@ public class DialogueManager : MonoBehaviour
             subtitleText.text = "";
 
         SetPlayerControlsLocked(false);
+
+        HouseholdResidentAI completedResident = activeResident;
+        bool completedSuccessfulEscape = successfulEscapeSelected;
+        activeResident = null;
+        successfulEscapeSelected = false;
+        autoCloseDialogueOnly = false;
+
+        if (completedResident != null)
+        {
+            completedResident.OnDialogueFinished(completedSuccessfulEscape);
+            if (completedSuccessfulEscape)
+                completedResident.OnSuccessfulEscapeDialogue();
+        }
 
         isTransitioning = false;
     }

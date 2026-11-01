@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+
 [Serializable]
 public class DialogueChoice
 {
@@ -17,6 +18,10 @@ public class DialogueChoice
     [Header("Effects")]
     public int suspicionChange;
     public int trustChange;
+
+    [Header("Special Actions")]
+    [Tooltip("Enable this if selecting this choice successfully escapes the NPC confrontation.")]
+    public bool successfulEscape;
 
     public bool gameOver;
 }
