@@ -15,7 +15,8 @@ public class HouseholdResidentAI : MonoBehaviour
         Investigating,
         SearchingHidingSpot,
         Confronting,
-        CaughtPlayer
+        CaughtPlayer,
+        Conscious
     }
 
     [Header("References")]
@@ -89,9 +90,25 @@ public class HouseholdResidentAI : MonoBehaviour
 
     [Header("Dialogue")]
     public DialogueNode caughtDialogue;
+    [Tooltip("Played if the player re-enters while the resident is still conscious after the escape.")]
+    public DialogueNode suspiciousReentryDialogue;
+    [Tooltip("Played if the resident has returned to normal after the previous encounter.")]
+    public DialogueNode normalReentryDialogue;
+    [Tooltip("Optional warning dialogue if the escape timer expires while the player remains in the room.")]
+    public DialogueNode escapeTimeExpiredDialogue;
 
     [Min(0.5f)]
     public float minimumDialogueDistance = 2.5f;
+
+    [Header("Post-escape behaviour")]
+    [Min(1f)] public float timeToLeaveAfterEscape = 30f;
+    [Tooltip("Optional points the resident can walk between while conscious. Keep these inside the owner's room.")]
+    public Transform[] consciousRoutinePoints;
+    [Min(0f)] public float consciousMovePauseMin = 2f;
+    [Min(0f)] public float consciousMovePauseMax = 5f;
+    [Min(0.1f)] public float consciousArrivalDistance = 0.65f;
+    [Tooltip("How long the resident stays alert after the player leaves the room before returning to normal.")]
+    [Min(0f)] public float returnToNormalDelayAfterPlayerLeaves = 12f;
 
 
 
@@ -128,6 +145,17 @@ public class HouseholdResidentAI : MonoBehaviour
     private bool routinePauseRunning;
     private bool dialogueTriggered;
     private bool dialogueStopped;
+    private bool hasEscapedConfrontation;
+    private bool hasEscapedBefore;
+    private bool escapeTimerRunning;
+    private bool escapeWarningShown;
+    private bool reentryDialogueTriggered;
+    private bool recoveryTimerRunning;
+    private float recoveryTimer;
+    private float escapeTimer;
+    private HouseholdRoomZone encounterRoom;
+    private int lastConsciousPoint = -1;
+    private readonly HashSet<string> usedDialogueChoices = new HashSet<string>();
 
     private Vector3 lastPosition;
     private Vector3 activeDestination;
@@ -250,6 +278,10 @@ public class HouseholdResidentAI : MonoBehaviour
             case ResidentState.Confronting:
                 TickConfrontation();
                 break;
+
+            case ResidentState.Conscious:
+                TickConscious();
+                break;
         }
 
         UpdateSuspicionDecay();
@@ -268,13 +300,49 @@ public class HouseholdResidentAI : MonoBehaviour
             yield return new WaitForSeconds(
                 Mathf.Max(0.05f, visionCheckInterval));
 
-            if (dialogueStopped ||
-                player == null ||
+            if (dialogueStopped || player == null ||
                 state == ResidentState.CaughtPlayer)
                 continue;
 
-            bool canSeePlayer =
-                CanSeePlayer(out float distanceToPlayer);
+            // This resident only visually detects/interacts with the player
+            // while the player is inside this resident's assigned room zone.
+            HouseholdRoomZone playerRoom = GetRoomPlayerIsIn();
+            bool playerInOwnedRoom = playerRoom != null && playerRoom.owner == this;
+
+            if (!playerInOwnedRoom)
+            {
+                playerDetected = false;
+                visibleTime = 0f;
+                noticeTimer = 0f;
+                continue;
+            }
+
+            bool canSeePlayer = CanSeePlayer(out float distanceToPlayer);
+
+            // After a successful escape, wait until the resident actually sees
+            // the player again inside the room before showing the no-choice warning.
+            if (state == ResidentState.Conscious)
+            {
+                if (canSeePlayer && !reentryDialogueTriggered && suspiciousReentryDialogue != null)
+                {
+                    reentryDialogueTriggered = true;
+                    lastSeenPosition = player.position;
+                    hasLastSeenPosition = true;
+                    StartRoomDialogue(suspiciousReentryDialogue, true);
+                }
+                continue;
+            }
+
+            // A returning player is greeted only when seen, not merely on trigger entry.
+            if (canSeePlayer && hasEscapedBefore && state == ResidentState.Routine &&
+                !reentryDialogueTriggered && normalReentryDialogue != null)
+            {
+                reentryDialogueTriggered = true;
+                lastSeenPosition = player.position;
+                hasLastSeenPosition = true;
+                StartRoomDialogue(normalReentryDialogue, true);
+                continue;
+            }
 
             if (canSeePlayer)
             {
@@ -402,16 +470,38 @@ public class HouseholdResidentAI : MonoBehaviour
         if (visionBlockers.value == 0)
             return true;
 
-        if (Physics.Raycast(
+        // Check all hits so the resident's own colliders cannot block its
+        // vision ray. The first non-self hit must belong to the player; any
+        // other collider between the resident and player blocks vision.
+        RaycastHit[] hits = Physics.RaycastAll(
             eye,
             toPlayer / distance,
-            out RaycastHit hit,
             distance,
             visionBlockers,
-            QueryTriggerInteraction.Ignore))
+            QueryTriggerInteraction.Ignore);
+
+        if (hits == null || hits.Length == 0)
+            return true;
+
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        foreach (RaycastHit hit in hits)
         {
-            return hit.transform == player ||
-                   hit.transform.IsChildOf(player);
+            if (hit.collider == null) continue;
+
+            Transform hitTransform = hit.collider.transform;
+
+            // Ignore this resident's own body and child colliders.
+            if (hitTransform == transform || hitTransform.IsChildOf(transform))
+                continue;
+
+            // Accept any collider belonging to the player hierarchy.
+            if (hitTransform == player || hitTransform.IsChildOf(player) ||
+                player.IsChildOf(hitTransform))
+                return true;
+
+            // A wall, furniture, or another character blocks the view.
+            return false;
         }
 
         return true;
@@ -670,7 +760,8 @@ public class HouseholdResidentAI : MonoBehaviour
     private void CatchPlayer()
     {
         if (dialogueStopped ||
-            state == ResidentState.CaughtPlayer)
+            state == ResidentState.CaughtPlayer ||
+            state == ResidentState.Conscious)
             return;
 
         state = ResidentState.CaughtPlayer;
@@ -762,6 +853,7 @@ public class HouseholdResidentAI : MonoBehaviour
             return;
 
         dialogueTriggered = true;
+        encounterRoom = GetRoomPlayerIsIn();
 
         // Force exit from the safe, solved or unsolved.
         if (safeTrigger != null)
@@ -777,7 +869,328 @@ public class HouseholdResidentAI : MonoBehaviour
         StopAgentForDialogue();
         FacePlayerForDialogue();
 
-        DialogueManager.Instance.StartDialogue(caughtDialogue);
+        DialogueManager.Instance.StartDialogue(caughtDialogue, this);
+    }
+
+    // ==================================================
+    // POST-ESCAPE / ROOM RE-ENTRY
+    // ==================================================
+
+    public bool HasEscapedConfrontation => hasEscapedConfrontation;
+    public bool IsConscious => state == ResidentState.Conscious;
+    public float EscapeTimeRemaining => escapeTimerRunning ? Mathf.Max(0f, escapeTimer) : 0f;
+
+    /// <summary>Called by DialogueManager only after a choice marked Successful Escape has completed its dialogue.</summary>
+    public void OnSuccessfulEscapeDialogue()
+    {
+        if (hasEscapedConfrontation) return;
+
+        hasEscapedConfrontation = true;
+        hasEscapedBefore = true;
+        encounterRoom = GetRoomPlayerIsIn() ?? encounterRoom;
+        if (encounterRoom != null)
+            encounterRoom.SetPuzzleInteractionsLocked(true);
+
+        dialogueStopped = false;
+        dialogueTriggered = true;
+        state = ResidentState.Conscious;
+        playerDetected = false;
+        playerIdentified = false;
+        visibleTime = 0f;
+        noticeTimer = 0f;
+        memoryTimer = 0f;
+        escapeTimer = Mathf.Max(1f, timeToLeaveAfterEscape);
+        escapeTimerRunning = encounterRoom != null && encounterRoom.PlayerInside;
+        escapeWarningShown = false;
+        recoveryTimerRunning = false;
+        recoveryTimer = 0f;
+        reentryDialogueTriggered = false;
+        hidingSpotSearchAttempted = true;
+
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.ResetPath();
+            agent.velocity = Vector3.zero;
+            agent.isStopped = false;
+            agent.speed = routineSpeed;
+            agent.updateRotation = originalAgentUpdateRotation;
+        }
+
+        if (animator != null && originalAnimatorStateCaptured)
+            animator.applyRootMotion = originalAnimatorApplyRootMotion;
+
+        ChooseConsciousPoint();
+        ResidentReaction?.Invoke("I have my eye on you. Leave this room.");
+    }
+
+    public void OnDialogueFinished()
+    {
+        OnDialogueFinished(false);
+    }
+
+    /// <summary>
+    /// Releases the resident after a dialogue. A normal caught dialogue must
+    /// not leave the AI permanently in CaughtPlayer with its NavMeshAgent stopped.
+    /// Successful-escape dialogues are transitioned to Conscious immediately
+    /// afterwards by DialogueManager, so preserve the caught state briefly.
+    /// </summary>
+    public void OnDialogueFinished(bool successfulEscape)
+    {
+        dialogueStopped = false;
+
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.updateRotation = originalAgentUpdateRotation;
+            agent.velocity = Vector3.zero;
+            agent.isStopped = false;
+        }
+
+        if (animator != null && originalAnimatorStateCaptured)
+            animator.applyRootMotion = originalAnimatorApplyRootMotion;
+
+        if (state == ResidentState.CaughtPlayer && !successfulEscape)
+        {
+            // The caught conversation has ended without the escape outcome.
+            // Return this resident to their normal routine instead of freezing.
+            state = ResidentState.Routine;
+            dialogueTriggered = false;
+            playerDetected = false;
+            playerIdentified = false;
+            noticeTimer = 0f;
+            visibleTime = 0f;
+            memoryTimer = 0f;
+            suspicion = Mathf.Max(0f, suspicion - 25f);
+            hasLastSeenPosition = false;
+            hasActiveDestination = false;
+            hidingSpotSearchAttempted = false;
+            currentSpotBeingSearched = null;
+
+            if (agent != null && agent.isOnNavMesh)
+            {
+                agent.ResetPath();
+                agent.speed = routineSpeed;
+                agent.isStopped = false;
+            }
+
+            ChooseNextRoutinePoint();
+        }
+    }
+
+    public void OnPlayerEnteredRoom(HouseholdRoomZone room)
+    {
+        if (room == null || room.owner != this) return;
+        if (player == null && room.PlayerTransform != null)
+            player = room.PlayerTransform;
+
+        // Entering the trigger alone must never start dialogue or detection.
+        // VisionLoop handles both re-entry dialogues after this resident sees the player.
+        if (state == ResidentState.Conscious)
+        {
+            escapeTimerRunning = false;
+            recoveryTimerRunning = false;
+            recoveryTimer = 0f;
+        }
+
+        reentryDialogueTriggered = false;
+    }
+
+    public void OnPlayerExitedRoom(HouseholdRoomZone room)
+    {
+        if (room == null || room != encounterRoom || state != ResidentState.Conscious) return;
+        // Player leaving starts a short alert period. The resident stays conscious
+        // for a while, then returns to normal even if they are still inside the room.
+        escapeTimerRunning = false;
+        recoveryTimer = Mathf.Max(0f, returnToNormalDelayAfterPlayerLeaves);
+        recoveryTimerRunning = true;
+        reentryDialogueTriggered = false;
+    }
+
+    public void OnOwnerLeftRoom(HouseholdRoomZone room)
+    {
+        if (room == null || room != encounterRoom || state != ResidentState.Conscious) return;
+
+        room.SetPuzzleInteractionsLocked(false);
+        encounterRoom = null;
+        escapeTimerRunning = false;
+        recoveryTimerRunning = false;
+        recoveryTimer = 0f;
+        state = ResidentState.Routine;
+        hasEscapedConfrontation = false;
+        dialogueStopped = false;
+        dialogueTriggered = false;
+        playerDetected = false;
+        playerIdentified = false;
+        suspicion = 0f;
+        noticeTimer = visibleTime = memoryTimer = 0f;
+        hasLastSeenPosition = false;
+        hidingSpotSearchAttempted = false;
+        currentSpotBeingSearched = null;
+        reentryDialogueTriggered = false;
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.isStopped = false;
+            agent.updateRotation = originalAgentUpdateRotation;
+            agent.speed = routineSpeed;
+        }
+        ChooseNextRoutinePoint();
+    }
+
+    private void StartRoomDialogue(DialogueNode node, bool dialogueOnly = false)
+    {
+        if (node == null || DialogueManager.Instance == null || dialogueStopped) return;
+        StopAgentForDialogue();
+        FacePlayerForDialogue();
+        if (dialogueOnly)
+            DialogueManager.Instance.StartDialogueOnly(node, this);
+        else
+            DialogueManager.Instance.StartDialogue(node, this);
+    }
+
+    private string GetChoiceKey(DialogueNode node, int index)
+    {
+        return node.GetInstanceID() + ":" + index;
+    }
+
+    public bool IsDialogueChoiceUsed(DialogueNode node, int index)
+    {
+        return node != null && usedDialogueChoices.Contains(GetChoiceKey(node, index));
+    }
+
+    public void MarkDialogueChoiceUsed(DialogueNode node, int index)
+    {
+        if (node != null && index >= 0)
+            usedDialogueChoices.Add(GetChoiceKey(node, index));
+    }
+
+    private void TickConscious()
+    {
+        // If the player has left, keep the resident alert for a short period.
+        // Re-entering during this period cancels recovery in OnPlayerEnteredRoom.
+        if (recoveryTimerRunning)
+        {
+            recoveryTimer -= Time.deltaTime;
+            if (recoveryTimer <= 0f)
+            {
+                recoveryTimerRunning = false;
+                ReturnToNormalAfterEscape();
+                return;
+            }
+        }
+
+        if (escapeTimerRunning)
+        {
+            escapeTimer -= Time.deltaTime;
+            if (escapeTimer <= 0f)
+            {
+                escapeTimer = 0f;
+                escapeTimerRunning = false;
+                if (!escapeWarningShown && escapeTimeExpiredDialogue != null &&
+                    encounterRoom != null && encounterRoom.PlayerInside)
+                {
+                    escapeWarningShown = true;
+                    StartRoomDialogue(escapeTimeExpiredDialogue);
+                }
+                else if (!escapeWarningShown)
+                {
+                    escapeWarningShown = true;
+                    ResidentReaction?.Invoke("You should leave now.");
+                }
+            }
+        }
+
+        if (consciousRoutinePoints == null || consciousRoutinePoints.Length == 0 ||
+            agent == null || !agent.isOnNavMesh || dialogueStopped) return;
+
+        agent.speed = routineSpeed;
+        agent.isStopped = false;
+        if (!agent.pathPending && hasActiveDestination &&
+            agent.remainingDistance <= consciousArrivalDistance)
+        {
+            agent.isStopped = true;
+            if (!routinePauseRunning)
+                pauseRoutine = StartCoroutine(PauseAtConsciousDestination());
+        }
+    }
+
+    private IEnumerator PauseAtConsciousDestination()
+    {
+        routinePauseRunning = true;
+        if (agent != null && agent.isOnNavMesh) agent.isStopped = true;
+        float min = Mathf.Min(consciousMovePauseMin, consciousMovePauseMax);
+        float max = Mathf.Max(consciousMovePauseMin, consciousMovePauseMax);
+        yield return new WaitForSeconds(Random.Range(min, max));
+        routinePauseRunning = false;
+        pauseRoutine = null;
+        if (state == ResidentState.Conscious && !dialogueStopped)
+            ChooseConsciousPoint();
+    }
+
+
+    private void ReturnToNormalAfterEscape()
+    {
+        if (encounterRoom != null)
+            encounterRoom.SetPuzzleInteractionsLocked(false);
+
+        escapeTimerRunning = false;
+        recoveryTimerRunning = false;
+        recoveryTimer = 0f;
+        encounterRoom = null;
+        state = ResidentState.Routine;
+        hasEscapedConfrontation = false;
+        dialogueStopped = false;
+        dialogueTriggered = false;
+        playerDetected = false;
+        playerIdentified = false;
+        suspicion = 0f;
+        noticeTimer = 0f;
+        visibleTime = 0f;
+        memoryTimer = 0f;
+        investigateTimer = 0f;
+        curiosityTimer = 0f;
+        hasLastSeenPosition = false;
+        hidingSpotSearchAttempted = false;
+        currentSpotBeingSearched = null;
+        reentryDialogueTriggered = false;
+
+        if (pauseRoutine != null)
+        {
+            StopCoroutine(pauseRoutine);
+            pauseRoutine = null;
+        }
+        routinePauseRunning = false;
+
+        if (agent != null && agent.isOnNavMesh)
+        {
+            agent.ResetPath();
+            agent.velocity = Vector3.zero;
+            agent.isStopped = false;
+            agent.updateRotation = originalAgentUpdateRotation;
+            agent.speed = routineSpeed;
+        }
+
+        if (animator != null && originalAnimatorStateCaptured)
+            animator.applyRootMotion = originalAnimatorApplyRootMotion;
+
+        ChooseNextRoutinePoint();
+        ResidentReaction?.Invoke("Seems everything is back to normal.");
+    }
+
+    private void ChooseConsciousPoint()
+    {
+        if (consciousRoutinePoints == null || consciousRoutinePoints.Length == 0 ||
+            agent == null || !agent.isOnNavMesh) return;
+
+        List<int> candidates = new List<int>();
+        for (int i = 0; i < consciousRoutinePoints.Length; i++)
+            if (consciousRoutinePoints[i] != null && i != lastConsciousPoint) candidates.Add(i);
+        if (candidates.Count == 0)
+            for (int i = 0; i < consciousRoutinePoints.Length; i++)
+                if (consciousRoutinePoints[i] != null) candidates.Add(i);
+        if (candidates.Count == 0) return;
+
+        int selected = candidates[Random.Range(0, candidates.Count)];
+        lastConsciousPoint = selected;
+        MoveTo(consciousRoutinePoints[selected].position);
     }
 
     // ==================================================
@@ -980,14 +1393,20 @@ public class HouseholdResidentAI : MonoBehaviour
 
     private HouseholdRoomZone GetRoomPlayerIsIn()
     {
+        if (player == null)
+            return null;
+
         if (rooms == null || rooms.Length == 0)
             rooms = FindObjectsOfType<HouseholdRoomZone>();
 
         foreach (HouseholdRoomZone room in rooms)
         {
-            if (room != null &&
-                room.PlayerInside &&
-                room.PlayerTransform == player)
+            if (room == null)
+                continue;
+
+            // Trigger tracking is preferred; collider bounds provide a fallback
+            // so a missed OnTriggerEnter cannot disable all detection.
+            if (room.IsPlayerInsideRoom(player))
                 return room;
         }
 
@@ -1305,6 +1724,17 @@ public class HouseholdResidentAI : MonoBehaviour
 
     public void ResetResident()
     {
+        if (encounterRoom != null)
+            encounterRoom.SetPuzzleInteractionsLocked(false);
+        encounterRoom = null;
+        hasEscapedConfrontation = false;
+        hasEscapedBefore = false;
+        escapeTimerRunning = false;
+        escapeWarningShown = false;
+        recoveryTimerRunning = false;
+        recoveryTimer = 0f;
+        reentryDialogueTriggered = false;
+
         if (agent == null || !agent.isOnNavMesh)
             return;
 
