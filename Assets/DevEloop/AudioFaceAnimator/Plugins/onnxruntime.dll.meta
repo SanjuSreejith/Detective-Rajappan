@@ -1,0 +1,44 @@
+fileFormatVersion: 2
+guid: add88c7f560f43b79f7cfcc00c2b440e
+PluginImporter:
+  externalObjects: {}
+  serializedVersion: 3
+  iconMap: {}
+  executionOrder: {}
+  defineConstraints: []
+  isPreloaded: 0
+  isOverridable: 0
+  isExplicitlyReferenced: 0
+  validateReferences: 1
+  platformData:
+    Any:
+      enabled: 0
+      settings: {}
+    Editor:
+      enabled: 1
+      settings:
+        CPU: x86_64
+        DefaultValueInitialized: true
+        OS: Windows
+    Win:
+      enabled: 0
+      settings:
+        CPU: None
+    Win64:
+      enabled: 0
+      settings:
+        CPU: x86_64
+    WindowsStoreApps:
+      enabled: 0
+      settings:
+        CPU: x64
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 383626
+  packageName: Audio Face Animator Lite - Lip Sync & Facial Animation
+  packageVersion: 2.0.0
+  assetPath: Assets/DevEloop/AudioFaceAnimator/Plugins/onnxruntime.dll
+  uploadId: 1005322

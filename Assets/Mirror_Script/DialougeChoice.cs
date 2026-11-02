@@ -1,9 +1,11 @@
+
 using System;
 using UnityEngine;
 
 [Serializable]
 public class DialogueChoice
 {
+    [Header("Choice")]
     public string choiceText;
 
     [TextArea(2, 5)]
@@ -15,12 +17,15 @@ public class DialogueChoice
     public bool requiresClue;
     public string requiredClueID;
 
+    [Header("Usage")]
+    [Tooltip("Enable this if the player can select this choice multiple times.")]
+    public bool canBeUsedMultipleTimes = false;
+
     [Header("Effects")]
     public int suspicionChange;
     public int trustChange;
 
-    [Header("Special Actions")]
-    [Tooltip("Enable this if selecting this choice successfully escapes the NPC confrontation.")]
+    [Tooltip("Enable only on the choice that successfully convinces the resident to let Rajappan leave.")]
     public bool successfulEscape;
 
     public bool gameOver;

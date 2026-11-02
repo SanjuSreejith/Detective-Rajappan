@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: a211e2902ade95a478f7de5d9d346594
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 183525
+  packageName: Facial Animation Tool
+  packageVersion: 1.0.0
+  assetPath: Assets/EMP Studio/Facial Animation Tool/Facial Preset/FacialPresetEnum.cs
+  uploadId: 409512

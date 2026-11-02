@@ -2667,6 +2667,7 @@ MonoBehaviour:
   unlockedSafeCamera: {fileID: 871465666}
   activePriority: 21
   inactivePriority: 0
+  startLocked: 0
 --- !u!135 &277188948
 SphereCollider:
   m_ObjectHideFlags: 0
@@ -4340,7 +4341,7 @@ MonoBehaviour:
   catchPlayerWhenFound: 1
   unexpectedTurnChancePerMinute: 0.2
   unexpectedLookTargets:
-  - {fileID: 1720446703}
+  - {fileID: 1414995356}
   - {fileID: 1291718985}
   unexpectedTurnPause: 1.5
   caughtDialogue: {fileID: 11400000, guid: 6a41cb1378f214b418e9be7df1a340e3, type: 2}
@@ -4348,19 +4349,21 @@ MonoBehaviour:
   normalReentryDialogue: {fileID: 11400000, guid: c1d400a76e313f340be9cfc430bec253, type: 2}
   escapeTimeExpiredDialogue: {fileID: 11400000, guid: efd3ff31d47e49546ac8d03ff0a67114, type: 2}
   minimumDialogueDistance: 4
-  timeToLeaveAfterEscape: 30
+  timeToLeaveAfterEscape: 80
   consciousRoutinePoints:
   - {fileID: 2137973725}
   - {fileID: 1291718985}
   consciousMovePauseMin: 2
   consciousMovePauseMax: 5
   consciousArrivalDistance: 0.65
-  returnToNormalDelayAfterPlayerLeaves: 12
+  returnToNormalDelayAfterPlayerLeaves: 30
   safeTrigger: {fileID: 277188947}
   state: 0
   playerDetected: 0
   lastSeenPosition: {x: 0, y: 0, z: 0}
   hasLastSeenPosition: 0
+  destinationUpdateThreshold: 0.6
+  closeRangeDetectionDistance: 1.6
 --- !u!114 &534516377
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6848,6 +6851,7 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+  startLocked: 0
 --- !u!23 &1152815710
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -8718,6 +8722,10 @@ PrefabInstance:
     - target: {fileID: 8194855197055774770, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: m_Layer
       value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 8194855197055774770, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8660576360006365263, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: targetCamera

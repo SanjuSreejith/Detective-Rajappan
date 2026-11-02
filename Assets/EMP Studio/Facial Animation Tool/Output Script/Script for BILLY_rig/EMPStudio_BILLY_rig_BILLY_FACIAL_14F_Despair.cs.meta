@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: c22b5b4f028fc3f479f80ebb6cc8bcd7
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 183525
+  packageName: Facial Animation Tool
+  packageVersion: 1.0.0
+  assetPath: Assets/EMP Studio/Facial Animation Tool/Output Script/Script for BILLY_rig/EMPStudio_BILLY_rig_BILLY_FACIAL_14F_Despair.cs
+  uploadId: 409512

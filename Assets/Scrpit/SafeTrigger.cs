@@ -1,4 +1,3 @@
-
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,30 +15,33 @@ public class SafeTrigger : MonoBehaviour
     [SerializeField] private CinemachineCamera lockedSafeCamera;
     [SerializeField] private CinemachineCamera unlockedSafeCamera;
 
-    [Header("Safe Puzzle UI")]
-    //[SerializeField] private GameObject safePuzzle;
-
     [Header("Camera Priority")]
     [SerializeField] private int activePriority = 20;
     [SerializeField] private int inactivePriority = 0;
 
+    [Header("Interaction Lock")]
+    [SerializeField] private bool startLocked;
+
     private bool inRange;
     private bool puzzleOpen;
     private bool exitingSafe;
+    private bool interactionLocked;
 
     private bool[] originalMovementStates;
 
     public bool IsPuzzleOpen => puzzleOpen;
+    public bool IsInteractionLocked => interactionLocked;
 
     private void Awake()
     {
+        interactionLocked = startLocked;
+
         if (player == null)
             Debug.LogWarning("SafeTrigger: Assign the Player.", this);
 
         if (detectiveMovement == null && player != null)
             detectiveMovement = player.GetComponent<DetectiveMovement>();
 
-        // Ensure safe cameras start inactive.
         if (lockedSafeCamera != null)
             lockedSafeCamera.Priority = inactivePriority;
 
@@ -49,7 +51,7 @@ public class SafeTrigger : MonoBehaviour
 
     private void Update()
     {
-        if (Keyboard.current == null)
+        if (interactionLocked || Keyboard.current == null)
             return;
 
         if (puzzleOpen)
@@ -79,8 +81,21 @@ public class SafeTrigger : MonoBehaviour
     private bool IsPlayer(Collider other)
     {
         return player != null &&
+               other != null &&
                (other.transform == player.transform ||
                 other.transform.IsChildOf(player.transform));
+    }
+
+    // ---------------------------------------------------------
+    // PUBLIC INTERACTION LOCK
+    // ---------------------------------------------------------
+
+    public void SetInteractionLocked(bool locked)
+    {
+        interactionLocked = locked;
+
+        if (locked && puzzleOpen)
+            ForceExitSafe();
     }
 
     // ---------------------------------------------------------
@@ -89,7 +104,7 @@ public class SafeTrigger : MonoBehaviour
 
     private IEnumerator EnterSafe()
     {
-        if (puzzleOpen || exitingSafe)
+        if (interactionLocked || puzzleOpen || exitingSafe)
             yield break;
 
         if (playerCamera == null || lockedSafeCamera == null)
@@ -103,7 +118,6 @@ public class SafeTrigger : MonoBehaviour
 
         puzzleOpen = true;
 
-        // Save movement states.
         if (otherMovementScripts != null)
         {
             originalMovementStates =
@@ -111,29 +125,24 @@ public class SafeTrigger : MonoBehaviour
 
             for (int i = 0; i < otherMovementScripts.Length; i++)
             {
-                if (otherMovementScripts[i] == null)
+                MonoBehaviour movement = otherMovementScripts[i];
+
+                if (movement == null)
                     continue;
 
-                originalMovementStates[i] =
-                    otherMovementScripts[i].enabled;
-
-                otherMovementScripts[i].enabled = false;
+                originalMovementStates[i] = movement.enabled;
+                movement.enabled = false;
             }
         }
 
-        // Activate the locked camera.
         playerCamera.Priority = inactivePriority;
         lockedSafeCamera.Priority = activePriority;
 
         if (unlockedSafeCamera != null)
             unlockedSafeCamera.Priority = inactivePriority;
 
-        // Update player camera look reference.
         if (detectiveMovement != null)
             detectiveMovement.SetCinematicCamera(lockedSafeCamera);
-
-        //if (safePuzzle != null)
-        //    safePuzzle.SetActive(true);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -143,12 +152,11 @@ public class SafeTrigger : MonoBehaviour
 
     // ---------------------------------------------------------
     // SWITCH TO UNLOCKED CAMERA
-    // Called by SafeDial when the password is correct.
     // ---------------------------------------------------------
 
     public void SwitchToUnlockedCamera()
     {
-        if (!puzzleOpen || unlockedSafeCamera == null)
+        if (!puzzleOpen || interactionLocked || unlockedSafeCamera == null)
             return;
 
         lockedSafeCamera.Priority = inactivePriority;
@@ -168,11 +176,7 @@ public class SafeTrigger : MonoBehaviour
             return;
 
         exitingSafe = true;
-
         RestoreGameplayCamera();
-
-        //if (safePuzzle != null)
-        //    safePuzzle.SetActive(false);
 
         puzzleOpen = false;
         exitingSafe = false;
@@ -190,10 +194,6 @@ public class SafeTrigger : MonoBehaviour
         Debug.Log("[SafeTrigger] Player caught. Forcing exit from safe.");
 
         exitingSafe = true;
-
-        //if (safePuzzle != null)
-        //    safePuzzle.SetActive(false);
-
         RestoreGameplayCamera();
 
         puzzleOpen = false;
@@ -206,7 +206,6 @@ public class SafeTrigger : MonoBehaviour
 
     private void RestoreGameplayCamera()
     {
-        // Restore camera priorities.
         if (playerCamera != null)
             playerCamera.Priority = activePriority;
 
@@ -216,11 +215,9 @@ public class SafeTrigger : MonoBehaviour
         if (unlockedSafeCamera != null)
             unlockedSafeCamera.Priority = inactivePriority;
 
-        // Restore player camera look.
         if (detectiveMovement != null)
             detectiveMovement.SetCinematicCamera(null);
 
-        // Restore movement scripts.
         if (otherMovementScripts != null &&
             originalMovementStates != null)
         {
@@ -231,10 +228,7 @@ public class SafeTrigger : MonoBehaviour
             for (int i = 0; i < count; i++)
             {
                 if (otherMovementScripts[i] != null)
-                {
-                    otherMovementScripts[i].enabled =
-                        originalMovementStates[i];
-                }
+                    otherMovementScripts[i].enabled = originalMovementStates[i];
             }
         }
 

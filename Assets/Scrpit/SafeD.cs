@@ -27,10 +27,14 @@ public class SafeDial : MonoBehaviour
     private AnimationCurve openCurve =
         AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
+    [Header("Interaction")]
+    [SerializeField] private bool startLocked;
+
     private int currentNumber;
     private int currentStep;
 
     private bool safeOpened;
+    private bool interactionLocked;
 
     private Quaternion initialDialRotation;
     private Quaternion closedDoorRotation;
@@ -38,13 +42,16 @@ public class SafeDial : MonoBehaviour
 
     private Coroutine doorCoroutine;
 
+    public bool IsLocked => interactionLocked;
+    public bool IsOpened => safeOpened;
+
     private void Awake()
     {
-        // Cache initial dial rotation.
+        interactionLocked = startLocked;
+
         if (dial != null)
             initialDialRotation = dial.localRotation;
 
-        // Cache door rotations.
         if (door != null)
         {
             closedDoorRotation = door.localRotation;
@@ -54,7 +61,6 @@ public class SafeDial : MonoBehaviour
                 Quaternion.Euler(0f, 0f, openAngle);
         }
 
-        // Validate password.
         if (password == null || password.Length == 0)
         {
             Debug.LogError("SafeDial: Password is empty!", this);
@@ -78,7 +84,7 @@ public class SafeDial : MonoBehaviour
 
     private void Update()
     {
-        if (safeOpened)
+        if (interactionLocked || safeOpened)
             return;
 
         Keyboard keyboard = Keyboard.current;
@@ -86,30 +92,30 @@ public class SafeDial : MonoBehaviour
         if (keyboard == null)
             return;
 
-        // Rotate dial.
         if (keyboard.rightArrowKey.wasPressedThisFrame)
-        {
             RotateDial(1);
-        }
         else if (keyboard.leftArrowKey.wasPressedThisFrame)
-        {
             RotateDial(-1);
-        }
 
-        // Lock current number.
         if (keyboard.eKey.wasPressedThisFrame)
-        {
             LockCurrentNumber();
+    }
+
+    // Called by HouseholdRoomZone when the resident catches the player.
+    public void SetInteractionLocked(bool locked)
+    {
+        interactionLocked = locked;
+
+        if (locked)
+        {
+            // Prevent an unfinished interaction from continuing.
+            currentStep = 0;
         }
     }
 
-    // ---------------------------------------------------------
-    // DIAL ROTATION
-    // ---------------------------------------------------------
-
     private void RotateDial(int direction)
     {
-        if (dial == null)
+        if (interactionLocked || safeOpened || dial == null)
             return;
 
         currentNumber = (currentNumber + direction + 10) % 10;
@@ -124,78 +130,47 @@ public class SafeDial : MonoBehaviour
             currentNumber == password[currentStep];
 
         PlaySound(correctNumber ? clickSound : tickSound);
-
-        Debug.Log("Current Number: " + currentNumber);
     }
-
-    // ---------------------------------------------------------
-    // PASSWORD VALIDATION
-    // ---------------------------------------------------------
 
     private void LockCurrentNumber()
     {
-        if (currentStep >= password.Length)
+        if (interactionLocked ||
+            safeOpened ||
+            currentStep >= password.Length)
             return;
 
         if (currentNumber == password[currentStep])
         {
             currentStep++;
 
-            Debug.Log(
-                "Correct Number Locked: " + currentNumber
-            );
-
             if (currentStep >= password.Length)
-            {
                 OpenSafe();
-            }
         }
         else
         {
-            Debug.Log("Wrong Number! Try Again.");
-
             currentStep = 0;
         }
     }
 
-    // ---------------------------------------------------------
-    // OPEN SAFE
-    // ---------------------------------------------------------
-
     private void OpenSafe()
     {
-        if (safeOpened)
+        if (safeOpened || interactionLocked)
             return;
 
         safeOpened = true;
 
-        Debug.Log("SAFE OPENED!");
-
-        // Switch to unlocked safe camera.
         if (safeTrigger != null)
-        {
             safeTrigger.SwitchToUnlockedCamera();
-        }
         else
-        {
             Debug.LogWarning(
                 "SafeDial: SafeTrigger reference is missing!",
-                this
-            );
-        }
+                this);
 
         PlaySound(openSound);
 
-        // Animate door.
         if (door != null)
-        {
             doorCoroutine = StartCoroutine(AnimateDoor());
-        }
     }
-
-    // ---------------------------------------------------------
-    // SMOOTH DOOR ANIMATION
-    // ---------------------------------------------------------
 
     private IEnumerator AnimateDoor()
     {
@@ -207,7 +182,6 @@ public class SafeDial : MonoBehaviour
         }
 
         Quaternion startRotation = door.localRotation;
-
         float elapsed = 0f;
 
         while (elapsed < openDuration)
@@ -215,32 +189,23 @@ public class SafeDial : MonoBehaviour
             elapsed += Time.deltaTime;
 
             float t = Mathf.Clamp01(elapsed / openDuration);
-
             float easedT = openCurve.Evaluate(t);
 
             door.localRotation = Quaternion.Slerp(
                 startRotation,
                 openDoorRotation,
-                easedT
-            );
+                easedT);
 
             yield return null;
         }
 
         door.localRotation = openDoorRotation;
-
         doorCoroutine = null;
     }
-
-    // ---------------------------------------------------------
-    // AUDIO
-    // ---------------------------------------------------------
 
     private void PlaySound(AudioClip clip)
     {
         if (audioSource != null && clip != null)
-        {
             audioSource.PlayOneShot(clip);
-        }
     }
 }

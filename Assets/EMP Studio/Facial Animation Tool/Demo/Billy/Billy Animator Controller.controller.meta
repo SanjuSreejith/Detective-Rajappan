@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 6d3da98ef61e32548bde134f7924b100
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 183525
+  packageName: Facial Animation Tool
+  packageVersion: 1.0.0
+  assetPath: Assets/EMP Studio/Facial Animation Tool/Demo/Billy/Billy Animator Controller.controller
+  uploadId: 409512

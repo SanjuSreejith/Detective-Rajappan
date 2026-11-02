@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 636285e98fd3ea84abbc990c5b691e06
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 183525
+  packageName: Facial Animation Tool
+  packageVersion: 1.0.0
+  assetPath: Assets/EMP Studio/Facial Animation Tool/Output Script/Script for BILLY_rig/EMPStudio_BILLY_rig_BILLY_FACIAL_0F_Default.cs
+  uploadId: 409512

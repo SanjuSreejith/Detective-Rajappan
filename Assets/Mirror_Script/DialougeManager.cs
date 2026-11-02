@@ -612,12 +612,13 @@ public class DialogueManager : MonoBehaviour
             node.choices != null &&
             node.choices.Length > 0;
 
-        EnsureChoicePanelVisible(hasChoices);
-
         if (hasChoices)
             ShowChoiceButtons(node);
         else
+        {
+            EnsureChoicePanelVisible(false);
             HideAllChoiceButtons();
+        }
     }
 
     private void ShowChoicesOnly(DialogueNode node)
@@ -638,88 +639,91 @@ public class DialogueManager : MonoBehaviour
             node.choices != null &&
             node.choices.Length > 0;
 
-        EnsureChoicePanelVisible(hasChoices);
-
         if (hasChoices)
             ShowChoiceButtons(node);
         else
+        {
+            EnsureChoicePanelVisible(false);
             HideAllChoiceButtons();
+        }
     }
 
     private void ShowChoiceButtons(DialogueNode node)
     {
-        if (choiceTexts == null)
-            return;
-
         HideAllChoiceButtons();
 
-        if (node.choices == null)
+        if (node == null || node.choices == null ||
+            choiceTexts == null || choiceTexts.Length == 0)
+        {
+            EnsureChoicePanelVisible(false);
             return;
+        }
 
-        int choiceCount =
-            Mathf.Min(node.choices.Length, choiceTexts.Length);
+        int choiceCount = Mathf.Min(node.choices.Length, choiceTexts.Length);
+        int visibleChoiceCount = 0;
 
         for (int i = 0; i < choiceCount; i++)
         {
-            if (choiceTexts[i] == null)
-                continue;
-
+            TMP_Text choiceText = choiceTexts[i];
             DialogueChoice choice = node.choices[i];
 
-            bool alreadyUsed = activeResident != null &&
-                activeResident.IsDialogueChoiceUsed(node, i);
+            if (choiceText == null || choice == null)
+                continue;
 
-            bool unlocked = !alreadyUsed &&
-                (!choice.requiresClue ||
-                 (ClueManager.Instance != null &&
-                  ClueManager.Instance.HasClue(choice.requiredClueID)));
+            // Hide choices that have already been used or whose clue requirement
+            // has not been satisfied. Repeatable optional choices remain visible.
+            if (!IsChoiceAvailable(node, i, choice))
+                continue;
 
-            if (choiceSubPanels != null &&
-                i < choiceSubPanels.Length &&
-                choiceSubPanels[i] != null)
-            {
-                choiceSubPanels[i].SetActive(true);
-            }
+            GameObject subPanel =
+                choiceSubPanels != null && i < choiceSubPanels.Length
+                    ? choiceSubPanels[i]
+                    : null;
 
-            choiceTexts[i].gameObject.SetActive(true);
+            Button button = choiceText.GetComponentInParent<Button>();
 
-            Button button =
-                choiceTexts[i].GetComponentInParent<Button>();
+            if (subPanel != null)
+                subPanel.SetActive(true);
+
+            choiceText.gameObject.SetActive(true);
+            choiceText.text = $"[{i + 1}] {choice.choiceText}";
+            choiceText.color = Color.white;
 
             if (button != null)
+            {
                 button.gameObject.SetActive(true);
-
-            string keyName = $"[{i + 1}] ";
-
-            if (alreadyUsed)
-            {
-                choiceTexts[i].text = keyName + choice.choiceText + " (USED)";
-                choiceTexts[i].color = Color.gray;
-            }
-            else if (unlocked)
-            {
-                choiceTexts[i].text = keyName + choice.choiceText;
-                choiceTexts[i].color = Color.white;
-            }
-            else
-            {
-                choiceTexts[i].text = keyName + "???";
-                choiceTexts[i].color = Color.gray;
-            }
-
-            if (button != null)
-            {
+                button.interactable = true;
                 button.onClick.RemoveAllListeners();
 
-                if (unlocked)
-                {
-                    DialogueChoice capturedChoice = choice;
-
-                    button.onClick.AddListener(
-                        () => SelectChoice(capturedChoice));
-                }
+                DialogueChoice capturedChoice = choice;
+                button.onClick.AddListener(() => SelectChoice(capturedChoice));
             }
+
+            visibleChoiceCount++;
         }
+
+        EnsureChoicePanelVisible(visibleChoiceCount > 0);
+    }
+
+    private bool IsChoiceAvailable(DialogueNode node, int index, DialogueChoice choice)
+    {
+        if (choice == null)
+            return false;
+
+        bool alreadyUsed =
+            !choice.canBeUsedMultipleTimes &&
+            activeResident != null &&
+            activeResident.IsDialogueChoiceUsed(node, index);
+
+        if (alreadyUsed)
+            return false;
+
+        if (choice.requiresClue &&
+            (ClueManager.Instance == null ||
+             !ClueManager.Instance.HasClue(choice.requiredClueID)))
+            return false;
+
+        return true;
     }
 
     // ---------------------------------------------------------
@@ -728,21 +732,12 @@ public class DialogueManager : MonoBehaviour
 
     private void CheckChoice(int index, bool pressed)
     {
-        if (!pressed ||
-            currentChoices == null ||
-            index >= currentChoices.Length)
+        if (!pressed || currentNode == null || currentChoices == null ||
+            index < 0 || index >= currentChoices.Length)
             return;
 
         DialogueChoice choice = currentChoices[index];
-
-        bool alreadyUsed = activeResident != null &&
-            activeResident.IsDialogueChoiceUsed(currentNode, index);
-        bool unlocked = !alreadyUsed &&
-            (!choice.requiresClue ||
-             (ClueManager.Instance != null &&
-              ClueManager.Instance.HasClue(choice.requiredClueID)));
-
-        if (unlocked)
+        if (IsChoiceAvailable(currentNode, index, choice))
         {
             Debug.Log("Selected: " + choice.choiceText);
             SelectChoice(choice);
@@ -751,19 +746,27 @@ public class DialogueManager : MonoBehaviour
 
     private void SelectChoice(DialogueChoice choice)
     {
-        if (isTransitioning || !isDialogueActive || choice == null)
+        if (isTransitioning || !isDialogueActive || choice == null ||
+            currentNode == null || currentChoices == null)
             return;
 
-        if (activeResident != null && currentNode != null && currentChoices != null)
+        int selectedIndex = -1;
+        for (int i = 0; i < currentChoices.Length; i++)
         {
-            for (int i = 0; i < currentChoices.Length; i++)
+            if (currentChoices[i] == choice)
             {
-                if (currentChoices[i] != choice) continue;
-                if (activeResident.IsDialogueChoiceUsed(currentNode, i)) return;
-                activeResident.MarkDialogueChoiceUsed(currentNode, i);
+                selectedIndex = i;
                 break;
             }
         }
+
+        if (selectedIndex < 0 ||
+            !IsChoiceAvailable(currentNode, selectedIndex, choice))
+            return;
+
+        // Only one-time choices are marked as used for this resident.
+        if (!choice.canBeUsedMultipleTimes && activeResident != null)
+            activeResident.MarkDialogueChoiceUsed(currentNode, selectedIndex);
 
         StartCoroutine(HandleChoice(choice));
     }
