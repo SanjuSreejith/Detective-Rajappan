@@ -7,6 +7,12 @@
       "dependencies": {},
       "url": "https://packages.unity.com"
     },
+    "com.meshcraft.procedural-modeling": {
+      "version": "file:C:/Users/sanju/.codex/.chatgpt-projects/g-p-6aeac2c7c8a08191a0fb825f112e2808/MeshCraft-Fixed/MeshCraft",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {}
+    },
     "com.unity.2d.sprite": {
       "version": "1.0.0",
       "depth": 0,

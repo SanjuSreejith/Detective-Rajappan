@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.meshcraft.procedural-modeling": "file:C:/Users/sanju/.codex/.chatgpt-projects/g-p-6aeac2c7c8a08191a0fb825f112e2808/MeshCraft-Fixed/MeshCraft",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.ai.navigation": "2.0.9",
     "com.unity.cinemachine": "3.1.7",
