@@ -1,0 +1,55 @@
+{
+    "id": {
+        "type": "diffusion",
+        "actor": "multi",
+        "version": "3.2",
+        "output": "geometry"
+    },
+    "params": {
+        "emotions": [
+            "amazement",
+            "anger",
+            "cheekiness",
+            "disgust",
+            "fear",
+            "grief",
+            "joy",
+            "outofbreath",
+            "pain",
+            "sadness"
+        ],
+        "default_emotion": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+        ],
+        "identities": [
+            "Claire",
+            "James",
+            "Mark"
+        ],
+        "skin_size": 72006,
+        "tongue_size": 16806,
+        "jaw_size": 15,
+        "eyes_size": 4,
+        "num_diffusion_steps": 2,
+        "num_gru_layers": 2,
+        "gru_latent_dim": 256,
+        "num_frames_left_truncate": 15,
+        "num_frames_right_truncate": 15,
+        "num_frames_center": 30
+    },
+    "audio_params": {
+        "buffer_len": 16000,
+        "padding_left": 16000,
+        "padding_right": 16000,
+        "samplerate": 16000
+    }
+}

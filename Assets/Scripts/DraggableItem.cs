@@ -2,11 +2,11 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UIOutline = UnityEngine.UI.Outline;
+
 public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     private RectTransform rectTransform;
     private CanvasGroup canvasGroup;
-    private Vector2 offset;
     private bool wasDragged = false;
     private bool isHovered = false;
     
@@ -28,8 +28,7 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
     private void Update()
     {
         // Smoothly transition scale for hover effect based on parent container
-        bool inBag = transform.parent != null && transform.parent.name == "BagContent";
-        Vector3 baseScale = inBag ? new Vector3(0.4f, 0.4f, 0.4f) : Vector3.one;
+        Vector3 baseScale = Vector3.one;
         targetScale = isHovered ? baseScale * hoverScaleMultiplier : baseScale;
         rectTransform.localScale = Vector3.Lerp(rectTransform.localScale, targetScale, Time.deltaTime * transitionSpeed);
 
@@ -84,6 +83,23 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             }
             wasDragged = false;
         }
+        else if (eventData.button == PointerEventData.InputButton.Right)
+        {
+            // Right-click removes placed clue card from the board and returns it to the clue bag
+            if (!gameObject.name.EndsWith("Photo") && !gameObject.name.StartsWith("StickyNote"))
+            {
+                Pin pin = GetComponentInChildren<Pin>();
+                if (pin != null)
+                {
+                    pin.ClearAllConnections();
+                }
+                if (DetectiveGameManager.Instance != null)
+                {
+                    DetectiveGameManager.Instance.PutCardInBag(gameObject);
+                    DetectiveGameManager.Instance.ShowToast($"Returned {gameObject.name} to clue bag.");
+                }
+            }
+        }
     }
 
     public void OnBeginDrag(PointerEventData eventData)
@@ -98,8 +114,8 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             DetectiveGameManager.Instance.OnCardDragStarted(gameObject.name);
         }
 
-        // Parent to the World Space Canvas (boardCanvas) so we can drag it in world space and keep connection lines attached
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        // Parent to the Board panel inside HUDCanvas so clues move in board space
+        GameObject boardCanvasObj = DetectiveGameManager.GetBoardObject();
         if (boardCanvasObj != null)
         {
             transform.SetParent(boardCanvasObj.transform, false);
@@ -109,45 +125,75 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            rectTransform.localScale = Vector3.one;
 
             // Restore scale and size if it was in the bag
             if (gameObject.name.EndsWith("Photo"))
             {
-                rectTransform.sizeDelta = new Vector2(162f, 198f);
+                rectTransform.sizeDelta = new Vector2(140f, 175f);
             }
             else
             {
-                rectTransform.sizeDelta = new Vector2(99f, 119f);
+                rectTransform.sizeDelta = new Vector2(95f, 115f);
             }
             
-            // Position under mouse in UI/World Space
+            // Show Pin while dragging on board
+            Transform pin = transform.Find("Pin");
+            if (pin != null)
+            {
+                pin.gameObject.SetActive(true);
+                pin.SetAsLastSibling();
+            }
+
+            // Hide CardTitle while on board for clean visuals
+            Transform cardTitle = transform.Find("CardTitle");
+            if (cardTitle != null) cardTitle.gameObject.SetActive(false);
+
+            // Synchronize layer with board canvas
+            gameObject.layer = boardCanvasObj.layer;
+            foreach (Transform child in transform)
+            {
+                child.gameObject.layer = boardCanvasObj.layer;
+            }
+
+            // Position under mouse in Board space
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
                 eventData.position, 
-                eventData.pressEventCamera, 
+                null, 
                 out Vector2 localPoint
             ))
             {
+                Vector2 halfBoard = boardRect.rect.size * 0.5f;
+                Vector2 halfCard = rectTransform.sizeDelta * 0.5f;
+                localPoint.x = Mathf.Clamp(localPoint.x, -halfBoard.x + halfCard.x, halfBoard.x - halfCard.x);
+                localPoint.y = Mathf.Clamp(localPoint.y, -halfBoard.y + halfCard.y, halfBoard.y - halfCard.y);
                 rectTransform.anchoredPosition = localPoint;
+                rectTransform.localPosition = new Vector3(rectTransform.localPosition.x, rectTransform.localPosition.y, 0f);
             }
         }
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = DetectiveGameManager.GetBoardObject();
         if (boardCanvasObj != null)
         {
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
                 eventData.position, 
-                eventData.pressEventCamera, 
+                null, 
                 out Vector2 localPoint
             ))
             {
+                Vector2 halfBoard = boardRect.rect.size * 0.5f;
+                Vector2 halfCard = rectTransform.sizeDelta * 0.5f;
+                localPoint.x = Mathf.Clamp(localPoint.x, -halfBoard.x + halfCard.x, halfBoard.x - halfCard.x);
+                localPoint.y = Mathf.Clamp(localPoint.y, -halfBoard.y + halfCard.y, halfBoard.y - halfCard.y);
                 rectTransform.anchoredPosition = localPoint;
+                rectTransform.localPosition = new Vector3(rectTransform.localPosition.x, rectTransform.localPosition.y, 0f);
             }
         }
 
@@ -166,7 +212,11 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         
         if (DetectiveGameManager.Instance != null)
         {
-            if (DetectiveGameManager.Instance.IsPointInBag(eventData.position))
+            if (DetectiveGameManager.Instance.IsPointInAccuseSlot(eventData.position) && gameObject.name.EndsWith("Photo"))
+            {
+                DetectiveGameManager.Instance.SnapCardToFinalSuspect(gameObject);
+            }
+            else if (DetectiveGameManager.Instance.IsPointInBag(eventData.position))
             {
                 // Clear connections when returned to the clue bag
                 Pin pin = GetComponentInChildren<Pin>();

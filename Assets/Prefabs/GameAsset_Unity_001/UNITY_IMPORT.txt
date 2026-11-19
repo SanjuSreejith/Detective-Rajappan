@@ -1,0 +1,6 @@
+GameAsset - Unity import
+1. Drag the FBX and Textures folder into your Unity Assets folder.
+2. Select the normal texture and set Texture Type to Normal map if Unity did not detect it.
+3. Assign Base Color, Metallic, Roughness, Normal, Ambient Occlusion, and Emission maps to your project's shader.
+4. Unity shaders differ from Blender Principled BSDF; verify smoothness, metallic, and normal strength.
+The FBX contains the selected source mesh objects and puts the shared atlas UVs in UV0.

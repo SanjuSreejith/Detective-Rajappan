@@ -70,14 +70,15 @@ public class ConnectionManager : MonoBehaviour
     {
         if (tempUIContainer != null) return;
 
-        GameObject targetParent = GameObject.Find("SuspectBoardUIPanel");
+        GameObject targetParent = DetectiveGameManager.GetBoardObject();
         if (targetParent == null) targetParent = GameObject.Find("HUDCanvas");
-        if (targetParent == null) targetParent = GameObject.Find("Canvas");
 
         Transform parentTrans = targetParent != null ? targetParent.transform : transform;
 
         GameObject containerObj = new GameObject("TempRedStringUI");
         containerObj.transform.SetParent(parentTrans, false);
+        containerObj.transform.localPosition = Vector3.zero;
+        containerObj.transform.SetSiblingIndex(1);
         tempUIContainer = containerObj.transform;
 
         int segCount = 8;
@@ -207,22 +208,28 @@ public class ConnectionManager : MonoBehaviour
         if (canvasRect != null)
         {
             Canvas canvas = canvasRect.GetComponentInParent<Canvas>();
-            Camera uiCamera = (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay) ? canvas.worldCamera : null;
-            if (uiCamera == null && canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            Camera uiCamera = DetectiveGameManager.GetBoardCamera();
+            if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
             {
-                uiCamera = Camera.main;
+                if (canvas.worldCamera == null || !canvas.worldCamera.isActiveAndEnabled)
+                {
+                    canvas.worldCamera = uiCamera;
+                }
+                else
+                {
+                    uiCamera = canvas.worldCamera;
+                }
             }
 
-            Vector2 startPos, mousePos;
             Vector3 pinWorldPos = selectedPin.GetPinTipWorldPosition();
             Vector2 mouseScreen = Mouse.current.position.ReadValue();
 
-            Vector2 pinScreen = (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-                ? (Vector2)pinWorldPos
-                : (uiCamera != null ? (Vector2)uiCamera.WorldToScreenPoint(pinWorldPos) : mouseScreen);
-
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, pinScreen, (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) ? null : uiCamera, out startPos);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) ? null : uiCamera, out mousePos);
+            Vector2 startPos = canvasRect.InverseTransformPoint(pinWorldPos);
+            Vector2 mousePos;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, null, out mousePos))
+            {
+                mousePos = startPos;
+            }
 
             int count = tempUISegments.Count;
             for (int i = 0; i < count; i++)

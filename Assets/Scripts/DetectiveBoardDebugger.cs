@@ -41,24 +41,20 @@ public static class DetectiveBoardDebugger
             Debug.LogError("[Debugger] Main Camera not found!");
         }
 
-        GameObject board = GameObject.Find("SuspectBoard");
+        GameObject board = DetectiveGameManager.GetBoardObject();
         if (board != null)
         {
-            Debug.Log($"[Debugger] SuspectBoard position: {board.transform.position}, scale: {board.transform.localScale}");
-        }
-        else
-        {
-            Debug.LogError("[Debugger] SuspectBoard not found!");
+            Debug.Log($"[Debugger] Corkboard UI found: {board.name}, position: {board.transform.position}");
         }
 
-        GameObject canvas = GameObject.Find("Canvas");
+        GameObject canvas = DetectiveGameManager.GetBoardObject();
         if (canvas != null)
         {
             RectTransform rect = canvas.GetComponent<RectTransform>();
-            Debug.Log($"[Debugger] Canvas position: {canvas.transform.position}, localPosition: {canvas.transform.localPosition}, scale: {rect.localScale}, size: {rect.rect.width}x{rect.rect.height}");
+            Debug.Log($"[Debugger] Board position: {canvas.transform.position}, localPosition: {canvas.transform.localPosition}, scale: {rect.localScale}, size: {rect.rect.width}x{rect.rect.height}");
             
-            // Print all children of the Canvas
-            Debug.Log($"[Debugger] Canvas children count: {canvas.transform.childCount}");
+            // Print all children of the Board
+            Debug.Log($"[Debugger] Board children count: {canvas.transform.childCount}");
             for (int i = 0; i < canvas.transform.childCount; i++)
             {
                 Transform child = canvas.transform.GetChild(i);
@@ -67,7 +63,7 @@ public static class DetectiveBoardDebugger
         }
         else
         {
-            Debug.LogError("[Debugger] Canvas not found!");
+            Debug.LogError("[Debugger] Board not found!");
         }
 
         // 4. Debug all expected card elements
