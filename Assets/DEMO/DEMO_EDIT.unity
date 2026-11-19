@@ -5098,6 +5098,10 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5592951477715609484, guid: 3c0aa5d5cf340834eab9ded2ca4bde20, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 6734589742017161439, guid: 3c0aa5d5cf340834eab9ded2ca4bde20, type: 3}
       propertyPath: m_IsActive
       value: 0
