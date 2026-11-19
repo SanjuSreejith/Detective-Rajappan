@@ -201,8 +201,10 @@ public class PickupManager : MonoBehaviour
         if (obj.layer == 13) return true; // PickUp layer
 
         string tag = obj.tag;
-        if (tag == "M_MC" || tag == "M_C" || tag == "B_MC" || tag == "B_C" ||
-            tag == "Y_MC" || tag == "MM_MC" || tag == "Clue" || tag == "Evidence")
+        if (tag == "M_MC" || tag == "M_C" || tag == "M_UC" ||
+            tag == "B_MC" || tag == "B_C" || tag == "B_UC" ||
+            tag == "MM_MC" || tag == "MM_C" || tag == "MM_UC" ||
+            tag == "Y_MC" || tag == "Clue" || tag == "Evidence")
             return true;
 
         string n = obj.name.ToLower();
@@ -238,7 +240,14 @@ public class PickupManager : MonoBehaviour
 
     private string CleanItemDisplayName(string objName)
     {
-        string n = objName.ToLower();
+        string baseName = objName.Replace("(Clone)", "").Trim();
+
+        if (DetectiveGameManager.Instance != null && DetectiveGameManager.Instance.clueLookup.TryGetValue(baseName, out var clue))
+        {
+            return clue.displayName;
+        }
+
+        string n = baseName.ToLower();
         if (n.Contains("diary")) return "Victim's Personal Diary";
         if (n.Contains("poison") || n.Contains("vial")) return "Cyanide Poison Vial";
         if (n.Contains("letter")) return "Confidential Adoption Letter";
@@ -249,17 +258,35 @@ public class PickupManager : MonoBehaviour
         if (n.Contains("photo")) return "Forensic Safe Photograph";
         if (n.Contains("will")) return "Will Alteration Draft";
         if (n.Contains("bribe") || n.Contains("envelope")) return "Bribe Cash Envelope";
-        if (objName.StartsWith("M_MC-4")) return "Stained Apron Fragment";
-        if (objName.StartsWith("M_MC")) return "Maid's Clue Item";
-        if (objName.StartsWith("B_MC")) return "Vikram's Document";
-        if (objName.StartsWith("Y_MC")) return "Akhil's Evidence";
-        if (objName.StartsWith("MM_MC")) return "Estate Record";
-        return objName;
+        if (baseName.StartsWith("B_MC")) return "Vikram's Important Evidence";
+        if (baseName.StartsWith("B_C")) return "Vikram's Personal Document";
+        if (baseName.StartsWith("B_UC")) return "Shop Miscellaneous Paper";
+        if (baseName.StartsWith("MM_MC")) return "Mill Manager Critical Clue";
+        if (baseName.StartsWith("MM_C")) return "Pillai's Personal Record";
+        if (baseName.StartsWith("MM_UC")) return "Mill Operational Paper";
+        if (baseName.StartsWith("M_MC")) return "Maid's Vital Secret";
+        if (baseName.StartsWith("M_C")) return "Sreeja's Personal Belonging";
+        if (baseName.StartsWith("M_UC")) return "Household Routine Item";
+        return baseName;
     }
 
     private string MapNameToClueId(string objName, string objTag)
     {
-        string n = objName.ToLower();
+        string baseName = objName.Replace("(Clone)", "").Trim();
+
+        // Direct match with defined clue IDs
+        if (DetectiveGameManager.Instance != null && DetectiveGameManager.Instance.clueLookup.ContainsKey(baseName))
+        {
+            return baseName;
+        }
+
+        // Prefab pattern match: e.g. B_MC-1, M_C-2, MM_UC-3
+        if (System.Text.RegularExpressions.Regex.IsMatch(baseName, @"^[B|M|MM|Y]_[A-Z]{1,2}-\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            return baseName;
+        }
+
+        string n = baseName.ToLower();
         if (n.Contains("diary")) return "Diary";
         if (n.Contains("poison") || n.Contains("vial")) return "PoisonVial";
         if (n.Contains("letter")) return "Letter";
@@ -270,11 +297,13 @@ public class PickupManager : MonoBehaviour
         if (n.Contains("photo")) return "PhotoEvidence";
         if (n.Contains("will")) return "WillDraft";
         if (n.Contains("bribe") || n.Contains("envelope")) return "BribeEnvelope";
-        if (objName == "M_MC-4") return "StainedApron";
-        if (objTag == "M_MC") return "TeaCup";
+        if (objName == "M_MC-4") return "M_MC-4";
+        if (objTag == "M_MC") return "M_MC-1";
         if (objTag == "Y_MC") return "PoisonVial";
-        if (objTag == "B_MC") return "WillDraft";
-        return "Diary";
+        if (objTag == "B_MC") return "B_MC-1";
+        if (objTag == "MM_MC") return "MM_MC-1";
+
+        return baseName;
     }
 
     // ==================================================

@@ -10,7 +10,7 @@ public class DetectiveGameManager : MonoBehaviour
 
     [Header("Game Data")]
     public List<ClueData> clueDatabase = new List<ClueData>();
-    private Dictionary<string, ClueData> clueLookup = new Dictionary<string, ClueData>();
+    public Dictionary<string, ClueData> clueLookup = new Dictionary<string, ClueData>();
 
     [Header("Connections Solution")]
     private HashSet<string> solvedDeductions = new HashSet<string>();
@@ -498,6 +498,10 @@ public class DetectiveGameManager : MonoBehaviour
         foreach (string clueId in discovered)
         {
             GameObject card = FindCardAnywhere(clueId);
+            if (card == null)
+            {
+                card = EnsureCardExists(clueId);
+            }
             if (card != null)
             {
                 UIOutline outline = card.GetComponent<UIOutline>();
@@ -592,60 +596,15 @@ public class DetectiveGameManager : MonoBehaviour
     {
         clueDatabase.Add(new ClueData
         {
-            id = "Diary",
-            displayName = "Victim's Personal Diary",
-            shortDescription = "A private journal belonging to Mr. Rajappan. Found hidden in his bedroom desk.",
-            detailedTranscript = "Entry dated May 24th:\n\"My adopted youngest son, Akhil, threatened me again last night. He screamed that if I don't give him his inheritance early to pay his debts, he will make me pay. I am locking the vault. If he continues this behavior, I will write him out of the will completely.\"",
-            discoveryLocation = "Master Bedroom Desk",
-            detectiveNotes = "A father's fear preserved in his own ink. Akhil had both the desperation and the deadline.",
-            artwork = LoadSpriteSecure("diary"),
-            isSuspect = false
-        });
-
-        clueDatabase.Add(new ClueData
-        {
-            id = "LandRecord",
-            displayName = "Estate Title Deed",
-            shortDescription = "Official land record showing ownership of Rajappan's 100-acre rubber plantation.",
-            detailedTranscript = "Document shows a major dispute between Mr. Rajappan and his Manager, Mr. Pillai, regarding land registry errors. Mr. Pillai stood to lose his job and face fraud charges if Rajappan audited the estate papers.",
-            discoveryLocation = "Estate Office Filing Cabinet",
-            detectiveNotes = "If Rajappan lived to see Monday's audit, Pillai would have traded his manager's desk for a prison cell.",
-            artwork = LoadSpriteSecure("land_record"),
-            isSuspect = false
-        });
-
-        clueDatabase.Add(new ClueData
-        {
-            id = "PhotoEvidence",
-            displayName = "Crime Scene Photo - Vault",
-            shortDescription = "A forensic photo of the wall safe in Rajappan's study. The lock is cracked open.",
-            detailedTranscript = "The main safe was forced open. Inside lay a copy of Rajappan's will. Forensic analysis shows shoeprints matching Vikram (the Eldest Son), who broke in seeking to secure the inheritance before his brother could.",
-            discoveryLocation = "Master Study Wall Safe",
-            detectiveNotes = "Vikram was in that room hunting for the will draft before the body was even cold.",
-            artwork = LoadSpriteSecure("photo_evidence"),
-            isSuspect = false
-        });
-
-        clueDatabase.Add(new ClueData
-        {
-            id = "Letter",
-            displayName = "Secret Adoption Letter",
-            shortDescription = "An old correspondence letter found in a locked lockbox in the attic.",
-            detailedTranscript = "The letter confirms a secret adoption:\n\"Dear Rajappan, the child has been delivered to your mansion. You must never let the boy know he is adopted. It would break his pride, but legally, he has no birthright to your estate.\"\nThe adoption papers name Akhil (the Youngest Son) as the child.",
-            discoveryLocation = "Attic Trunk Lockbox",
-            detectiveNotes = "The dark secret Akhil was never supposed to find. Without blood relation, the entire family estate slips away from him.",
-            artwork = LoadSpriteSecure("letter"),
-            isSuspect = false
-        });
-
-        clueDatabase.Add(new ClueData
-        {
             id = "EldestSonPhoto",
             displayName = "Eldest Son - Vikram Rajappan",
             shortDescription = "The firstborn son. He was deep in debt and stood to inherit the family mansion.",
             detailedTranscript = "Vikram admits to breaking into the safe to find the will. He wanted to make sure he wasn't being disinherited in favor of his younger brother, but he claims he did not poison his father.",
             discoveryLocation = "Mansion Living Room",
             detectiveNotes = "Greedy, panicked, and broke — but did he have the stomach for cold-blooded poisoning?",
+            clueTag = "Suspect",
+            isUseless = false,
+            isMainClue = false,
             artwork = LoadSpriteSecure("eldest_son"),
             isSuspect = true
         });
@@ -658,6 +617,9 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "Akhil was desperate for money to clear gambling debts. He recently discovered the secret adoption letter, realizing he had no birthright to the estate. When his father threatened to cut him off, Akhil poisoned his father to get the inheritance immediately.",
             discoveryLocation = "Estate Porch / Grounds",
             detectiveNotes = "Reckless, cornered by debt sharks, and harboring bitter resentment. He had everything to lose.",
+            clueTag = "Suspect",
+            isUseless = false,
+            isMainClue = false,
             artwork = LoadSpriteSecure("youngest_son"),
             isSuspect = true
         });
@@ -670,6 +632,9 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "Mr. Pillai was accused of transferring land registry rights. He claims it was a bookkeeping error and that he was framing no one, but he remains a key suspect for fraud.",
             discoveryLocation = "Estate Plantation Office",
             detectiveNotes = "Quiet, meticulous, and sitting on forged deed ledgers. Motive for silencing his boss is glaring.",
+            clueTag = "Suspect",
+            isUseless = false,
+            isMainClue = false,
             artwork = LoadSpriteSecure("manager"),
             isSuspect = true
         });
@@ -682,8 +647,71 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "Sreeja prepared the nightly tea as usual. She claims the kitchen was left unattended, leaving an opportunity for anyone to add the poison.",
             discoveryLocation = "Mansion Kitchen",
             detectiveNotes = "Terrified of speaking out. Someone bought her silence or manipulated her routine.",
+            clueTag = "Suspect",
+            isUseless = false,
+            isMainClue = false,
             artwork = LoadSpriteSecure("maid"),
             isSuspect = true
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "Diary",
+            displayName = "Victim's Personal Diary",
+            shortDescription = "A private journal belonging to Mr. Rajappan. Found hidden in his bedroom desk.",
+            detailedTranscript = "Entry dated May 24th:\n\"My adopted youngest son, Akhil, threatened me again last night. He screamed that if I don't give him his inheritance early to pay his debts, he will make me pay. I am locking the vault. If he continues this behavior, I will write him out of the will completely.\"",
+            discoveryLocation = "Master Bedroom Desk",
+            detectiveNotes = "A father's fear preserved in his own ink. Akhil had both the desperation and the deadline.",
+            clueTag = "Y_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("diary"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "LandRecord",
+            displayName = "Estate Title Deed",
+            shortDescription = "Official land record showing ownership of Rajappan's 100-acre rubber plantation.",
+            detailedTranscript = "Document shows a major dispute between Mr. Rajappan and his Manager, Mr. Pillai, regarding land registry errors. Mr. Pillai stood to lose his job and face fraud charges if Rajappan audited the estate papers.",
+            discoveryLocation = "Estate Office Filing Cabinet",
+            detectiveNotes = "If Rajappan lived to see Monday's audit, Pillai would have traded his manager's desk for a prison cell.",
+            clueTag = "MM_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("land_record"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "PhotoEvidence",
+            displayName = "Crime Scene Photo - Vault",
+            shortDescription = "A forensic photo of the wall safe in Rajappan's study. The lock is cracked open.",
+            detailedTranscript = "The main safe was forced open. Inside lay a copy of Rajappan's will. Forensic analysis shows shoeprints matching Vikram (the Eldest Son), who broke in seeking to secure the inheritance before his brother could.",
+            discoveryLocation = "Master Study Wall Safe",
+            detectiveNotes = "Vikram was in that room hunting for the will draft before the body was even cold.",
+            clueTag = "B_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "Letter",
+            displayName = "Secret Adoption Letter",
+            shortDescription = "An old correspondence letter found in a locked lockbox in the attic.",
+            detailedTranscript = "The letter confirms a secret adoption:\n\"Dear Rajappan, the child has been delivered to your mansion. You must never let the boy know he is adopted. It would break his pride, but legally, he has no birthright to your estate.\"\nThe adoption papers name Akhil (the Youngest Son) as the child.",
+            discoveryLocation = "Attic Trunk Lockbox",
+            detectiveNotes = "The dark secret Akhil was never supposed to find. Without blood relation, the entire family estate slips away from him.",
+            clueTag = "Y_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
         });
 
         clueDatabase.Add(new ClueData
@@ -694,6 +722,9 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "Chemical analysis confirms traces of Potassium Cyanide. Fingerprints on the glass match Akhil (the Youngest Son), who bought it under an alias from a local chemist.",
             discoveryLocation = "Estate Garden Flowerbed",
             detectiveNotes = "Tossed hastily into the shrubs after the poisoning. The chemist in town will seal his fate.",
+            clueTag = "Y_MC",
+            isUseless = false,
+            isMainClue = true,
             artwork = LoadSpriteSecure("poison_vial"),
             isSuspect = false
         });
@@ -706,6 +737,9 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "The draft shows Rajappan intended to alter his will: \"I hereby disinherit my youngest son, Akhil, due to his reckless debts, and name my eldest son, Vikram, as sole heir.\" Vikram found this draft in the safe, giving him relief, but Akhil saw it and acted quickly before it could be signed.",
             discoveryLocation = "Master Study Desk",
             detectiveNotes = "This draft was a death warrant. It gave Vikram everything to gain, and Akhil everything to lose.",
+            clueTag = "B_MC",
+            isUseless = false,
+            isMainClue = true,
             artwork = LoadSpriteSecure("will_draft"),
             isSuspect = false
         });
@@ -718,6 +752,9 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "The registry log documents that Mr. Pillai (Manager) signed off on unauthorized land deeds. When Mr. Rajappan scheduled a meeting to audit this log, Mr. Pillai became desperate to stall or silence him.",
             discoveryLocation = "Estate Main Office Desk",
             detectiveNotes = "Clumsy attempts to overwrite the ledger with correction fluid. The paper trail doesn't lie.",
+            clueTag = "MM_MC",
+            isUseless = false,
+            isMainClue = true,
             artwork = LoadSpriteSecure("registry_log"),
             isSuspect = false
         });
@@ -730,6 +767,9 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "Forensics found high concentrations of Potassium Cyanide mixed with the tea. Forensic swabs show Akhil's DNA on the cup handle, indicating he personally spiked his father's tea and handed it to him.",
             discoveryLocation = "Master Study Side Table",
             detectiveNotes = "A father's nightly ritual turned into his execution. Slipped in by the son he trusted.",
+            clueTag = "Y_MC",
+            isUseless = false,
+            isMainClue = true,
             artwork = LoadSpriteSecure("tea_cup"),
             isSuspect = false
         });
@@ -742,6 +782,9 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "The note reads: 'Leave the kitchen unattended between 9:00 PM and 9:15 PM tonight. No questions asked.' Sreeja (the Maid) received this envelope in secret. Financial records reveal Akhil (the Youngest Son) withdrew this exact cash sum earlier that day, proving he bribed the maid to clear his path to poison the tea.",
             discoveryLocation = "Maid Quarters Locker",
             detectiveNotes = "Someone paid good money to buy fifteen minutes of empty silence in the kitchen.",
+            clueTag = "M_MC",
+            isUseless = false,
+            isMainClue = true,
             artwork = LoadSpriteSecure("bribe_envelope"),
             isSuspect = false
         });
@@ -754,7 +797,685 @@ public class DetectiveGameManager : MonoBehaviour
             detailedTranscript = "Chemical analysis of the dark stains confirms they contain high concentrations of Potassium Cyanide matching the poisoned tea cup. Sreeja claims she spilled the tea accidentally when finding Rajappan collapsed, but her fear of disinheritance or suspicion kept her quiet about the spilled poison.",
             discoveryLocation = "Kitchen Wash Area",
             detectiveNotes = "Spilled in panic or clumsy handling? Sreeja's silence helped the killer, even if she didn't pour the poison.",
+            clueTag = "M_MC",
+            isUseless = false,
+            isMainClue = true,
             artwork = LoadSpriteSecure("stained_apron"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_C-1",
+            displayName = "Newspaper Clippings About Shop",
+            shortDescription = "Newspaper clippings about his shop.",
+            detailedTranscript = "Local Malayalam daily clippings from three years ago featuring photographs of Vikram cutting the ribbon at his newly launched wholesale cloth shop in town.",
+            discoveryLocation = "Vikram's Room - Desk",
+            detectiveNotes = "He started with big ambitions and his father's blessing. But retail in town has been dying a slow death.",
+            clueTag = "B_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_UC-1",
+            displayName = "Workers' Salary Documents",
+            shortDescription = "Useless - Salary documents of his workers.",
+            detailedTranscript = "Standard wage logs and signed disbursement slips for sales clerks and assistants at Vikram's shop dating between January and March.",
+            discoveryLocation = "Vikram's Room - File Box",
+            detectiveNotes = "Routine wage documents. Nothing here connects to the homicide.",
+            clueTag = "B_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_UC-2",
+            displayName = "Workers' Phone Directory",
+            shortDescription = "Useless - A paper containing the phone numbers of his workers.",
+            detailedTranscript = "A single lined notepad sheet containing mobile and home telephone numbers of shop workers. Several numbers are crossed out.",
+            discoveryLocation = "Vikram's Room - Nightstand",
+            detectiveNotes = "Employee contact list. An investigative dead end.",
+            clueTag = "B_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_UC-3",
+            displayName = "Cinema Ticket Stub",
+            shortDescription = "Useless - A movie ticket.",
+            detailedTranscript = "A faded balcony cinema ticket stub for an evening film screening in Ernakulam from six months ago. Stained with tea.",
+            discoveryLocation = "Vikram's Room - Jacket Pocket",
+            detectiveNotes = "An old movie ticket. Completely irrelevant to the crime.",
+            clueTag = "B_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_UC-4",
+            displayName = "Childhood Siblings Photo",
+            shortDescription = "Useless - A childhood photograph of the three siblings.",
+            detailedTranscript = "A faded color photograph of young Vikram, his sister, and young Akhil standing smiling beside the estate mango tree.",
+            discoveryLocation = "Vikram's Room - Bookshelf",
+            detectiveNotes = "Before greed and jealousy tore the family apart. Sentimental, but not investigative evidence.",
+            clueTag = "B_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_C-2",
+            displayName = "College Money Request Letter",
+            shortDescription = "A letter to his father from his college days asking for money.",
+            detailedTranscript = "A desperate handwritten letter from Vikram's university days pleading with his father to wire money to settle accumulated hostel debts and cafeteria dues.",
+            discoveryLocation = "Vikram's Room - Study Trunk",
+            detectiveNotes = "Vikram has been dependent on bailouts from his father his entire life. The habit never died.",
+            clueTag = "B_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_C-3",
+            displayName = "Father's Financial Refusal Diary",
+            shortDescription = "A diary entry describing how his father refused to give him any financial support.",
+            detailedTranscript = "Entry dated four months before the murder: 'Father threw my balance sheets in my face. Told me he won't give a single paisa to bail out my failing business. He looked at me with pure disgust.'",
+            discoveryLocation = "Vikram's Room - Locked Diary",
+            detectiveNotes = "The humiliation was deeply personal. Vikram harbored deep bitterness against Rajappan.",
+            clueTag = "B_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("diary"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_C-4",
+            displayName = "Resentment Over ₹1 Lakh Diary",
+            shortDescription = "A diary entry expressing his resentment after his father gave the younger son ₹1 lakh to start a business.",
+            detailedTranscript = "Diary entry: 'He calls me a failure, but gave Akhil ₹1 Lakh in cash with no questions asked! The younger son gets worshipped while I am treated like an outsider.'",
+            discoveryLocation = "Vikram's Room - Hidden Leather Journal",
+            detectiveNotes = "Fierce sibling rivalry. Vikram watched his father lavish cash onto Akhil while denying him a lifeline.",
+            clueTag = "B_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("diary"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_C-5",
+            displayName = "Wife's Divorce Papers",
+            shortDescription = "Divorce papers from his wife.",
+            detailedTranscript = "Court petition for divorce served by Vikram's estranged wife, citing his extreme financial instability, unpaid debts, and volatile temper.",
+            discoveryLocation = "Vikram's Room - Wardrobe Top",
+            detectiveNotes = "His personal life was disintegrating alongside his business. He was cornered from all sides.",
+            clueTag = "B_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("will_draft"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_C-6",
+            displayName = "Family Portrait With Wife & Child",
+            shortDescription = "A family photograph of him, his wife, and their child.",
+            detailedTranscript = "A framed studio portrait of Vikram, his wife, and their toddler before the marriage fell apart. The glass has a crack across Vikram's face.",
+            discoveryLocation = "Vikram's Room - Dresser Drawer",
+            detectiveNotes = "A reminder of what he lost when his debts overwhelmed him.",
+            clueTag = "B_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_MC-1",
+            displayName = "Younger Son's Adoption Papers",
+            shortDescription = "Important - Adoption papers of the younger son, kept safely in his father's locker.",
+            detailedTranscript = "Official adoption deed confirming that Akhil is not Rajappan's biological son, kept locked in Rajappan's private wall safe.",
+            discoveryLocation = "Master Study - Wall Safe / Father's Locker",
+            detectiveNotes = "CRITICAL PROOF: Akhil has no legal bloodline claim to the estate. If revealed, he gets nothing.",
+            clueTag = "B_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_MC-2",
+            displayName = "Diary of Hatred For Brother",
+            shortDescription = "Important - A diary entry stating how he hated his younger brother.",
+            detailedTranscript = "Handwritten diary page: 'I despise him. Akhil struts through this house as if it belongs to him. I will make sure he is left with nothing when father dies.'",
+            discoveryLocation = "Vikram's Room - Floorboard Cache",
+            detectiveNotes = "Vikram's hatred wasn't just jealousy — it was a plan to eliminate his brother from the inheritance.",
+            clueTag = "B_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("diary"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_MC-3",
+            displayName = "Biological Father Photograph",
+            shortDescription = "Important - A photograph of his father and his close friend, revealing that the friend is the biological father of the younger son.",
+            detailedTranscript = "An old photograph showing Rajappan and his close friend holding infant Akhil, with an inscription linking the friend as the true biological father.",
+            discoveryLocation = "Master Study - Secret Desk Compartment",
+            detectiveNotes = "The family secret exposed: Akhil's real father was Rajappan's close business associate.",
+            clueTag = "B_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_MC-4",
+            displayName = "Shop Bankruptcy Notice",
+            shortDescription = "Important - A notice showing that his shop had gone bankrupt.",
+            detailedTranscript = "Official insolvency and bank attachment notice declaring Vikram's shop bankrupt, demanding immediate repayment of ₹45 Lakhs.",
+            discoveryLocation = "Vikram's Room - Leather Bag",
+            detectiveNotes = "Total bankruptcy! Vikram was desperate for inheritance money immediately to avoid prison.",
+            clueTag = "B_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("land_record"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "B_MC-5",
+            displayName = "Torn Lawyer's Inheritance Letter",
+            shortDescription = "Important - A letter from the family lawyer regarding the inheritance, stating that the eldest son and his sister would receive 50% of the property, while the younger son would receive the remaining 50%. The section mentioning this distribution has been torn.",
+            detailedTranscript = "Letter from the family advocate detailing a 50-50 division between the eldest son/sister and the younger son. The partition clause has been torn off intentionally.",
+            discoveryLocation = "Master Study - Safe Wastepaper",
+            detectiveNotes = "Someone deliberately tore the inheritance distribution terms to manipulate or conceal the division!",
+            clueTag = "B_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("will_draft"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_UC-1",
+            displayName = "Mill Financial Accounting Paper",
+            shortDescription = "Useless - An accounting paper containing the mill's financial records.",
+            detailedTranscript = "Standard operational ledger records of the rubber mill's daily production expenses, raw latex intake, and machinery upkeep.",
+            discoveryLocation = "Mill Office - Desk Drawer",
+            detectiveNotes = "Routine factory operation numbers. Not connected to the murder.",
+            clueTag = "MM_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("registry_log"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_UC-2",
+            displayName = "Water Shortage Complaint Letter",
+            shortDescription = "Useless - A letter addressed to the Village Officer regarding the water shortage affecting the mill.",
+            detailedTranscript = "Official petition from Pillai to the Village Officer requesting canal irrigation water supply for the rubber mill processing units.",
+            discoveryLocation = "Mill Office - Mail Tray",
+            detectiveNotes = "Standard municipal water grievance. Harmless and ordinary.",
+            clueTag = "MM_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_UC-3",
+            displayName = "Wife's Grocery List",
+            shortDescription = "Useless - A grocery list written by his wife.",
+            detailedTranscript = "A domestic shopping memo: mustard seeds, parboiled rice, coconut oil, turmeric, and dried chilies scribbled in Malayalam.",
+            discoveryLocation = "Manager's Quarters - Kitchen Table",
+            detectiveNotes = "Household grocery shopping list. Completely irrelevant.",
+            clueTag = "MM_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_UC-4",
+            displayName = "Son's Failed School Report",
+            shortDescription = "Useless - His son's report card showing that he failed in three subjects.",
+            detailedTranscript = "Tenth grade term report card showing failed marks in Mathematics, Science, and Social Studies with the headmaster's stamp.",
+            discoveryLocation = "Manager's Quarters - Bookshelf",
+            detectiveNotes = "A child's poor examination marks. No bearing on the crime.",
+            clueTag = "MM_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_C-1",
+            displayName = "Father's Old Emotional Letter",
+            shortDescription = "An old emotional letter written by his father.",
+            detailedTranscript = "A tearful letter from Pillai's deceased father describing how their family land was lost to predatory village merchants and deceit.",
+            discoveryLocation = "Manager's Quarters - Wooden Box",
+            detectiveNotes = "Generational trauma. Pillai grew up watching his family ruined by wealthy landowners.",
+            clueTag = "MM_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_C-2",
+            displayName = "Mother's Cancer Medical Report",
+            shortDescription = "A medical report stating that his mother has cancer.",
+            detailedTranscript = "Hospital oncology diagnostic summary confirming that Pillai's mother has stage-3 carcinoma requiring immediate, expensive chemotherapy.",
+            discoveryLocation = "Manager's Quarters - Bedside",
+            detectiveNotes = "Pillai is under immense financial pressure to pay for his mother's cancer treatment.",
+            clueTag = "MM_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_C-3",
+            displayName = "Father's Land Exploitation Diary",
+            shortDescription = "A diary entry from his father's room describing how he exploited the innocent villagers to seize their land and houses.",
+            detailedTranscript = "Diary entry documenting how Rajappan and his partner coerced and exploited vulnerable villagers to seize their ancestral properties and homes.",
+            discoveryLocation = "Mill Office - Secret Compartment",
+            detectiveNotes = "Proof of Rajappan's ruthless land grabs that ruined the village.",
+            clueTag = "MM_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("diary"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_C-4",
+            displayName = "Ancestral Land Photograph",
+            shortDescription = "An old photograph of the land where his house currently stands.",
+            detailedTranscript = "An old photograph showing the fertile rubber plantation land before Rajappan took ownership, when Pillai's family owned it.",
+            discoveryLocation = "Manager's Quarters - Framed on Wall",
+            detectiveNotes = "Pillai lived on the very soil stolen from his family by the victim.",
+            clueTag = "MM_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_C-5",
+            displayName = "Pillai Family Photograph",
+            shortDescription = "A family photograph of him with his father and mother.",
+            detailedTranscript = "A sepia family photograph of young Pillai with his parents outside their old homestead before their eviction.",
+            discoveryLocation = "Manager's Quarters - Prayer Shelf",
+            detectiveNotes = "A constant reminder of what his family had before Rajappan stripped them bare.",
+            clueTag = "MM_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_C-6",
+            displayName = "Written Account of Vengeance",
+            shortDescription = "A written account explaining how he came to the village seeking revenge for what happened to his family.",
+            detailedTranscript = "Handwritten manifesto: 'I took this manager position with one purpose: to uncover the truth and take back what was stolen from my family by any means necessary.'",
+            discoveryLocation = "Manager's Quarters - Floorboard",
+            detectiveNotes = "Pillai came to the estate seeking retribution. Motive for revenge is undeniable.",
+            clueTag = "MM_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_MC-1",
+            displayName = "Hidden Knife & Poison Bottle",
+            shortDescription = "Important - A knife and a bottle of poison hidden inside his bag.",
+            detailedTranscript = "A sharp rubber tapping knife and an unmarked glass bottle of agricultural poison hidden inside Pillai's travel bag.",
+            discoveryLocation = "Manager's Quarters - Travel Bag Under Bed",
+            detectiveNotes = "Pillai was prepared to kill! But forensic reports confirm Rajappan was killed with Potassium Cyanide.",
+            clueTag = "MM_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("poison_vial"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_MC-2",
+            displayName = "Land Fraud News Clipping",
+            shortDescription = "Important - A newspaper clipping about a major land fraud, hidden under his bed.",
+            detailedTranscript = "An old news clipping exposing a multi-acre plantation registry forgery involving Rajappan and a corrupt registrar.",
+            discoveryLocation = "Manager's Quarters - Under Bed",
+            detectiveNotes = "Evidence of Rajappan's illegal land acquisitions, which Pillai was using as leverage.",
+            clueTag = "MM_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("land_record"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_MC-3",
+            displayName = "Father's Heartbreaking Suicide Note",
+            shortDescription = "Important - A suicide note written by his father, stating how they lost everything after trusting the deceased man and his friend.",
+            detailedTranscript = "The tragic suicide note from Pillai's father: 'Rajappan and his partner took everything from us through forged signatures. Live to seek justice.'",
+            discoveryLocation = "Manager's Quarters - Metal Amulet",
+            detectiveNotes = "The ultimate motive: Pillai's father died by suicide because of Rajappan's betrayal.",
+            clueTag = "MM_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_MC-4",
+            displayName = "Research Journal on Conspirators",
+            shortDescription = "Important - A journal entry documenting his research on the two men who destroyed the village, mentioning that one of them had a son.",
+            detailedTranscript = "Investigative notes tracking Rajappan and his partner, noting that the partner fathered a son who was secretly taken in by Rajappan.",
+            discoveryLocation = "Mill Office - Iron Box",
+            detectiveNotes = "Pillai figured out that Akhil was the son of Rajappan's co-conspirator!",
+            clueTag = "MM_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("registry_log"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "MM_MC-5",
+            displayName = "Red-Crossed Victim Note",
+            shortDescription = "Important - A note in which the deceased man's name is crossed out in red ink.",
+            detailedTranscript = "A hit list note where Mr. Rajappan's name has been violently struck through with thick red ink.",
+            discoveryLocation = "Mill Office - Under Desk Mat",
+            detectiveNotes = "He marked Rajappan for death! Clear murderous intent, making him a prime suspect.",
+            clueTag = "MM_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_UC-1",
+            displayName = "Grocery Shopping List",
+            shortDescription = "Useless - A grocery shopping list containing the food items she recently bought.",
+            detailedTranscript = "A kitchen shopping list of spices, vegetables, and milk bought from the village store for yesterday's meals.",
+            discoveryLocation = "Kitchen - Counter",
+            detectiveNotes = "Ordinary kitchen errand list. Completely useless.",
+            clueTag = "M_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_UC-2",
+            displayName = "Favorite Actor Poster",
+            shortDescription = "Useless - A poster of her favourite actor displayed in her room.",
+            detailedTranscript = "A magazine pin-up of a popular Malayalam movie actor pinned to her bedroom wall with a dried flower.",
+            discoveryLocation = "Maid's Room - Wall",
+            detectiveNotes = "Personal fan idolization. No relation to the murder.",
+            clueTag = "M_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_C-1",
+            displayName = "Her Jewellery Collection",
+            shortDescription = "Her jewellery collection.",
+            detailedTranscript = "A velvet pouch containing gold bangles and earrings worth far more than a domestic maid's monthly wage.",
+            discoveryLocation = "Maid's Room - Bottom of Wardrobe",
+            detectiveNotes = "Suspiciously expensive gold jewelry for an estate maid. Where did she get this wealth?",
+            clueTag = "M_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("bribe_envelope"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_C-2",
+            displayName = "Sleeping Pills Overdose Paper",
+            shortDescription = "A crumpled paper in the bin containing information about sleeping pills/medicine overdose.",
+            detailedTranscript = "A crumpled pharmacist leaflet detailing dosage and toxic effects of sedative sleeping pills with annotated margins.",
+            discoveryLocation = "Kitchen - Dustbin",
+            detectiveNotes = "Someone was researching drug dosages and sleeping pill knockouts.",
+            clueTag = "M_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_UC-3",
+            displayName = "Personal Medical Records",
+            shortDescription = "Useless - Her personal medical records.",
+            detailedTranscript = "Medical records from a clinic checkup for seasonal fatigue and minor joint pain.",
+            discoveryLocation = "Maid's Room - Drawer",
+            detectiveNotes = "Routine healthcare checkup. Harmless.",
+            clueTag = "M_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_C-3",
+            displayName = "Family Photo Without Sreeja",
+            shortDescription = "A current family photograph showing her family without her.",
+            detailedTranscript = "A recent family photo showing her mother and siblings gathered together, with Sreeja missing.",
+            discoveryLocation = "Maid's Room - Prayer Book",
+            detectiveNotes = "Family estrangement. Sreeja left home to work in this house for a hidden reason.",
+            clueTag = "M_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_C-4",
+            displayName = "Father's 1970s Old Photograph",
+            shortDescription = "An old photograph of her father from the 1970s.",
+            detailedTranscript = "A vintage photograph of Sreeja's late father looking proud in the 1970s before his financial ruin.",
+            discoveryLocation = "Maid's Room - Dressing Mirror",
+            detectiveNotes = "Her father had status and wealth before someone stripped it away.",
+            clueTag = "M_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_C-5",
+            displayName = "College Days Love Letter",
+            shortDescription = "A love letter written to her during her college days, mentioning her occupation at that time.",
+            detailedTranscript = "An old love letter mentioning that Sreeja worked as a pharmacy dispensary assistant in her youth.",
+            discoveryLocation = "Maid's Room - Locked Box",
+            detectiveNotes = "She had pharmaceutical training! She understands chemicals, drugs, and poisons.",
+            clueTag = "M_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_C-6",
+            displayName = "Anonymous Letter to Mother",
+            shortDescription = "An anonymous letter addressed to her mother.",
+            detailedTranscript = "A threatening anonymous letter warning her mother to stay silent about her father's missing share.",
+            discoveryLocation = "Maid's Room - Mattress Lining",
+            detectiveNotes = "Her mother was intimidated into silence. Sreeja came here to discover the blackmailer.",
+            clueTag = "M_C",
+            isUseless = false,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_UC-4",
+            displayName = "Household Medicine Book",
+            shortDescription = "Useless - A medicine book containing information about medicines.",
+            detailedTranscript = "A common home remedies book covering basic fever, headache, and digestion treatments.",
+            discoveryLocation = "Kitchen - Cooking Shelf",
+            detectiveNotes = "Standard home remedies guidebook. Not evidence of foul play.",
+            clueTag = "M_UC",
+            isUseless = true,
+            isMainClue = false,
+            artwork = LoadSpriteSecure("diary"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_MC-1",
+            displayName = "Mother's Signed Letter",
+            shortDescription = "Important - A letter written by her mother with her mother's name on it.",
+            detailedTranscript = "A letter from Sreeja's mother: 'The gold belongs to our family. Rajappan cheated your father after the robbery. Find the registry proof in his bedroom.'",
+            discoveryLocation = "Maid's Room - Hidden Behind Calendar",
+            detectiveNotes = "Sreeja's father was Rajappan's partner in crime, and Rajappan cheated him out of his share!",
+            clueTag = "M_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_MC-2",
+            displayName = "Mother's Letter on Father's Love",
+            shortDescription = "Important - A letter from her mother describing the father's love.",
+            detailedTranscript = "A poignant letter recounting how her father tried to protect them before being silenced by the men he trusted.",
+            discoveryLocation = "Maid's Room - Pillow Lining",
+            detectiveNotes = "Her father was betrayed and framed by Rajappan and his circle.",
+            clueTag = "M_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("letter"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_MC-3",
+            displayName = "Newspaper Cut: 200g Gold Heist",
+            shortDescription = "Important - A newspaper cutting about 200 grams of gold, mentioning her father and his close friend.",
+            detailedTranscript = "An old news report from 1982 detailing 200 grams of stolen gold, naming Sreeja's father and a close associate as prime suspects.",
+            discoveryLocation = "Maid's Room - Wooden Trunk",
+            detectiveNotes = "The foundation of Rajappan's fortune was built on this stolen gold heist!",
+            clueTag = "M_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("land_record"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_MC-4",
+            displayName = "Family Photo Without Father",
+            shortDescription = "Important - A family photograph showing the family without her father.",
+            detailedTranscript = "A family portrait from which the father's figure was deliberately cut out after his arrest and scandal.",
+            discoveryLocation = "Maid's Room - Album",
+            detectiveNotes = "The family erased the father out of shame after Rajappan framed him.",
+            clueTag = "M_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("photo_evidence"),
+            isSuspect = false
+        });
+
+        clueDatabase.Add(new ClueData
+        {
+            id = "M_MC-5",
+            displayName = "Mother's Diary on Close Friend",
+            shortDescription = "Important - A diary entry about her mother stating that the father had a close friend during that period.",
+            detailedTranscript = "Diary entry stating that Sreeja's father trusted Rajappan above everyone else, unaware that Rajappan was scheming to take everything.",
+            discoveryLocation = "Maid's Room - Under Prayer Lamp",
+            detectiveNotes = "The complete betrayal revealed: Rajappan took the gold, the land, and left Sreeja's family destroyed.",
+            clueTag = "M_MC",
+            isUseless = false,
+            isMainClue = true,
+            artwork = LoadSpriteSecure("diary"),
             isSuspect = false
         });
 
@@ -777,16 +1498,19 @@ public class DetectiveGameManager : MonoBehaviour
         {
             if (Match("PhotoEvidence", "EldestSonPhoto")) return true;
             if (Match("WillDraft", "EldestSonPhoto")) return true;
+            if ((c1.StartsWith("B_MC") && c2 == "EldestSonPhoto") || (c2.StartsWith("B_MC") && c1 == "EldestSonPhoto")) return true;
         }
         else if (boardIndex == 1) // Sreeja's Board (Maid)
         {
             if (Match("BribeEnvelope", "MaidPhoto")) return true;
             if (Match("StainedApron", "MaidPhoto")) return true;
+            if ((c1.StartsWith("M_MC") && c2 == "MaidPhoto") || (c2.StartsWith("M_MC") && c1 == "MaidPhoto")) return true;
         }
         else if (boardIndex == 2) // Mr. Pillai's Board (Manager)
         {
             if (Match("LandRecord", "ManagerPhoto")) return true;
             if (Match("RegistryLog", "ManagerPhoto")) return true;
+            if ((c1.StartsWith("MM_MC") && c2 == "ManagerPhoto") || (c2.StartsWith("MM_MC") && c1 == "ManagerPhoto")) return true;
         }
         else if (boardIndex == 3) // Akhil's Board (Youngest Son) - unlockable 4th board
         {
@@ -794,6 +1518,7 @@ public class DetectiveGameManager : MonoBehaviour
             if (Match("Letter", "YoungestSonPhoto")) return true;
             if (Match("PoisonVial", "YoungestSonPhoto")) return true;
             if (Match("TeaCup", "YoungestSonPhoto")) return true;
+            if ((c1.StartsWith("Y_MC") && c2 == "YoungestSonPhoto") || (c2.StartsWith("Y_MC") && c1 == "YoungestSonPhoto")) return true;
         }
 
         return false;
@@ -2047,6 +2772,74 @@ public class DetectiveGameManager : MonoBehaviour
         return null;
     }
 
+    public GameObject EnsureCardExists(string cardId)
+    {
+        GameObject card = FindCardAnywhere(cardId);
+        if (card != null) return card;
+
+        if (bagContentPanel == null) return null;
+
+        ClueData clue = null;
+        if (clueLookup.ContainsKey(cardId)) clue = clueLookup[cardId];
+        else clue = clueDatabase.Find(c => c.id == cardId);
+
+        GameObject newCard = new GameObject(cardId);
+        newCard.transform.SetParent(bagContentPanel.transform, false);
+
+        RectTransform rect = newCard.AddComponent<RectTransform>();
+        rect.sizeDelta = new Vector2(99f, 119f);
+        rect.localScale = new Vector3(0.4f, 0.4f, 0.4f);
+
+        newCard.AddComponent<CanvasRenderer>();
+        Image img = newCard.AddComponent<Image>();
+        img.sprite = (clue != null && clue.artwork != null) ? clue.artwork : LoadSpriteSecure("letter");
+        img.color = Color.white;
+        img.raycastTarget = true;
+
+        newCard.AddComponent<DraggableItem>();
+
+        UIOutline shadow = newCard.AddComponent<UIOutline>();
+        shadow.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f);
+        shadow.effectDistance = new Vector2(2f, -3f);
+
+        // Pin child
+        GameObject pinObj = new GameObject("Pin");
+        pinObj.transform.SetParent(newCard.transform, false);
+        RectTransform pinRect = pinObj.AddComponent<RectTransform>();
+        pinRect.anchorMin = new Vector2(0.5f, 1f);
+        pinRect.anchorMax = new Vector2(0.5f, 1f);
+        pinRect.anchoredPosition = new Vector2(0f, 0f);
+        pinRect.sizeDelta = new Vector2(45f, 45f);
+        pinObj.AddComponent<CanvasRenderer>();
+        Image pinImg = pinObj.AddComponent<Image>();
+        pinImg.sprite = LoadSpriteSecure("pushpin");
+        pinImg.raycastTarget = true;
+        Pin pin = pinObj.AddComponent<Pin>();
+        pin.pinImage = pinImg;
+        pinObj.SetActive(false); // Hidden in bag
+
+        // Title text child
+        GameObject txtObj = new GameObject("CardTitle");
+        txtObj.transform.SetParent(newCard.transform, false);
+        TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
+        tmp.font = FindObjectOfType<TextMeshProUGUI>()?.font;
+        tmp.fontSize = 10;
+        tmp.color = Color.white;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.text = clue != null ? clue.displayName : cardId;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.enableWordWrapping = true;
+        RectTransform txtRect = txtObj.GetComponent<RectTransform>();
+        txtRect.anchorMin = Vector2.zero;
+        txtRect.anchorMax = Vector2.one;
+        txtRect.offsetMin = new Vector2(4f, 4f);
+        txtRect.offsetMax = new Vector2(-4f, -4f);
+
+        newCard.SetActive(false);
+        return newCard;
+    }
+
+
     private Sprite LoadTransparentSpriteFromDisk(string fileName)
     {
         try
@@ -2758,19 +3551,19 @@ public class DetectiveGameManager : MonoBehaviour
 
         if (boardIndex == 0) // Vikram's Board (Eldest Son)
         {
-            return cardId == "PhotoEvidence" || cardId == "WillDraft" || cardId == "EldestSonPhoto";
+            return cardId.StartsWith("B_") || cardId == "PhotoEvidence" || cardId == "WillDraft" || cardId == "EldestSonPhoto";
         }
         else if (boardIndex == 1) // Sreeja's Board (Maid)
         {
-            return cardId == "BribeEnvelope" || cardId == "StainedApron" || cardId == "MaidPhoto";
+            return cardId.StartsWith("M_") || cardId == "BribeEnvelope" || cardId == "StainedApron" || cardId == "MaidPhoto";
         }
         else if (boardIndex == 2) // Mr. Pillai's Board (Manager)
         {
-            return cardId == "LandRecord" || cardId == "RegistryLog" || cardId == "ManagerPhoto";
+            return cardId.StartsWith("MM_") || cardId == "LandRecord" || cardId == "RegistryLog" || cardId == "ManagerPhoto";
         }
         else if (boardIndex == 3) // Akhil's Board (Youngest Son) - unlockable
         {
-            return cardId == "Diary" || cardId == "Letter" || cardId == "PoisonVial" || cardId == "TeaCup" || cardId == "YoungestSonPhoto";
+            return cardId.StartsWith("Y_") || cardId == "Diary" || cardId == "Letter" || cardId == "PoisonVial" || cardId == "TeaCup" || cardId == "YoungestSonPhoto";
         }
         return false;
     }
@@ -3357,93 +4150,206 @@ public class DetectiveGameManager : MonoBehaviour
                     return (c1 == clue && c2 == suspect) || (c2 == clue && c1 == suspect);
                 }
 
+                // ==========================================
                 // Board 0: Eldest Son (Vikram)
-                if (i == 0 && Match("PhotoEvidence", "EldestSonPhoto"))
+                // ==========================================
+                if (i == 0)
                 {
-                    solvedDeductions.Add("photo_eldest");
-                    AddDiaryEntry("photo_eldest",
-                        "<color=#7EC8A0>VIKRAM'S BOARD:</color> The forensic vault photograph tells a grim story — " +
-                        "shoeprints matching <b>Vikram Rajappan</b> were found inside the cracked wall safe. " +
-                        "He clearly broke in, searching for the will before anyone else could read it.");
-                }
-                if (i == 0 && Match("WillDraft", "EldestSonPhoto"))
-                {
-                    solvedDeductions.Add("will_eldest");
-                    AddDiaryEntry("will_eldest",
-                        "<color=#7EC8A0>VIKRAM'S BOARD:</color> The will alteration draft links directly to <b>Vikram</b>. " +
-                        "Rajappan was preparing to name him sole heir — which gave Vikram both motive to protect it " +
-                        "and reason to keep his brother from knowing its contents.");
+                    if (Match("PhotoEvidence", "EldestSonPhoto"))
+                    {
+                        solvedDeductions.Add("photo_eldest");
+                        AddDiaryEntry("photo_eldest",
+                            "<color=#7EC8A0>VIKRAM'S BOARD:</color> The forensic vault photograph shows shoeprints matching " +
+                            "<b>Vikram Rajappan</b> inside the cracked wall safe. He broke in hunting for the will.");
+                    }
+                    if (Match("WillDraft", "EldestSonPhoto"))
+                    {
+                        solvedDeductions.Add("will_eldest");
+                        AddDiaryEntry("will_eldest",
+                            "<color=#7EC8A0>VIKRAM'S BOARD:</color> The will alteration draft links directly to <b>Vikram</b>. " +
+                            "Rajappan was preparing to name him sole heir — giving Vikram motive to protect it.");
+                    }
+                    if (Match("B_MC-1", "EldestSonPhoto"))
+                    {
+                        solvedDeductions.Add("b_mc_1");
+                        AddDiaryEntry("b_mc_1",
+                            "<color=#7EC8A0>VIKRAM'S BOARD:</color> The secret adoption papers in Rajappan's locker confirm that " +
+                            "<b>Akhil is not a biological son</b>. Vikram held the legal proof to disinherit his brother.");
+                    }
+                    if (Match("B_MC-2", "EldestSonPhoto"))
+                    {
+                        solvedDeductions.Add("b_mc_2");
+                        AddDiaryEntry("b_mc_2",
+                            "<color=#7EC8A0>VIKRAM'S BOARD:</color> Vikram's diary reveals boiling hatred: " +
+                            "'I despise him... I will make sure he is left with nothing.' Sibling rivalry fueled cold malice.");
+                    }
+                    if (Match("B_MC-3", "EldestSonPhoto"))
+                    {
+                        solvedDeductions.Add("b_mc_3");
+                        AddDiaryEntry("b_mc_3",
+                            "<color=#7EC8A0>VIKRAM'S BOARD:</color> The old photograph reveals that Rajappan's close associate was the " +
+                            "<b>biological father of Akhil</b>. The family legacy was built on a stolen child.");
+                    }
+                    if (Match("B_MC-4", "EldestSonPhoto"))
+                    {
+                        solvedDeductions.Add("b_mc_4");
+                        AddDiaryEntry("b_mc_4",
+                            "<color=#7EC8A0>VIKRAM'S BOARD:</color> The bankruptcy notice proves Vikram's shop collapsed with ₹45 Lakhs in debt. " +
+                            "He was facing imminent criminal insolvency unless he got his hands on the estate money.");
+                    }
+                    if (Match("B_MC-5", "EldestSonPhoto"))
+                    {
+                        solvedDeductions.Add("b_mc_5");
+                        AddDiaryEntry("b_mc_5",
+                            "<color=#7EC8A0>VIKRAM'S BOARD:</color> The lawyer's letter regarding the 50-50 inheritance split has its " +
+                            "distribution clause torn away. Vikram wanted to prevent anyone from reading the true terms.");
+                    }
                 }
 
+                // ==========================================
                 // Board 1: Maid (Sreeja)
-                if (i == 1 && Match("BribeEnvelope", "MaidPhoto"))
+                // ==========================================
+                if (i == 1)
                 {
-                    solvedDeductions.Add("bribe_maid");
-                    AddDiaryEntry("bribe_maid",
-                        "<color=#C89EFF>SREEJA'S BOARD:</color> The bribe envelope bears a chilling note — " +
-                        "'Leave the kitchen unattended between 9:00 PM and 9:15 PM.' " +
-                        "<b>Sreeja</b> received this cash that evening. Financial records show the sum was " +
-                        "withdrawn by someone connected to the family that very day.");
-                }
-                if (i == 1 && Match("StainedApron", "MaidPhoto"))
-                {
-                    solvedDeductions.Add("apron_maid");
-                    AddDiaryEntry("apron_maid",
-                        "<color=#C89EFF>SREEJA'S BOARD:</color> Laboratory analysis of the dark stains on <b>Sreeja's apron</b> " +
-                        "confirmed traces of Potassium Cyanide — the same compound that killed Rajappan. " +
-                        "She claims she spilled the tea by accident when she found him. The truth is murky.");
+                    if (Match("BribeEnvelope", "MaidPhoto"))
+                    {
+                        solvedDeductions.Add("bribe_maid");
+                        AddDiaryEntry("bribe_maid",
+                            "<color=#C89EFF>SREEJA'S BOARD:</color> The bribe envelope instructed her: " +
+                            "'Leave the kitchen unattended between 9:00 PM and 9:15 PM.' Sreeja took the cash.");
+                    }
+                    if (Match("StainedApron", "MaidPhoto"))
+                    {
+                        solvedDeductions.Add("apron_maid");
+                        AddDiaryEntry("apron_maid",
+                            "<color=#C89EFF>SREEJA'S BOARD:</color> Dark stains on <b>Sreeja's apron</b> contain traces of " +
+                            "Potassium Cyanide matching the poisoned tea cup.");
+                    }
+                    if (Match("M_MC-1", "MaidPhoto"))
+                    {
+                        solvedDeductions.Add("m_mc_1");
+                        AddDiaryEntry("m_mc_1",
+                            "<color=#C89EFF>SREEJA'S BOARD:</color> The letter from Sreeja's mother proves her father was Rajappan's cheated partner. " +
+                            "Sreeja entered the mansion not as a simple maid, but to reclaim the stolen gold!");
+                    }
+                    if (Match("M_MC-2", "MaidPhoto"))
+                    {
+                        solvedDeductions.Add("m_mc_2");
+                        AddDiaryEntry("m_mc_2",
+                            "<color=#C89EFF>SREEJA'S BOARD:</color> The letter detailing her father's love confirms he was framed and destroyed " +
+                            "by Rajappan. Generational grievance burned within her.");
+                    }
+                    if (Match("M_MC-3", "MaidPhoto"))
+                    {
+                        solvedDeductions.Add("m_mc_3");
+                        AddDiaryEntry("m_mc_3",
+                            "<color=#C89EFF>SREEJA'S BOARD:</color> The 1982 news clipping about 200 grams of looted gold reveals the true source " +
+                            "of the Rajappan fortune — stolen alongside Sreeja's father.");
+                    }
+                    if (Match("M_MC-4", "MaidPhoto"))
+                    {
+                        solvedDeductions.Add("m_mc_4");
+                        AddDiaryEntry("m_mc_4",
+                            "<color=#C89EFF>SREEJA'S BOARD:</color> The family photograph with the father cut out demonstrates the bitter shame " +
+                            "and poverty Sreeja endured because of Rajappan's betrayal.");
+                    }
+                    if (Match("M_MC-5", "MaidPhoto"))
+                    {
+                        solvedDeductions.Add("m_mc_5");
+                        AddDiaryEntry("m_mc_5",
+                            "<color=#C89EFF>SREEJA'S BOARD:</color> Mother's diary proves Rajappan took the gold, the land, and the partner's infant son. " +
+                            "Sreeja knew the darkest secrets of this household.");
+                    }
                 }
 
+                // ==========================================
                 // Board 2: Manager (Pillai)
-                if (i == 2 && Match("LandRecord", "ManagerPhoto"))
+                // ==========================================
+                if (i == 2)
                 {
-                    solvedDeductions.Add("land_manager");
-                    AddDiaryEntry("land_manager",
-                        "<color=#FFA07A>PILLAI'S BOARD:</color> The Estate Title Deed reveals a serious land dispute between " +
-                        "Rajappan and <b>Mr. Pillai</b>. Pillai stood to lose his position and face fraud charges if Rajappan " +
-                        "ordered a full audit of the estate papers. Motive for silencing his employer is clear.");
-                }
-                if (i == 2 && Match("RegistryLog", "ManagerPhoto"))
-                {
-                    solvedDeductions.Add("registry_manager");
-                    AddDiaryEntry("registry_manager",
-                        "<color=#FFA07A>PILLAI'S BOARD:</color> The Registry Ledger bears <b>Pillai's signature</b> on unauthorized " +
-                        "land deeds. When Rajappan scheduled an audit meeting to review these logs, " +
-                        "Pillai became desperate to silence or delay the inquiry at any cost.");
+                    if (Match("LandRecord", "ManagerPhoto"))
+                    {
+                        solvedDeductions.Add("land_manager");
+                        AddDiaryEntry("land_manager",
+                            "<color=#FFA07A>PILLAI'S BOARD:</color> The Title Deed reveals a severe land registry dispute. " +
+                            "Mr. Pillai faced dismissal and fraud charges if audited by Rajappan.");
+                    }
+                    if (Match("RegistryLog", "ManagerPhoto"))
+                    {
+                        solvedDeductions.Add("registry_manager");
+                        AddDiaryEntry("registry_manager",
+                            "<color=#FFA07A>PILLAI'S BOARD:</color> The Registry Ledger bears <b>Pillai's signature</b> on unauthorized " +
+                            "land transfers. Motive for silencing Rajappan before Monday's audit is glaring.");
+                    }
+                    if (Match("MM_MC-1", "ManagerPhoto"))
+                    {
+                        solvedDeductions.Add("mm_mc_1");
+                        AddDiaryEntry("mm_mc_1",
+                            "<color=#FFA07A>PILLAI'S BOARD:</color> A knife and poison bottle hidden in his bag show Pillai was armed and ready to kill! " +
+                            "Though the forensic poison in the tea differs, his deadly intent is unmasked.");
+                    }
+                    if (Match("MM_MC-2", "ManagerPhoto"))
+                    {
+                        solvedDeductions.Add("mm_mc_2");
+                        AddDiaryEntry("mm_mc_2",
+                            "<color=#FFA07A>PILLAI'S BOARD:</color> The investigative clipping on Rajappan's historical land fraud shows Pillai " +
+                            "had assembled a dossier to bring his master down.");
+                    }
+                    if (Match("MM_MC-3", "ManagerPhoto"))
+                    {
+                        solvedDeductions.Add("mm_mc_3");
+                        AddDiaryEntry("mm_mc_3",
+                            "<color=#FFA07A>PILLAI'S BOARD:</color> Pillai's father's suicide note: 'Rajappan took our land with forged papers. Live to avenge us.' " +
+                            "A son carrying out a father's dying wish.");
+                    }
+                    if (Match("MM_MC-4", "ManagerPhoto"))
+                    {
+                        solvedDeductions.Add("mm_mc_4");
+                        AddDiaryEntry("mm_mc_4",
+                            "<color=#FFA07A>PILLAI'S BOARD:</color> Pillai's research notes uncover that Rajappan took in the son of his co-conspirator. " +
+                            "Pillai realized Akhil was living a lie.");
+                    }
+                    if (Match("MM_MC-5", "ManagerPhoto"))
+                    {
+                        solvedDeductions.Add("mm_mc_5");
+                        AddDiaryEntry("mm_mc_5",
+                            "<color=#FFA07A>PILLAI'S BOARD:</color> Rajappan's name struck out in thick red ink! A hit-list note marking the victim for death.");
+                    }
                 }
 
+                // ==========================================
                 // Board 3: Youngest Son (Akhil) — unlocked board
-                if (i == 3 && Match("Diary", "YoungestSonPhoto"))
+                // ==========================================
+                if (i == 3)
                 {
-                    solvedDeductions.Add("diary_youngest");
-                    AddDiaryEntry("diary_youngest",
-                        "<color=#FF9999>AKHIL'S BOARD:</color> The personal diary is damning. Dated weeks before the murder, " +
-                        "Rajappan wrote that <b>Akhil</b> had threatened him — demanding early inheritance to settle gambling debts. " +
-                        "Rajappan stated he would write Akhil out of the will if the behavior continued.");
-                }
-                if (i == 3 && Match("Letter", "YoungestSonPhoto"))
-                {
-                    solvedDeductions.Add("letter_youngest");
-                    AddDiaryEntry("letter_youngest",
-                        "<color=#FF9999>AKHIL'S BOARD:</color> The secret adoption letter confirms a devastating truth: " +
-                        "<b>Akhil</b> has no legal birthright to the estate. When he discovered this, any hope of " +
-                        "claiming inheritance through legitimacy was destroyed — leaving desperation as his only path.");
-                }
-                if (i == 3 && Match("PoisonVial", "YoungestSonPhoto"))
-                {
-                    solvedDeductions.Add("poison_youngest");
-                    AddDiaryEntry("poison_youngest",
-                        "<color=#FF9999>AKHIL'S BOARD:</color> The cyanide vial found in the estate gardens carries " +
-                        "<b>Akhil's fingerprints</b>. Records confirm he purchased Potassium Cyanide under an alias from " +
-                        "a local chemist. The poison trail leads directly to him.");
-                }
-                if (i == 3 && Match("TeaCup", "YoungestSonPhoto"))
-                {
-                    solvedDeductions.Add("teacup_youngest");
-                    AddDiaryEntry("teacup_youngest",
-                        "<color=#FF9999>AKHIL'S BOARD:</color> Forensic swabs from the porcelain tea cup handle " +
-                        "reveal <b>Akhil's DNA</b>. He personally spiked his father's nightly tea and handed it to him. " +
-                        "The final act of betrayal, committed by the son Rajappan trusted.");
+                    if (Match("Diary", "YoungestSonPhoto"))
+                    {
+                        solvedDeductions.Add("diary_youngest");
+                        AddDiaryEntry("diary_youngest",
+                            "<color=#FF9999>AKHIL'S BOARD:</color> The personal diary is damning. Dated weeks before the murder, " +
+                            "Rajappan wrote that <b>Akhil</b> threatened him over gambling debts, warning he would disinherit him.");
+                    }
+                    if (Match("Letter", "YoungestSonPhoto"))
+                    {
+                        solvedDeductions.Add("letter_youngest");
+                        AddDiaryEntry("letter_youngest",
+                            "<color=#FF9999>AKHIL'S BOARD:</color> The adoption letter confirms: <b>Akhil has no legal birthright</b>. " +
+                            "When he found this, murder was his only avenue to secure the wealth before being cast out.");
+                    }
+                    if (Match("PoisonVial", "YoungestSonPhoto"))
+                    {
+                        solvedDeductions.Add("poison_youngest");
+                        AddDiaryEntry("poison_youngest",
+                            "<color=#FF9999>AKHIL'S BOARD:</color> The Potassium Cyanide vial carries <b>Akhil's fingerprints</b>. " +
+                            "He purchased the poison under an alias from a town chemist.");
+                    }
+                    if (Match("TeaCup", "YoungestSonPhoto"))
+                    {
+                        solvedDeductions.Add("teacup_youngest");
+                        AddDiaryEntry("teacup_youngest",
+                            "<color=#FF9999>AKHIL'S BOARD:</color> Forensic swabs from the tea cup handle reveal <b>Akhil's DNA</b>. " +
+                            "He personally spiked his father's nightly tea and handed it to him. The true killer unmasked!");
+                    }
                 }
             }
         }
@@ -3600,15 +4506,18 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void UpdateCardVisibilityState()
     {
-        string[] allManagedItems = { 
+        HashSet<string> allManagedItems = new HashSet<string> { 
             "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", 
-            "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup",
-            "BribeEnvelope", "StainedApron",
             "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" 
         };
         
+        foreach (var clue in clueDatabase)
+        {
+            allManagedItems.Add(clue.id);
+        }
+
         HashSet<string> placedOnAnyBoard = new HashSet<string>();
-        for (int i = 0; i < 4; i++) // Expanded loop to 4 suspect boards
+        for (int i = 0; i < 4; i++)
         {
             foreach (var kvp in boardStates[i].placedCardPositions)
             {
@@ -3631,11 +4540,16 @@ public class DetectiveGameManager : MonoBehaviour
 
         foreach (string id in allManagedItems)
         {
-            GameObject card = FindCardAnywhere(id);
-            if (card == null) continue;
-
             bool isClue = !id.EndsWith("Photo") && !id.StartsWith("StickyNote");
             bool isDiscovered = allowAll || !isClue || ClueManager.IsClueDiscovered(id) || placedOnAnyBoard.Contains(id);
+
+            // Ensure card exists if discovered or in test mode
+            GameObject card = FindCardAnywhere(id);
+            if (card == null && isDiscovered)
+            {
+                card = EnsureCardExists(id);
+            }
+            if (card == null) continue;
 
             if (!isDiscovered)
             {
@@ -3651,7 +4565,6 @@ public class DetectiveGameManager : MonoBehaviour
             if (placedOnActiveBoard.Contains(id))
             {
                 card.SetActive(true);
-                // No more FinalSuspect snap — accusation is via ACCUSE button, cards stay on board
                 card.transform.SetParent(GameObject.Find("Canvas").transform, false);
                 RectTransform rect = card.GetComponent<RectTransform>();
                 rect.anchorMin = new Vector2(0.5f, 0.5f);
