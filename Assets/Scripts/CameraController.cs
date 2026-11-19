@@ -26,9 +26,15 @@ public class CameraController : MonoBehaviour
     [Range(0f, 1f)]
     public float bagOffsetInterpolation = 0f; // 0 (closed) to 1 (open)
 
-    private void Start()
+    private void Awake()
     {
         cam = GetComponent<Camera>();
+        PositionCameraToBoard();
+    }
+
+    private void Start()
+    {
+        if (cam == null) cam = GetComponent<Camera>();
         PositionCameraToBoard();
     }
 
@@ -44,8 +50,18 @@ public class CameraController : MonoBehaviour
         if (suspectBoard != null)
         {
             Vector3 bPos = suspectBoard.transform.position;
-            // Frame camera directly in front of SuspectBoard
-            transform.position = new Vector3(bPos.x, bPos.y, bPos.z - 2.2f);
+            float boardX = bPos.x;
+            float boardY = bPos.y;
+            float boardZ = bPos.z;
+
+            minZ = boardZ - 3.5f;
+            maxZ = boardZ - 1.2f;
+            minX = boardX - 2.0f;
+            maxX = boardX + 2.0f;
+            minY = boardY - 1.5f;
+            maxY = boardY + 1.5f;
+
+            transform.position = new Vector3(boardX, boardY, boardZ - 2.2f);
             transform.rotation = Quaternion.identity;
         }
         else
@@ -112,15 +128,13 @@ public class CameraController : MonoBehaviour
         {
             Vector2 delta = currentMousePos - lastMousePosition;
             
-            // Convert screen delta to world movement based on distance to board
-            float distanceFactor = Mathf.Abs(transform.position.z - 5f) / 10f; // Board is at z=5
-            float moveX = -delta.x * panSpeed * 0.01f * distanceFactor;
-            float moveY = -delta.y * panSpeed * 0.01f * distanceFactor;
+            float moveX = -delta.x * panSpeed * 0.002f;
+            float moveY = -delta.y * panSpeed * 0.002f;
 
             targetPosition.x += moveX;
             targetPosition.y += moveY;
 
-            // Clamp pan boundaries
+            // Clamp pan boundaries centered on the board
             targetPosition.x = Mathf.Clamp(targetPosition.x, minX, maxX);
             targetPosition.y = Mathf.Clamp(targetPosition.y, minY, maxY);
 

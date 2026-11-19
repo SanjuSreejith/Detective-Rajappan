@@ -57,6 +57,7 @@ public class ConnectionLine : MonoBehaviour
 
         GameObject containerObj = new GameObject($"RedStringUI_{startPin?.cardName}_To_{endPin?.cardName}");
         containerObj.transform.SetParent(parentTrans, false);
+        containerObj.transform.localPosition = new Vector3(0f, 0f, -0.5f);
         containerObj.transform.SetSiblingIndex(1); // Place above board background, beneath cards
         uiContainer = containerObj.transform;
 
@@ -135,9 +136,14 @@ public class ConnectionLine : MonoBehaviour
 
     private Camera GetCanvasCamera(Canvas canvas)
     {
-        if (canvas == null) return Camera.main;
+        if (canvas == null) return DetectiveGameManager.GetBoardCamera();
         if (canvas.renderMode == RenderMode.ScreenSpaceOverlay) return null;
-        return canvas.worldCamera != null ? canvas.worldCamera : Camera.main;
+        Camera bCam = DetectiveGameManager.GetBoardCamera();
+        if (canvas.worldCamera == null || !canvas.worldCamera.isActiveAndEnabled)
+        {
+            canvas.worldCamera = bCam;
+        }
+        return canvas.worldCamera != null ? canvas.worldCamera : bCam;
     }
 
     private Vector2 WorldToCanvasPoint(RectTransform canvasRect, Canvas canvas, Camera uiCamera, Vector3 worldPos)

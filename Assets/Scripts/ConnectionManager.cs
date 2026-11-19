@@ -77,6 +77,7 @@ public class ConnectionManager : MonoBehaviour
 
         GameObject containerObj = new GameObject("TempRedStringUI");
         containerObj.transform.SetParent(parentTrans, false);
+        containerObj.transform.localPosition = new Vector3(0f, 0f, -0.5f);
         tempUIContainer = containerObj.transform;
 
         int segCount = 8;
@@ -206,10 +207,17 @@ public class ConnectionManager : MonoBehaviour
         if (canvasRect != null)
         {
             Canvas canvas = canvasRect.GetComponentInParent<Canvas>();
-            Camera uiCamera = (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay) ? canvas.worldCamera : null;
-            if (uiCamera == null && canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            Camera uiCamera = DetectiveGameManager.GetBoardCamera();
+            if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
             {
-                uiCamera = Camera.main;
+                if (canvas.worldCamera == null || !canvas.worldCamera.isActiveAndEnabled)
+                {
+                    canvas.worldCamera = uiCamera;
+                }
+                else
+                {
+                    uiCamera = canvas.worldCamera;
+                }
             }
 
             Vector3 pinWorldPos = selectedPin.GetPinTipWorldPosition();

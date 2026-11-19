@@ -2,11 +2,11 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using UIOutline = UnityEngine.UI.Outline;
+
 public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     private RectTransform rectTransform;
     private CanvasGroup canvasGroup;
-    private Vector2 offset;
     private bool wasDragged = false;
     private bool isHovered = false;
     
@@ -132,10 +132,21 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             Transform cardTitle = transform.Find("CardTitle");
             if (cardTitle != null) cardTitle.gameObject.SetActive(false);
 
+            // Synchronize layer with board canvas
+            gameObject.layer = boardCanvasObj.layer;
+            foreach (Transform child in transform)
+            {
+                child.gameObject.layer = boardCanvasObj.layer;
+            }
+
             // Position under mouse in UI/World Space using proper camera
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
             Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
-            Camera cam = (boardCanvas != null && boardCanvas.worldCamera != null) ? boardCanvas.worldCamera : Camera.main;
+            Camera cam = DetectiveGameManager.GetBoardCamera();
+            if (boardCanvas != null)
+            {
+                boardCanvas.worldCamera = cam;
+            }
 
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
@@ -145,6 +156,9 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             ))
             {
                 rectTransform.anchoredPosition = localPoint;
+                Vector3 lp = rectTransform.localPosition;
+                lp.z = 0f;
+                rectTransform.localPosition = lp;
             }
         }
     }
@@ -156,7 +170,15 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         {
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
             Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
-            Camera cam = (boardCanvas != null && boardCanvas.worldCamera != null) ? boardCanvas.worldCamera : Camera.main;
+            Camera cam = DetectiveGameManager.GetBoardCamera();
+            if (boardCanvas != null && (boardCanvas.worldCamera == null || !boardCanvas.worldCamera.isActiveAndEnabled))
+            {
+                boardCanvas.worldCamera = cam;
+            }
+            else if (boardCanvas != null && boardCanvas.worldCamera != null)
+            {
+                cam = boardCanvas.worldCamera;
+            }
 
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
@@ -166,6 +188,9 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             ))
             {
                 rectTransform.anchoredPosition = localPoint;
+                Vector3 lp = rectTransform.localPosition;
+                lp.z = 0f;
+                rectTransform.localPosition = lp;
             }
         }
 
