@@ -41,14 +41,10 @@ public static class DetectiveBoardDebugger
             Debug.LogError("[Debugger] Main Camera not found!");
         }
 
-        GameObject board = GameObject.Find("SuspectBoard");
+        GameObject board = DetectiveGameManager.GetBoardObject();
         if (board != null)
         {
-            Debug.Log($"[Debugger] SuspectBoard position: {board.transform.position}, scale: {board.transform.localScale}");
-        }
-        else
-        {
-            Debug.LogError("[Debugger] SuspectBoard not found!");
+            Debug.Log($"[Debugger] Corkboard UI found: {board.name}, position: {board.transform.position}");
         }
 
         GameObject canvas = DetectiveGameManager.GetBoardObject();
