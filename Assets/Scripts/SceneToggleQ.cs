@@ -18,7 +18,6 @@ public class SceneToggleQ : MonoBehaviour
 
     [Header("Trigger Settings")]
     [SerializeField] private string playerTag = "Player";
-    [SerializeField] private bool allowHotkeyEverywhere = true;
 
     [Header("Objects That Must Stay Active")]
     [SerializeField] private GameObject[] objectsToKeepActive;
@@ -140,8 +139,8 @@ public class SceneToggleQ : MonoBehaviour
             return;
         }
 
-        // Opening is allowed in trigger or anywhere if hotkey enabled
-        if (isPlayerInsideTrigger || allowHotkeyEverywhere)
+        // Opening is strictly restricted to the trigger area.
+        if (isPlayerInsideTrigger)
         {
             OpenBoardView();
         }
@@ -233,10 +232,8 @@ public class SceneToggleQ : MonoBehaviour
 
     public void OpenBoardView()
     {
-        if (isLoadingScene || isBoardOpen)
-            return;
-
-        if (!isPlayerInsideTrigger && !allowHotkeyEverywhere)
+        // Absolute restriction: player must be inside trigger.
+        if (isLoadingScene || isBoardOpen || !isPlayerInsideTrigger)
             return;
 
         ResolveGameplaySceneName();
@@ -257,7 +254,7 @@ public class SceneToggleQ : MonoBehaviour
     private IEnumerator LoadBoardAdditivelyAndOpen()
     {
         // Recheck before loading
-        if (!isPlayerInsideTrigger && !allowHotkeyEverywhere)
+        if (!isPlayerInsideTrigger)
             yield break;
 
         isLoadingScene = true;
@@ -283,7 +280,7 @@ public class SceneToggleQ : MonoBehaviour
         yield return null;
 
         // Recheck after scene loading
-        if (!isPlayerInsideTrigger && !allowHotkeyEverywhere)
+        if (!isPlayerInsideTrigger)
         {
             Scene boardScene = SceneManager.GetSceneByName(boardSceneName);
 
@@ -317,12 +314,6 @@ public class SceneToggleQ : MonoBehaviour
     {
         if (isLoadingScene || !isBoardOpen)
             return;
-
-        // Save board state before closing
-        if (DetectiveGameManager.Instance != null)
-        {
-            DetectiveGameManager.Instance.SaveDetectiveBoard();
-        }
 
         ResetGameTime();
         ResolveGameplaySceneName();
@@ -410,17 +401,9 @@ public class SceneToggleQ : MonoBehaviour
                     DetectiveGameManager.Instance.SyncDiscoveredClues();
                 }
             }
-            else
+            else if (boardCamera != null)
             {
-                if (DetectiveGameManager.Instance != null)
-                {
-                    DetectiveGameManager.Instance.SaveDetectiveBoard();
-                }
-
-                if (boardCamera != null)
-                {
-                    boardCamera.enabled = false;
-                }
+                boardCamera.enabled = false;
             }
         }
 

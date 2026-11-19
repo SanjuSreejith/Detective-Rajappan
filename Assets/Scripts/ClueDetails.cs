@@ -10,6 +10,9 @@ public class ClueData
     public string shortDescription;
     [TextArea(6, 12)]
     public string detailedTranscript; // Reading diary page or suspect biography
+    public string discoveryLocation;  // Location where item was found (e.g. "Master Bedroom Desk")
+    [TextArea(3, 5)]
+    public string detectiveNotes;     // Rajappan's personal deduction/investigation notes
     public Sprite artwork;         // Reference to generated high-res image
     public bool isSuspect;         // True for suspects, false for evidence
 }

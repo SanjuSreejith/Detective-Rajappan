@@ -389,7 +389,7 @@ public class PickupManager : MonoBehaviour
         if (!string.IsNullOrEmpty(clueId))
         {
             ClueManager.RecordClueDiscovered(clueId);
-            TriggerNotification($"[✓] Clue Discovered: {itemName}", "Press [Tab] or [Q] to inspect on Detective Board");
+            TriggerNotification($"[✓] Clue Discovered: {itemName}", "Recorded in Book of Detective & Detective Board");
         }
         else
         {

@@ -8705,7 +8705,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6909767326194885092, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6934691221691467706, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: targetCamera
@@ -40133,7 +40133,8 @@ MonoBehaviour:
   boardSceneName: D Board
   playerMovement: {fileID: 3795147744825152742}
   playerTag: Player
-  objectsToKeepActive: []
+  objectsToKeepActive:
+  - {fileID: 1131278142}
   useSlowMotionOnBoard: 0
   thinkingTimeScale: 1
 --- !u!114 &7500000000000000005

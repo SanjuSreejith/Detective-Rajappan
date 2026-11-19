@@ -494,6 +494,7 @@ public class DetectiveGameManager : MonoBehaviour
         var discovered = ClueManager.GetDiscoveredClues();
         if (discovered == null || discovered.Count == 0) return;
 
+        bool newDiaryEntry = false;
         foreach (string clueId in discovered)
         {
             GameObject card = FindCardAnywhere(clueId);
@@ -504,9 +505,22 @@ public class DetectiveGameManager : MonoBehaviour
                 outline.effectColor = new Color(1f, 0.84f, 0.0f, 0.95f); // Rich gold highlight
                 outline.effectDistance = new Vector2(3.5f, -3.5f);
             }
+
+            string diaryKey = "clue_discovery_" + clueId;
+            if (!loggedConnections.Contains(diaryKey))
+            {
+                AddClueDiscoveryToDiary(clueId);
+                newDiaryEntry = true;
+            }
         }
 
-        Debug.Log($"[DetectiveGameManager] Synced {discovered.Count} discovered clues into Detective Board.");
+        if (newDiaryEntry)
+        {
+            RefreshDiaryDisplay();
+            SaveDetectiveBoard();
+        }
+
+        Debug.Log($"[DetectiveGameManager] Synced {discovered.Count} discovered clues into Detective Board & Book of Detective.");
     }
 
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
@@ -527,6 +541,13 @@ public class DetectiveGameManager : MonoBehaviour
             Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.T))
         {
             ToggleTestMode();
+        }
+
+        // Book of Detective / Notebook hotkey: B or N
+        if ((UnityEngine.InputSystem.Keyboard.current != null && (UnityEngine.InputSystem.Keyboard.current.bKey.wasPressedThisFrame || UnityEngine.InputSystem.Keyboard.current.nKey.wasPressedThisFrame)) ||
+            Input.GetKeyDown(KeyCode.B) || Input.GetKeyDown(KeyCode.N))
+        {
+            ToggleNotebook();
         }
 
         // Handle notification fade out
@@ -575,6 +596,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Victim's Personal Diary",
             shortDescription = "A private journal belonging to Mr. Rajappan. Found hidden in his bedroom desk.",
             detailedTranscript = "Entry dated May 24th:\n\"My adopted youngest son, Akhil, threatened me again last night. He screamed that if I don't give him his inheritance early to pay his debts, he will make me pay. I am locking the vault. If he continues this behavior, I will write him out of the will completely.\"",
+            discoveryLocation = "Master Bedroom Desk",
+            detectiveNotes = "A father's fear preserved in his own ink. Akhil had both the desperation and the deadline.",
             artwork = LoadSpriteSecure("diary"),
             isSuspect = false
         });
@@ -585,6 +608,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Estate Title Deed",
             shortDescription = "Official land record showing ownership of Rajappan's 100-acre rubber plantation.",
             detailedTranscript = "Document shows a major dispute between Mr. Rajappan and his Manager, Mr. Pillai, regarding land registry errors. Mr. Pillai stood to lose his job and face fraud charges if Rajappan audited the estate papers.",
+            discoveryLocation = "Estate Office Filing Cabinet",
+            detectiveNotes = "If Rajappan lived to see Monday's audit, Pillai would have traded his manager's desk for a prison cell.",
             artwork = LoadSpriteSecure("land_record"),
             isSuspect = false
         });
@@ -595,6 +620,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Crime Scene Photo - Vault",
             shortDescription = "A forensic photo of the wall safe in Rajappan's study. The lock is cracked open.",
             detailedTranscript = "The main safe was forced open. Inside lay a copy of Rajappan's will. Forensic analysis shows shoeprints matching Vikram (the Eldest Son), who broke in seeking to secure the inheritance before his brother could.",
+            discoveryLocation = "Master Study Wall Safe",
+            detectiveNotes = "Vikram was in that room hunting for the will draft before the body was even cold.",
             artwork = LoadSpriteSecure("photo_evidence"),
             isSuspect = false
         });
@@ -605,6 +632,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Secret Adoption Letter",
             shortDescription = "An old correspondence letter found in a locked lockbox in the attic.",
             detailedTranscript = "The letter confirms a secret adoption:\n\"Dear Rajappan, the child has been delivered to your mansion. You must never let the boy know he is adopted. It would break his pride, but legally, he has no birthright to your estate.\"\nThe adoption papers name Akhil (the Youngest Son) as the child.",
+            discoveryLocation = "Attic Trunk Lockbox",
+            detectiveNotes = "The dark secret Akhil was never supposed to find. Without blood relation, the entire family estate slips away from him.",
             artwork = LoadSpriteSecure("letter"),
             isSuspect = false
         });
@@ -615,6 +644,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Eldest Son - Vikram Rajappan",
             shortDescription = "The firstborn son. He was deep in debt and stood to inherit the family mansion.",
             detailedTranscript = "Vikram admits to breaking into the safe to find the will. He wanted to make sure he wasn't being disinherited in favor of his younger brother, but he claims he did not poison his father.",
+            discoveryLocation = "Mansion Living Room",
+            detectiveNotes = "Greedy, panicked, and broke — but did he have the stomach for cold-blooded poisoning?",
             artwork = LoadSpriteSecure("eldest_son"),
             isSuspect = true
         });
@@ -625,6 +656,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Youngest Son - Akhil Rajappan",
             shortDescription = "The youngest child. Known for reckless behavior and heavy gambling.",
             detailedTranscript = "Akhil was desperate for money to clear gambling debts. He recently discovered the secret adoption letter, realizing he had no birthright to the estate. When his father threatened to cut him off, Akhil poisoned his father to get the inheritance immediately.",
+            discoveryLocation = "Estate Porch / Grounds",
+            detectiveNotes = "Reckless, cornered by debt sharks, and harboring bitter resentment. He had everything to lose.",
             artwork = LoadSpriteSecure("youngest_son"),
             isSuspect = true
         });
@@ -635,6 +668,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Estate Manager - Mr. Pillai",
             shortDescription = "The long-time business manager of Rajappan's rubber estate.",
             detailedTranscript = "Mr. Pillai was accused of transferring land registry rights. He claims it was a bookkeeping error and that he was framing no one, but he remains a key suspect for fraud.",
+            discoveryLocation = "Estate Plantation Office",
+            detectiveNotes = "Quiet, meticulous, and sitting on forged deed ledgers. Motive for silencing his boss is glaring.",
             artwork = LoadSpriteSecure("manager"),
             isSuspect = true
         });
@@ -645,6 +680,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "House Maid - Sreeja",
             shortDescription = "The personal maid who served the poisoned tea.",
             detailedTranscript = "Sreeja prepared the nightly tea as usual. She claims the kitchen was left unattended, leaving an opportunity for anyone to add the poison.",
+            discoveryLocation = "Mansion Kitchen",
+            detectiveNotes = "Terrified of speaking out. Someone bought her silence or manipulated her routine.",
             artwork = LoadSpriteSecure("maid"),
             isSuspect = true
         });
@@ -655,6 +692,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Cyanide Vial",
             shortDescription = "An empty glass vial with poison residue, found discarded in the estate gardens.",
             detailedTranscript = "Chemical analysis confirms traces of Potassium Cyanide. Fingerprints on the glass match Akhil (the Youngest Son), who bought it under an alias from a local chemist.",
+            discoveryLocation = "Estate Garden Flowerbed",
+            detectiveNotes = "Tossed hastily into the shrubs after the poisoning. The chemist in town will seal his fate.",
             artwork = LoadSpriteSecure("poison_vial"),
             isSuspect = false
         });
@@ -665,6 +704,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Will Alteration Draft",
             shortDescription = "A draft document found on the victim's desk, preparing to change his estate heirs.",
             detailedTranscript = "The draft shows Rajappan intended to alter his will: \"I hereby disinherit my youngest son, Akhil, due to his reckless debts, and name my eldest son, Vikram, as sole heir.\" Vikram found this draft in the safe, giving him relief, but Akhil saw it and acted quickly before it could be signed.",
+            discoveryLocation = "Master Study Desk",
+            detectiveNotes = "This draft was a death warrant. It gave Vikram everything to gain, and Akhil everything to lose.",
             artwork = LoadSpriteSecure("will_draft"),
             isSuspect = false
         });
@@ -675,6 +716,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Registry Ledger Log",
             shortDescription = "An audit log of the estate registry showing signatures of land transfers.",
             detailedTranscript = "The registry log documents that Mr. Pillai (Manager) signed off on unauthorized land deeds. When Mr. Rajappan scheduled a meeting to audit this log, Mr. Pillai became desperate to stall or silence him.",
+            discoveryLocation = "Estate Main Office Desk",
+            detectiveNotes = "Clumsy attempts to overwrite the ledger with correction fluid. The paper trail doesn't lie.",
             artwork = LoadSpriteSecure("registry_log"),
             isSuspect = false
         });
@@ -685,6 +728,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Poisoned Tea Cup",
             shortDescription = "The porcelain tea cup the victim drank from prior to his death.",
             detailedTranscript = "Forensics found high concentrations of Potassium Cyanide mixed with the tea. Forensic swabs show Akhil's DNA on the cup handle, indicating he personally spiked his father's tea and handed it to him.",
+            discoveryLocation = "Master Study Side Table",
+            detectiveNotes = "A father's nightly ritual turned into his execution. Slipped in by the son he trusted.",
             artwork = LoadSpriteSecure("tea_cup"),
             isSuspect = false
         });
@@ -695,6 +740,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Bribe Envelope",
             shortDescription = "An envelope containing substantial cash and a brief note to leave the kitchen.",
             detailedTranscript = "The note reads: 'Leave the kitchen unattended between 9:00 PM and 9:15 PM tonight. No questions asked.' Sreeja (the Maid) received this envelope in secret. Financial records reveal Akhil (the Youngest Son) withdrew this exact cash sum earlier that day, proving he bribed the maid to clear his path to poison the tea.",
+            discoveryLocation = "Maid Quarters Locker",
+            detectiveNotes = "Someone paid good money to buy fifteen minutes of empty silence in the kitchen.",
             artwork = LoadSpriteSecure("bribe_envelope"),
             isSuspect = false
         });
@@ -705,6 +752,8 @@ public class DetectiveGameManager : MonoBehaviour
             displayName = "Stained Apron",
             shortDescription = "Sreeja's maid apron, stained with dark tea residue.",
             detailedTranscript = "Chemical analysis of the dark stains confirms they contain high concentrations of Potassium Cyanide matching the poisoned tea cup. Sreeja claims she spilled the tea accidentally when finding Rajappan collapsed, but her fear of disinheritance or suspicion kept her quiet about the spilled poison.",
+            discoveryLocation = "Kitchen Wash Area",
+            detectiveNotes = "Spilled in panic or clumsy handling? Sreeja's silence helped the killer, even if she didn't pour the poison.",
             artwork = LoadSpriteSecure("stained_apron"),
             isSuspect = false
         });
@@ -2202,6 +2251,40 @@ public class DetectiveGameManager : MonoBehaviour
     // ─── Detective Diary ──────────────────────────────────────────────────────
 
     /// <summary>
+    /// Logs a discovered physical evidence item into the Book of Detective (Diary).
+    /// </summary>
+    public void AddClueDiscoveryToDiary(string clueId)
+    {
+        if (string.IsNullOrEmpty(clueId)) return;
+        string key = "clue_discovery_" + clueId;
+        if (loggedConnections.Contains(key)) return;
+
+        ClueData clue = null;
+        if (clueLookup.ContainsKey(clueId))
+            clue = clueLookup[clueId];
+        else
+            clue = clueDatabase.Find(c => c.id == clueId);
+
+        if (clue == null) return;
+
+        string locationText = !string.IsNullOrEmpty(clue.discoveryLocation)
+            ? $"<i><color=#554433>Location: {clue.discoveryLocation}</color></i>\n\n"
+            : "";
+
+        string noteText = !string.IsNullOrEmpty(clue.detectiveNotes)
+            ? $"\n\n<b><color=#8B0000>Rajappan's Note:</color></b> \"{clue.detectiveNotes}\""
+            : "";
+
+        string entry = $"<b><color=#7A2E12>─── [EVIDENCE DOSSIER] ───</color></b>\n" +
+                       $"<b><color=#1A1A1A>{clue.displayName.ToUpper()}</color></b>\n\n" +
+                       locationText +
+                       $"{clue.detailedTranscript}" +
+                       noteText;
+
+        AddDiaryEntry(key, entry);
+    }
+
+    /// <summary>
     /// Logs a new narrative entry to the detective diary (deduplication-safe).
     /// </summary>
     private void AddDiaryEntry(string key, string narrativeEntry)
@@ -2220,6 +2303,18 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void RefreshDiaryDisplay()
     {
+        if (notebookLogText != null)
+        {
+            if (diaryEntries.Count == 0)
+            {
+                notebookLogText.text = "<b><color=#D4AF37>─── BOOK OF DETECTIVE ───</color></b>\n\n<color=#888888><i>No case entries recorded yet. Investigate the estate to discover physical evidence and clues...</i></color>";
+            }
+            else
+            {
+                notebookLogText.text = string.Join("\n\n<color=#D4AF37>───────────────────────────</color>\n\n", diaryEntries);
+            }
+        }
+
         if (diaryLeftPageText == null || diaryRightPageText == null) return;
 
         int totalItems = diaryEntries.Count;
@@ -2233,11 +2328,11 @@ public class DetectiveGameManager : MonoBehaviour
         int leftIndex = diaryCurrentPage * 2;
         if (leftIndex < totalItems)
         {
-            diaryLeftPageText.text = diaryEntries[leftIndex];
+            diaryLeftPageText.text = diaryEntries[leftIndex] + $"\n\n<align=center><size=13><color=#8B7355>— Page {leftIndex + 1} of {Mathf.Max(1, totalItems)} —</color></size></align>";
         }
         else if (leftIndex == 0)
         {
-            diaryLeftPageText.text = "<b><color=#4A3823>─── DETECTIVE DIARY ───</color></b>\n\n<color=#665544><i>No entries recorded yet. Begin your investigation...</i></color>";
+            diaryLeftPageText.text = "<b><color=#4A3823>─── BOOK OF DETECTIVE ───</color></b>\n\n<color=#665544><i>No entries recorded yet. Investigate the estate and store clues [F] to document evidence here...</i></color>";
         }
         else
         {
@@ -2248,7 +2343,7 @@ public class DetectiveGameManager : MonoBehaviour
         int rightIndex = leftIndex + 1;
         if (rightIndex < totalItems)
         {
-            diaryRightPageText.text = diaryEntries[rightIndex];
+            diaryRightPageText.text = diaryEntries[rightIndex] + $"\n\n<align=center><size=13><color=#8B7355>— Page {rightIndex + 1} of {Mathf.Max(1, totalItems)} —</color></size></align>";
         }
         else
         {
@@ -2259,7 +2354,7 @@ public class DetectiveGameManager : MonoBehaviour
         if (!string.IsNullOrEmpty(accusedSuspectId) && diaryCurrentPage == maxPages - 1)
         {
             string suspName = clueLookup.ContainsKey(accusedSuspectId) ? clueLookup[accusedSuspectId].displayName : accusedSuspectId;
-            string accuseStr = $"\n\n<color=#FF4444><b>⚖ FORMAL ACCUSATION:</b></color>\nDetective formally accuses <b>{suspName}</b> as the prime suspect in this murder.\n";
+            string accuseStr = $"\n\n<color=#FF4444><b>⚖ FORMAL ACCUSATION:</b></color>\nDetective Rajappan formally accuses <b>{suspName}</b> as the prime suspect in this murder.\n";
             
             if (rightIndex < totalItems)
             {
