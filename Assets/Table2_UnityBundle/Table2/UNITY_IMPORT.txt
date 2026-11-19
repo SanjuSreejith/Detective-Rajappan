@@ -1,0 +1,7 @@
+Table2 - Unity import
+1. Drag the FBX and Textures folder into your Unity Assets folder.
+2. Select the normal texture and set Texture Type to Normal map if Unity did not detect it.
+3. Assign Base Color, Normal, Ambient Occlusion, and Emission maps to your project's shader.
+4. If MetallicSmoothness.png is present, channels are R = Metallic, G = Ambient Occlusion (white when absent), B = unused, A = Smoothness (inverted Roughness). URP can use this for Metallic and Occlusion; Standard uses R/A and the separate AO map.
+5. Use Reflection Probes or planar reflections for mirrors; Metallic=1 alone does not create a scene reflection.
+The FBX contains the selected source mesh objects and puts the shared atlas UVs in UV0.
