@@ -431,7 +431,28 @@ public class DetectiveGameManager : MonoBehaviour
         SetupBoardElements();
         SetupCamera();
         UpdateCardVisibilityState();
+        SyncDiscoveredClues();
         ShowToast("Welcome, Detective. Connect clues to suspects using pins. Click DETECTIVE DIARY for your case notes. Use ACCUSE to name your suspect!");
+    }
+
+    public void SyncDiscoveredClues()
+    {
+        var discovered = ClueManager.GetDiscoveredClues();
+        if (discovered == null || discovered.Count == 0) return;
+
+        foreach (string clueId in discovered)
+        {
+            GameObject card = GameObject.Find(clueId);
+            if (card != null)
+            {
+                UIOutline outline = card.GetComponent<UIOutline>();
+                if (outline == null) outline = card.AddComponent<UIOutline>();
+                outline.effectColor = new Color(1f, 0.84f, 0.0f, 0.95f); // Rich gold highlight
+                outline.effectDistance = new Vector2(3.5f, -3.5f);
+            }
+        }
+
+        Debug.Log($"[DetectiveGameManager] Synced {discovered.Count} discovered clues into Detective Board.");
     }
 
     private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
@@ -439,6 +460,7 @@ public class DetectiveGameManager : MonoBehaviour
         if (scene.name == "D Board")
         {
             InitializeGame();
+            SyncDiscoveredClues();
         }
     }
 

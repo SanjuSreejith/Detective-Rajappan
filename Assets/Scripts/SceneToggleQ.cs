@@ -9,18 +9,22 @@ public class SceneToggleQ : MonoBehaviour
     public static SceneToggleQ Instance;
 
     [Header("Scenes")]
-    [SerializeField] private string nithinSceneName = "Nithin";
+    [SerializeField] private string gameplaySceneName = "";
     [SerializeField] private string boardSceneName = "D Board";
 
     [Header("Player")]
     [SerializeField] private DetectiveMovement playerMovement;
 
-    [Header("Trigger Settings")]
+    [Header("Trigger & Hotkey Settings")]
     [SerializeField] private string playerTag = "Player";
+    [SerializeField] private bool allowHotkeyEverywhere = true;
 
     [Header("Objects That Must Stay Active")]
-    [Tooltip("Drag Canvas, UIManager, or other objects that must not be disabled.")]
     [SerializeField] private GameObject[] objectsToKeepActive;
+
+    [Header("Time Scale")]
+    [SerializeField] private bool useSlowMotionOnBoard = false;
+    [SerializeField, Range(0.1f, 1f)] private float thinkingTimeScale = 1f;
 
     private bool isBoardOpen = false;
     private bool isLoadingScene = false;
@@ -28,6 +32,7 @@ public class SceneToggleQ : MonoBehaviour
 
     private Camera playerCamera;
     private Camera boardCamera;
+    private float originalFixedDeltaTime;
 
     private void Awake()
     {
@@ -38,13 +43,16 @@ public class SceneToggleQ : MonoBehaviour
         }
 
         Instance = this;
-
-        // Keep this controller alive between scene changes.
         DontDestroyOnLoad(gameObject);
+
+        originalFixedDeltaTime = Time.fixedDeltaTime;
+
+        ResolveGameplaySceneName();
     }
 
     private void Start()
     {
+        ResolveGameplaySceneName();
         FindPlayerReferences();
 
         Scene currentScene = SceneManager.GetActiveScene();
@@ -52,14 +60,28 @@ public class SceneToggleQ : MonoBehaviour
         if (currentScene.name == boardSceneName)
         {
             isBoardOpen = true;
-
             SetupBoardCamera();
             SetCursorForBoard(true);
         }
         else
         {
             isBoardOpen = false;
+            ResetGameTime();
             SetCursorForBoard(false);
+        }
+    }
+
+    private void ResolveGameplaySceneName()
+    {
+        Scene active = SceneManager.GetActiveScene();
+        if (active.name != boardSceneName)
+        {
+            if (string.IsNullOrEmpty(gameplaySceneName) ||
+                gameplaySceneName == "Nithin" ||
+                gameplaySceneName == "MainWorld")
+            {
+                gameplaySceneName = active.name;
+            }
         }
     }
 
@@ -68,30 +90,68 @@ public class SceneToggleQ : MonoBehaviour
         if (isLoadingScene)
             return;
 
-        if (Keyboard.current == null)
+        bool togglePressed = false;
+
+        // Check New Input System
+        if (Keyboard.current != null)
+        {
+            togglePressed = Keyboard.current.qKey.wasPressedThisFrame ||
+                            Keyboard.current.tabKey.wasPressedThisFrame;
+        }
+
+        // Fallback to legacy input
+        if (!togglePressed)
+        {
+            togglePressed = Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.Tab);
+        }
+
+        if (!togglePressed)
             return;
 
-        if (!Keyboard.current.qKey.wasPressedThisFrame)
+        ToggleBoard();
+    }
+
+    public void ToggleBoard()
+    {
+        if (isLoadingScene)
             return;
 
-        // Closing is allowed from anywhere while D Board is open.
         if (isBoardOpen)
         {
             CloseBoardView();
-            return;
         }
-
-        // Opening is allowed only inside the trigger.
-        if (!isPlayerInsideTrigger)
+        else if (isPlayerInsideTrigger || allowHotkeyEverywhere)
         {
-            Debug.Log(
-                "[SceneToggleQ] Enter the board trigger before pressing Q."
-            );
-
-            return;
+            OpenBoardView();
         }
+        else
+        {
+            Debug.Log("[SceneToggleQ] Enter the detective board trigger or interact to open.");
+        }
+    }
 
-        OpenBoardView();
+    // ==================================================
+    // TIME MANAGEMENT
+    // ==================================================
+
+    private void ApplyTimeScale(bool boardOpen)
+    {
+        if (boardOpen && useSlowMotionOnBoard)
+        {
+            Time.timeScale = thinkingTimeScale;
+            Time.fixedDeltaTime = originalFixedDeltaTime * thinkingTimeScale;
+        }
+        else
+        {
+            ResetGameTime();
+        }
+    }
+
+    private void ResetGameTime()
+    {
+        Time.timeScale = 1f;
+        if (originalFixedDeltaTime > 0f)
+            Time.fixedDeltaTime = originalFixedDeltaTime;
     }
 
     // ==================================================
@@ -104,8 +164,7 @@ public class SceneToggleQ : MonoBehaviour
             return;
 
         isPlayerInsideTrigger = true;
-
-        Debug.Log("[SceneToggleQ] Player entered the board trigger.");
+        Debug.Log("[SceneToggleQ] Player entered board trigger zone.");
     }
 
     private void OnTriggerExit(Collider other)
@@ -114,8 +173,7 @@ public class SceneToggleQ : MonoBehaviour
             return;
 
         isPlayerInsideTrigger = false;
-
-        Debug.Log("[SceneToggleQ] Player left the board trigger.");
+        Debug.Log("[SceneToggleQ] Player exited board trigger zone.");
     }
 
     // ==================================================
@@ -127,14 +185,11 @@ public class SceneToggleQ : MonoBehaviour
         if (isLoadingScene || isBoardOpen)
             return;
 
-        if (!isPlayerInsideTrigger)
-        {
-            Debug.Log(
-                "[SceneToggleQ] Cannot open board outside the trigger."
-            );
-
+        if (!isPlayerInsideTrigger && !allowHotkeyEverywhere)
             return;
-        }
+
+        ResolveGameplaySceneName();
+        ResetGameTime();
 
         Scene boardScene = SceneManager.GetSceneByName(boardSceneName);
 
@@ -151,30 +206,30 @@ public class SceneToggleQ : MonoBehaviour
     private IEnumerator LoadBoardAdditivelyAndOpen()
     {
         isLoadingScene = true;
-
-        Debug.Log(
-            $"[SceneToggleQ] Loading '{boardSceneName}' additively..."
-        );
+        ResetGameTime();
 
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(
             boardSceneName,
             LoadSceneMode.Additive
         );
 
+        if (asyncLoad == null)
+        {
+            Debug.LogError($"[SceneToggleQ] Failed to load additive scene: {boardSceneName}");
+            isLoadingScene = false;
+            yield break;
+        }
+
         while (!asyncLoad.isDone)
         {
             yield return null;
         }
 
-        Debug.Log(
-            $"[SceneToggleQ] '{boardSceneName}' loaded additively."
-        );
-
         yield return null;
 
         SetBoardActiveState(true);
-
         isLoadingScene = false;
+        Debug.Log("[SceneToggleQ] Detective Board loaded & opened.");
     }
 
     // ==================================================
@@ -183,14 +238,17 @@ public class SceneToggleQ : MonoBehaviour
 
     public void CloseBoardView()
     {
-        if (isLoadingScene)
+        if (isLoadingScene || !isBoardOpen)
             return;
 
-        Scene nithinScene = SceneManager.GetSceneByName(nithinSceneName);
+        ResetGameTime();
+        ResolveGameplaySceneName();
 
-        if (!nithinScene.isLoaded)
+        Scene gpScene = SceneManager.GetSceneByName(gameplaySceneName);
+
+        if (!gpScene.isLoaded)
         {
-            StartCoroutine(LoadNithinAdditivelyAndCloseBoard());
+            StartCoroutine(LoadGameplayAdditivelyAndCloseBoard());
         }
         else
         {
@@ -198,18 +256,22 @@ public class SceneToggleQ : MonoBehaviour
         }
     }
 
-    private IEnumerator LoadNithinAdditivelyAndCloseBoard()
+    private IEnumerator LoadGameplayAdditivelyAndCloseBoard()
     {
         isLoadingScene = true;
-
-        Debug.Log(
-            $"[SceneToggleQ] Loading '{nithinSceneName}' additively..."
-        );
+        ResetGameTime();
 
         AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(
-            nithinSceneName,
+            gameplaySceneName,
             LoadSceneMode.Additive
         );
+
+        if (asyncLoad == null)
+        {
+            Debug.LogError($"[SceneToggleQ] Failed to reload gameplay scene: {gameplaySceneName}");
+            isLoadingScene = false;
+            yield break;
+        }
 
         while (!asyncLoad.isDone)
         {
@@ -219,8 +281,8 @@ public class SceneToggleQ : MonoBehaviour
         yield return null;
 
         SetBoardActiveState(false);
-
         isLoadingScene = false;
+        Debug.Log("[SceneToggleQ] Returned to gameplay scene: " + gameplaySceneName);
     }
 
     // ==================================================
@@ -230,30 +292,32 @@ public class SceneToggleQ : MonoBehaviour
     private void SetBoardActiveState(bool open)
     {
         isBoardOpen = open;
+        ApplyTimeScale(open);
 
         Scene boardScene = SceneManager.GetSceneByName(boardSceneName);
-        Scene nithinScene = SceneManager.GetSceneByName(nithinSceneName);
+        Scene gpScene = SceneManager.GetSceneByName(gameplaySceneName);
 
         // --------------------------------------------------
-        // 1. Toggle D Board root objects
+        // BOARD SCENE OBJECTS
         // --------------------------------------------------
-
         if (boardScene.isLoaded)
         {
-            GameObject[] boardRootObjects =
-                boardScene.GetRootGameObjects();
-
-            foreach (GameObject rootObj in boardRootObjects)
+            GameObject[] boardRoots = boardScene.GetRootGameObjects();
+            foreach (GameObject rootObj in boardRoots)
             {
-                if (rootObj == null)
-                    continue;
-
+                if (rootObj == null) continue;
                 rootObj.SetActive(open);
             }
 
             if (open)
             {
                 SetupBoardCamera();
+                SceneManager.SetActiveScene(boardScene);
+
+                if (DetectiveGameManager.Instance != null)
+                {
+                    DetectiveGameManager.Instance.SyncDiscoveredClues();
+                }
             }
             else if (boardCamera != null)
             {
@@ -262,30 +326,32 @@ public class SceneToggleQ : MonoBehaviour
         }
 
         // --------------------------------------------------
-        // 2. Toggle Nithin root objects
+        // GAMEPLAY SCENE OBJECTS
         // --------------------------------------------------
-
-        if (nithinScene.isLoaded)
+        if (gpScene.isLoaded)
         {
-            GameObject[] nithinRootObjects =
-                nithinScene.GetRootGameObjects();
-
-            foreach (GameObject rootObj in nithinRootObjects)
+            if (!open)
             {
-                if (rootObj == null)
-                    continue;
+                SceneManager.SetActiveScene(gpScene);
+            }
 
-                /*
-                 * Never disable the persistent SceneToggleQ object.
-                 */
-                if (rootObj == gameObject)
-                    continue;
+            GameObject[] gpRoots = gpScene.GetRootGameObjects();
+            foreach (GameObject rootObj in gpRoots)
+            {
+                if (rootObj == null) continue;
 
-                /*
-                 * Keep Canvas, UIManager, and other assigned
-                 * objects active.
-                 */
+                // Never disable this persistent controller
+                if (rootObj == gameObject) continue;
+
+                // Keep designated objects active
                 if (ShouldKeepObjectActive(rootObj))
+                {
+                    rootObj.SetActive(true);
+                    continue;
+                }
+
+                // Never deactivate the Player root GameObject
+                if (rootObj.CompareTag(playerTag) || rootObj.name == "Player")
                 {
                     rootObj.SetActive(true);
                     continue;
@@ -296,9 +362,8 @@ public class SceneToggleQ : MonoBehaviour
         }
 
         // --------------------------------------------------
-        // 3. Toggle player movement and camera
+        // PLAYER COMPONENTS
         // --------------------------------------------------
-
         FindPlayerReferences();
 
         if (playerMovement != null)
@@ -311,103 +376,64 @@ public class SceneToggleQ : MonoBehaviour
             playerCamera.enabled = !open;
         }
 
-        // --------------------------------------------------
-        // 4. Audio listeners
-        // --------------------------------------------------
-
-        ManageAudioListeners(
-            open,
-            boardScene,
-            nithinScene
-        );
+        // Disable Pickup actions while board is open
+        var pickupManager = FindFirstObjectByType<PickupManager>();
+        if (pickupManager != null)
+        {
+            pickupManager.enabled = !open;
+        }
 
         // --------------------------------------------------
-        // 5. Event systems
+        // AUDIO & EVENT SYSTEM
         // --------------------------------------------------
-
-        ManageEventSystems(
-            open,
-            boardScene,
-            nithinScene
-        );
+        ManageAudioListeners(open, boardScene, gpScene);
+        ManageEventSystems(open, boardScene, gpScene);
 
         // --------------------------------------------------
-        // 6. Cursor
+        // CURSOR
         // --------------------------------------------------
-
         SetCursorForBoard(open);
 
-        Debug.Log(
-            $"[SceneToggleQ] Board active: {open}. " +
-            "Selected Nithin UI objects remain active."
-        );
+        Debug.Log($"[SceneToggleQ] Board state toggled: {(open ? "OPEN" : "CLOSED")}");
     }
-
-    // ==================================================
-    // KEEP OBJECTS ACTIVE
-    // ==================================================
 
     private bool ShouldKeepObjectActive(GameObject rootObj)
     {
-        if (rootObj == null)
+        if (rootObj == null || objectsToKeepActive == null)
             return false;
 
-        if (objectsToKeepActive == null)
-            return false;
-
-        foreach (GameObject keepObject in objectsToKeepActive)
+        foreach (GameObject keepObj in objectsToKeepActive)
         {
-            if (keepObject == null)
-                continue;
+            if (keepObj == null) continue;
 
-            /*
-             * True if:
-             * - The root itself is the assigned object, or
-             * - The assigned object is a child of this root.
-             */
-            if (rootObj == keepObject ||
-                keepObject.transform.IsChildOf(rootObj.transform))
-            {
+            if (rootObj == keepObj || keepObj.transform.IsChildOf(rootObj.transform))
                 return true;
-            }
         }
 
         return false;
     }
 
-    // ==================================================
-    // BOARD CAMERA
-    // ==================================================
-
     private void SetupBoardCamera()
     {
         Scene boardScene = SceneManager.GetSceneByName(boardSceneName);
-
         if (!boardScene.isLoaded)
             return;
 
-        GameObject bgObj = GameObject.Find(
-            "DBoardBlueBackgroundPanel"
-        );
-
+        GameObject bgObj = GameObject.Find("DBoardBlueBackgroundPanel");
         if (bgObj != null)
         {
             Destroy(bgObj);
         }
 
-        Camera[] cameras = FindObjectsOfType<Camera>(true);
-
+        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
         boardCamera = null;
 
         foreach (Camera cam in cameras)
         {
-            if (cam == null)
-                continue;
+            if (cam == null) continue;
+            if (cam.gameObject.scene != boardScene) continue;
 
-            if (cam.gameObject.scene != boardScene)
-                continue;
-
-            if (cam.name == "DBoardCamera")
+            if (cam.name == "DBoardCamera" || cam.name == "Main Camera")
             {
                 boardCamera = cam;
                 break;
@@ -427,67 +453,43 @@ public class SceneToggleQ : MonoBehaviour
         }
         else
         {
-            Debug.LogWarning(
-                "[SceneToggleQ] No camera found in D Board scene."
-            );
+            Debug.LogWarning("[SceneToggleQ] No camera found in D Board scene.");
         }
     }
 
-    // ==================================================
-    // AUDIO LISTENERS
-    // ==================================================
-
-    private void ManageAudioListeners(
-        bool boardOpen,
-        Scene boardScene,
-        Scene nithinScene)
+    private void ManageAudioListeners(bool boardOpen, Scene boardScene, Scene gpScene)
     {
-        AudioListener[] allListeners =
-            FindObjectsOfType<AudioListener>(true);
+        AudioListener[] allListeners = FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
 
         foreach (AudioListener listener in allListeners)
         {
-            if (listener == null)
-                continue;
+            if (listener == null) continue;
 
             if (boardOpen)
             {
-                listener.enabled =
-                    boardCamera != null &&
-                    listener.gameObject == boardCamera.gameObject;
+                listener.enabled = boardCamera != null &&
+                                   listener.gameObject == boardCamera.gameObject;
             }
             else
             {
-                listener.enabled =
-                    playerCamera != null &&
-                    listener.gameObject == playerCamera.gameObject;
+                listener.enabled = playerCamera != null &&
+                                   listener.gameObject == playerCamera.gameObject;
             }
         }
     }
 
-    // ==================================================
-    // EVENT SYSTEMS
-    // ==================================================
-
-    private void ManageEventSystems(
-        bool boardOpen,
-        Scene boardScene,
-        Scene nithinScene)
+    private void ManageEventSystems(bool boardOpen, Scene boardScene, Scene gpScene)
     {
-        EventSystem[] allEventSystems =
-            FindObjectsOfType<EventSystem>(true);
-
+        EventSystem[] allEventSystems = FindObjectsByType<EventSystem>(FindObjectsSortMode.None);
         EventSystem selectedEventSystem = null;
 
         foreach (EventSystem es in allEventSystems)
         {
-            if (es == null)
-                continue;
+            if (es == null) continue;
 
             if (boardOpen)
             {
-                if (boardScene.isLoaded &&
-                    es.gameObject.scene == boardScene)
+                if (boardScene.isLoaded && es.gameObject.scene == boardScene)
                 {
                     selectedEventSystem = es;
                     break;
@@ -495,8 +497,7 @@ public class SceneToggleQ : MonoBehaviour
             }
             else
             {
-                if (nithinScene.isLoaded &&
-                    es.gameObject.scene == nithinScene)
+                if (gpScene.isLoaded && es.gameObject.scene == gpScene)
                 {
                     selectedEventSystem = es;
                     break;
@@ -506,10 +507,8 @@ public class SceneToggleQ : MonoBehaviour
 
         foreach (EventSystem es in allEventSystems)
         {
-            if (es == null)
-                continue;
-
-            es.enabled = es == selectedEventSystem;
+            if (es == null) continue;
+            es.enabled = (es == selectedEventSystem);
         }
 
         if (selectedEventSystem != null)
@@ -519,28 +518,23 @@ public class SceneToggleQ : MonoBehaviour
         }
     }
 
-    // ==================================================
-    // PLAYER REFERENCES
-    // ==================================================
-
     private void FindPlayerReferences()
     {
         if (playerMovement == null)
         {
-            playerMovement =
-                FindObjectOfType<DetectiveMovement>();
+            playerMovement = FindFirstObjectByType<DetectiveMovement>();
         }
 
         if (playerMovement != null && playerCamera == null)
         {
-            playerCamera =
-                playerMovement.GetComponentInChildren<Camera>(true);
+            playerCamera = playerMovement.GetComponentInChildren<Camera>(true);
+        }
+
+        if (playerCamera == null)
+        {
+            playerCamera = Camera.main;
         }
     }
-
-    // ==================================================
-    // CURSOR
-    // ==================================================
 
     private void SetCursorForBoard(bool boardOpen)
     {
@@ -556,23 +550,8 @@ public class SceneToggleQ : MonoBehaviour
         }
     }
 
-    // ==================================================
-    // PUBLIC METHODS
-    // ==================================================
-
-    public bool IsBoardOpen()
-    {
-        return isBoardOpen;
-    }
-
-    public bool IsPlayerInsideTrigger()
-    {
-        return isPlayerInsideTrigger;
-    }
-
-    // ==================================================
-    // CLEANUP
-    // ==================================================
+    public bool IsBoardOpen() => isBoardOpen;
+    public bool IsPlayerInsideTrigger() => isPlayerInsideTrigger;
 
     private void OnDestroy()
     {

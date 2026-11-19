@@ -39,6 +39,10 @@ public class DetectiveMovement : MonoBehaviour
     [SerializeField] private float standingHeight = 2f;
     [SerializeField] private float crouchingHeight = 1f;
 
+    [Header("Animation Speed Sync")]
+    [SerializeField] private float minAnimationSpeed = 0.5f;
+    [SerializeField] private float maxAnimationSpeed = 1.5f;
+
     private CharacterController controller;
 
     private Vector2 moveInput;
@@ -225,8 +229,7 @@ public class DetectiveMovement : MonoBehaviour
     }
 
     // Call this immediately before restoring player controls
-    // after Mind Space. It prevents the old yaw/pitch values
-    // from pulling the camera back to its previous orientation.
+    // after Mind Space.
     public void SynchronizeFromCamera(Camera viewCamera)
     {
         if (viewCamera == null)
@@ -312,6 +315,24 @@ public class DetectiveMovement : MonoBehaviour
         bool isWalking = moveInput.sqrMagnitude > 0.01f;
 
         animator.SetBool("isWalking", isWalking);
+
+        // Sync animation playback speed with actual player speed.
+        if (!isWalking)
+        {
+            animator.speed = 1f;
+            return;
+        }
+
+        float referenceSpeed = crouching
+            ? crouchSpeed
+            : speedWalking ? speedWalkSpeed : walkSpeed;
+
+        float animationSpeed = currentSpeed / referenceSpeed;
+
+        animator.speed = Mathf.Clamp(
+            animationSpeed,
+            minAnimationSpeed,
+            maxAnimationSpeed);
     }
 
     public void OnMove(InputValue value)

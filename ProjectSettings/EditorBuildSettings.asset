@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Nithin.unity
     guid: 463cff3c9aabe0e4ab320c2fa2443b11
+  - enabled: 1
+    path: Assets/DEMO/DEMO_EDIT.unity
+    guid: 3efb7c6422370324daee2b8574735f30
   m_configObjects:
     com.unity.adaptivePerformance.basic.provider_settings: {fileID: 11400000, guid: d80eb8cff2269e540aee89d7e6b58043, type: 2}
     com.unity.adaptiveperformance.loader_settings: {fileID: 11400000, guid: 5b7582ae4cfa4ff4b9c923c6178f62b8, type: 2}
