@@ -16,6 +16,12 @@ public class DetectiveGameManager : MonoBehaviour
     private HashSet<string> solvedDeductions = new HashSet<string>();
     // accusedSuspectId moved to Switch Board System section below
 
+    [Header("Testing & Debug")]
+    public static bool TestModeUnlockAllClues = false;
+    [SerializeField] private bool showAllCluesForTesting = false;
+    private GameObject testModeBtnObj;
+    private TextMeshProUGUI testModeBtnText;
+
     [System.Serializable]
     public class BoardState
     {
@@ -23,6 +29,44 @@ public class DetectiveGameManager : MonoBehaviour
         public Dictionary<string, Vector2> placedCardPositions = new Dictionary<string, Vector2>();
         public List<string[]> connections = new List<string[]>();
         public string accusedSuspectId = "";
+    }
+
+    // Serializable data structures for persistent board saves
+    [System.Serializable]
+    public class SavedCardPosition
+    {
+        public string cardId;
+        public float x;
+        public float y;
+    }
+
+    [System.Serializable]
+    public class SavedConnection
+    {
+        public string cardA;
+        public string cardB;
+    }
+
+    [System.Serializable]
+    public class SavedBoardState
+    {
+        public string suspectId;
+        public string accusedSuspectId;
+        public List<SavedCardPosition> placedCards = new List<SavedCardPosition>();
+        public List<SavedConnection> connections = new List<SavedConnection>();
+    }
+
+    [System.Serializable]
+    public class DetectiveBoardSaveData
+    {
+        public int activeBoardIndex;
+        public bool isFourthBoardUnlocked;
+        public string globalAccusedSuspectId;
+        public List<SavedBoardState> boards = new List<SavedBoardState>();
+        public List<string> discoveredClues = new List<string>();
+        public List<string> diaryEntries = new List<string>();
+        public List<string> loggedConnections = new List<string>();
+        public List<string> solvedDeductions = new List<string>();
     }
 
     [Header("Switch Board System")]
@@ -144,14 +188,17 @@ public class DetectiveGameManager : MonoBehaviour
         QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
         QualitySettings.antiAliasing = 8; // Max anti-aliasing
 
-        // Initialize BoardStates list early to prevent circular reference NullExceptions
-        // Board 0: Eldest Son, Board 1: Maid, Board 2: Manager, Board 3: Youngest Son (LOCKED initially)
-        if (boardStates.Count == 0)
+        // Try to load saved detective board state; fallback to default boards if none exists
+        bool saveLoaded = LoadDetectiveBoard();
+        if (!saveLoaded)
         {
-            boardStates.Add(new BoardState { suspectId = "EldestSonPhoto" });
-            boardStates.Add(new BoardState { suspectId = "MaidPhoto" });
-            boardStates.Add(new BoardState { suspectId = "ManagerPhoto" });
-            boardStates.Add(new BoardState { suspectId = "YoungestSonPhoto" }); // locked
+            if (boardStates.Count == 0)
+            {
+                boardStates.Add(new BoardState { suspectId = "EldestSonPhoto" });
+                boardStates.Add(new BoardState { suspectId = "MaidPhoto" });
+                boardStates.Add(new BoardState { suspectId = "ManagerPhoto" });
+                boardStates.Add(new BoardState { suspectId = "YoungestSonPhoto" }); // locked
+            }
         }
 
 
@@ -429,20 +476,27 @@ public class DetectiveGameManager : MonoBehaviour
         }
 
         SetupBoardElements();
+        CreateTestModeButton(hudCanvas != null ? hudCanvas.transform : null);
         SetupCamera();
-        UpdateCardVisibilityState();
-        SyncDiscoveredClues();
-        ShowToast("Welcome, Detective. Connect clues to suspects using pins. Click DETECTIVE DIARY for your case notes. Use ACCUSE to name your suspect!");
+        LoadBoardState(activeBoardIndex);
+        EvaluateAllBoardDeductions();
+        RefreshDiaryDisplay();
+        UpdateSwitcherHighlights();
+        UpdateAccuseButtonVisuals();
+        ShowToast("Welcome, Detective. Connect clues to suspects using pins. Press [F1] for Test Mode.");
     }
 
     public void SyncDiscoveredClues()
     {
+        UpdateCardVisibilityState();
+        UpdateBagCounter();
+
         var discovered = ClueManager.GetDiscoveredClues();
         if (discovered == null || discovered.Count == 0) return;
 
         foreach (string clueId in discovered)
         {
-            GameObject card = GameObject.Find(clueId);
+            GameObject card = FindCardAnywhere(clueId);
             if (card != null)
             {
                 UIOutline outline = card.GetComponent<UIOutline>();
@@ -468,13 +522,21 @@ public class DetectiveGameManager : MonoBehaviour
     {
         EnsureTextCanvasActive();
 
+        // Testing hotkey F1 or T toggles Test Mode
+        if ((UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f1Key.wasPressedThisFrame) ||
+            Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.T))
+        {
+            ToggleTestMode();
+        }
+
         // Handle notification fade out
         if (notificationTimer > 0f)
         {
             notificationTimer -= Time.deltaTime;
             if (notificationTimer <= 0f)
             {
-                notificationToast.gameObject.SetActive(false);
+                if (notificationToast != null)
+                    notificationToast.gameObject.SetActive(false);
             }
         }
 
@@ -2017,6 +2079,7 @@ public class DetectiveGameManager : MonoBehaviour
     public void OnConnectionsChanged()
     {
         EvaluateAllBoardDeductions();
+        SaveDetectiveBoard();
     }
 
     // Called when dragging starts
@@ -2401,6 +2464,7 @@ public class DetectiveGameManager : MonoBehaviour
         EvaluateVictory();
 
         RefreshDiaryDisplay();
+        SaveDetectiveBoard();
     }
 
     private void UpdateAccuseButtonVisuals()
@@ -2494,6 +2558,8 @@ public class DetectiveGameManager : MonoBehaviour
             temporarilyHiddenBag = false;
             ToggleBag();
         }
+
+        SaveDetectiveBoard();
     }
 
     public void PlaceCardOnBoard(GameObject card, Vector2 screenPoint)
@@ -2587,6 +2653,8 @@ public class DetectiveGameManager : MonoBehaviour
             temporarilyHiddenBag = false;
             ToggleBag();
         }
+
+        SaveDetectiveBoard();
     }
 
     public bool IsCardCorrectForBoard(string cardId, int boardIndex)
@@ -2781,7 +2849,12 @@ public class DetectiveGameManager : MonoBehaviour
     {
         if (bagCounterText != null && bagContentPanel != null)
         {
-            int count = bagContentPanel.transform.childCount;
+            int count = 0;
+            for (int i = 0; i < bagContentPanel.transform.childCount; i++)
+            {
+                if (bagContentPanel.transform.GetChild(i).gameObject.activeSelf)
+                    count++;
+            }
             bagCounterText.text = count.ToString();
             bagCounterText.transform.parent.gameObject.SetActive(count > 0);
         }
@@ -2834,6 +2907,243 @@ public class DetectiveGameManager : MonoBehaviour
         }
 
         state.connections = GetActiveConnectionsList();
+        SaveDetectiveBoardToDisk();
+    }
+
+    // ==================================================
+    // PERSISTENT SAVE & LOAD SYSTEM
+    // ==================================================
+
+    private const string SAVE_KEY = "DetectiveBoardSaveData";
+
+    public void SaveDetectiveBoard()
+    {
+        SaveBoardState(activeBoardIndex);
+        SaveDetectiveBoardToDisk();
+    }
+
+    private void SaveDetectiveBoardToDisk()
+    {
+        DetectiveBoardSaveData data = new DetectiveBoardSaveData
+        {
+            activeBoardIndex = activeBoardIndex,
+            isFourthBoardUnlocked = isFourthBoardUnlocked,
+            globalAccusedSuspectId = accusedSuspectId,
+            discoveredClues = new List<string>(ClueManager.GetDiscoveredClues()),
+            diaryEntries = new List<string>(diaryEntries),
+            loggedConnections = new List<string>(loggedConnections),
+            solvedDeductions = new List<string>(solvedDeductions)
+        };
+
+        for (int i = 0; i < boardStates.Count; i++)
+        {
+            BoardState bs = boardStates[i];
+            SavedBoardState sbs = new SavedBoardState
+            {
+                suspectId = bs.suspectId,
+                accusedSuspectId = bs.accusedSuspectId
+            };
+
+            foreach (var kvp in bs.placedCardPositions)
+            {
+                sbs.placedCards.Add(new SavedCardPosition
+                {
+                    cardId = kvp.Key,
+                    x = kvp.Value.x,
+                    y = kvp.Value.y
+                });
+            }
+
+            foreach (var conn in bs.connections)
+            {
+                if (conn != null && conn.Length >= 2)
+                {
+                    sbs.connections.Add(new SavedConnection
+                    {
+                        cardA = conn[0],
+                        cardB = conn[1]
+                    });
+                }
+            }
+
+            data.boards.Add(sbs);
+        }
+
+        string json = JsonUtility.ToJson(data, true);
+        PlayerPrefs.SetString(SAVE_KEY, json);
+        PlayerPrefs.Save();
+    }
+
+    public bool LoadDetectiveBoard()
+    {
+        if (!PlayerPrefs.HasKey(SAVE_KEY))
+            return false;
+
+        string json = PlayerPrefs.GetString(SAVE_KEY);
+        if (string.IsNullOrEmpty(json))
+            return false;
+
+        try
+        {
+            DetectiveBoardSaveData data = JsonUtility.FromJson<DetectiveBoardSaveData>(json);
+            if (data == null || data.boards == null || data.boards.Count == 0)
+                return false;
+
+            activeBoardIndex = Mathf.Clamp(data.activeBoardIndex, 0, 3);
+            isFourthBoardUnlocked = data.isFourthBoardUnlocked;
+            accusedSuspectId = data.globalAccusedSuspectId;
+
+            if (data.discoveredClues != null)
+            {
+                foreach (string clue in data.discoveredClues)
+                {
+                    ClueManager.RecordClueDiscovered(clue);
+                }
+            }
+
+            if (data.diaryEntries != null) diaryEntries = new List<string>(data.diaryEntries);
+            if (data.loggedConnections != null) loggedConnections = new HashSet<string>(data.loggedConnections);
+            if (data.solvedDeductions != null) solvedDeductions = new HashSet<string>(data.solvedDeductions);
+
+            boardStates.Clear();
+            for (int i = 0; i < data.boards.Count; i++)
+            {
+                SavedBoardState sbs = data.boards[i];
+                BoardState bs = new BoardState
+                {
+                    suspectId = sbs.suspectId,
+                    accusedSuspectId = sbs.accusedSuspectId
+                };
+
+                foreach (var card in sbs.placedCards)
+                {
+                    bs.placedCardPositions[card.cardId] = new Vector2(card.x, card.y);
+                }
+
+                foreach (var conn in sbs.connections)
+                {
+                    bs.connections.Add(new string[] { conn.cardA, conn.cardB });
+                }
+
+                boardStates.Add(bs);
+            }
+
+            while (boardStates.Count < 4)
+            {
+                string sId = (boardStates.Count == 0) ? "EldestSonPhoto" :
+                             (boardStates.Count == 1) ? "MaidPhoto" :
+                             (boardStates.Count == 2) ? "ManagerPhoto" : "YoungestSonPhoto";
+                boardStates.Add(new BoardState { suspectId = sId });
+            }
+
+            return true;
+        }
+        catch (System.Exception ex)
+        {
+            Debug.LogError($"[DetectiveGameManager] Error loading board save: {ex.Message}");
+            return false;
+        }
+    }
+
+    public void ResetDetectiveBoardSave()
+    {
+        PlayerPrefs.DeleteKey(SAVE_KEY);
+        PlayerPrefs.Save();
+        ClueManager.ClearDiscoveredClues();
+        ShowToast("Detective board save reset.");
+    }
+
+    // ==================================================
+    // TESTING & DEBUG OPTION
+    // ==================================================
+
+    public void ToggleTestMode()
+    {
+        showAllCluesForTesting = !showAllCluesForTesting;
+        TestModeUnlockAllClues = showAllCluesForTesting;
+        UpdateCardVisibilityState();
+        UpdateTestModeButtonVisuals();
+
+        if (showAllCluesForTesting)
+        {
+            ShowToast("<color=#FFD700><b>TEST MODE ON:</b></color> All clues unlocked for testing!");
+        }
+        else
+        {
+            ShowToast("<color=#88FF88><b>NORMAL MODE:</b></color> Showing only picked & stored clues.");
+        }
+    }
+
+    private void CreateTestModeButton(Transform hudParent)
+    {
+        if (hudParent == null) return;
+        Transform existing = hudParent.Find("TestModeToggleBtn");
+        if (existing != null)
+        {
+            testModeBtnObj = existing.gameObject;
+            testModeBtnText = testModeBtnObj.GetComponentInChildren<TextMeshProUGUI>();
+            Button btn = testModeBtnObj.GetComponent<Button>();
+            if (btn != null)
+            {
+                btn.onClick.RemoveAllListeners();
+                btn.onClick.AddListener(ToggleTestMode);
+            }
+        }
+        else
+        {
+            testModeBtnObj = new GameObject("TestModeToggleBtn");
+            testModeBtnObj.transform.SetParent(hudParent, false);
+
+            RectTransform rt = testModeBtnObj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-160f, -20f);
+            rt.sizeDelta = new Vector2(165f, 32f);
+
+            Image img = testModeBtnObj.AddComponent<Image>();
+            img.color = new Color(0.12f, 0.10f, 0.08f, 0.92f);
+
+            UIOutline outline = testModeBtnObj.AddComponent<UIOutline>();
+            outline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.8f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            Button btn = testModeBtnObj.AddComponent<Button>();
+            btn.onClick.AddListener(ToggleTestMode);
+
+            GameObject txtObj = new GameObject("BtnText");
+            txtObj.transform.SetParent(testModeBtnObj.transform, false);
+            RectTransform txtRt = txtObj.AddComponent<RectTransform>();
+            txtRt.anchorMin = Vector2.zero;
+            txtRt.anchorMax = Vector2.one;
+            txtRt.sizeDelta = Vector2.zero;
+
+            testModeBtnText = txtObj.AddComponent<TextMeshProUGUI>();
+            testModeBtnText.alignment = TextAlignmentOptions.Center;
+            testModeBtnText.fontSize = 11.5f;
+            testModeBtnText.fontStyle = FontStyles.Bold;
+        }
+
+        UpdateTestModeButtonVisuals();
+    }
+
+    public void UpdateTestModeButtonVisuals()
+    {
+        if (testModeBtnText != null)
+        {
+            bool isTest = showAllCluesForTesting || TestModeUnlockAllClues;
+            testModeBtnText.text = isTest ? "<color=#FFD700>TEST: ALL CLUES (ON)</color>" : "<color=#AAAAAA>CLUES: FOUND ONLY</color>";
+        }
+    }
+
+    private void OnDisable()
+    {
+        SaveDetectiveBoard();
+    }
+
+    private void OnApplicationQuit()
+    {
+        SaveDetectiveBoard();
     }
 
     private void ClearBoard()
@@ -3222,10 +3532,26 @@ public class DetectiveGameManager : MonoBehaviour
             placedOnActiveBoard.Add(accusedSuspectId);
         }
 
+        bool allowAll = showAllCluesForTesting || TestModeUnlockAllClues;
+
         foreach (string id in allManagedItems)
         {
             GameObject card = FindCardAnywhere(id);
             if (card == null) continue;
+
+            bool isClue = !id.EndsWith("Photo") && !id.StartsWith("StickyNote");
+            bool isDiscovered = allowAll || !isClue || ClueManager.IsClueDiscovered(id) || placedOnAnyBoard.Contains(id);
+
+            if (!isDiscovered)
+            {
+                // Unfound clue: hide from board and bag
+                card.SetActive(false);
+                if (bagContentPanel != null)
+                {
+                    card.transform.SetParent(bagContentPanel.transform, false);
+                }
+                continue;
+            }
 
             if (placedOnActiveBoard.Contains(id))
             {
@@ -3268,10 +3594,20 @@ public class DetectiveGameManager : MonoBehaviour
             {
                 card.SetActive(true);
                 PutCardInBag(card);
+
+                // Highlight discovered clues in the bag
+                if (isClue && ClueManager.IsClueDiscovered(id))
+                {
+                    UIOutline outline = card.GetComponent<UIOutline>();
+                    if (outline == null) outline = card.AddComponent<UIOutline>();
+                    outline.effectColor = new Color(1f, 0.84f, 0.0f, 0.95f);
+                    outline.effectDistance = new Vector2(3f, -3f);
+                }
             }
         }
         
         UpdateBagCounter();
+        UpdateTestModeButtonVisuals();
     }
 
     private Sprite radialGlowSprite;

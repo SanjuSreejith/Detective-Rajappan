@@ -8,6 +8,8 @@ public class ClueManager : MonoBehaviour
     // Static set persists discovered clues across scene transitions (e.g. DEMO_EDIT -> D Board)
     private static readonly HashSet<string> discoveredClues = new HashSet<string>();
 
+    private const string PREFS_KEY = "DiscoveredClues_Save";
+
     public static event System.Action<string> OnClueDiscovered;
 
     private void Awake()
@@ -19,6 +21,8 @@ public class ClueManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
+        LoadDiscoveredClues();
     }
 
     public static void RecordClueDiscovered(string clueId)
@@ -28,7 +32,8 @@ public class ClueManager : MonoBehaviour
         if (!discoveredClues.Contains(clueId))
         {
             discoveredClues.Add(clueId);
-            Debug.Log($"[ClueManager] New Clue Recorded: {clueId}");
+            SaveDiscoveredClues();
+            Debug.Log($"[ClueManager] New Clue Recorded & Saved: {clueId}");
             OnClueDiscovered?.Invoke(clueId);
 
             if (DetectiveGameManager.Instance != null)
@@ -49,9 +54,32 @@ public class ClueManager : MonoBehaviour
         return new HashSet<string>(discoveredClues);
     }
 
+    public static void SaveDiscoveredClues()
+    {
+        string data = string.Join(";", discoveredClues);
+        PlayerPrefs.SetString(PREFS_KEY, data);
+        PlayerPrefs.Save();
+    }
+
+    public static void LoadDiscoveredClues()
+    {
+        string data = PlayerPrefs.GetString(PREFS_KEY, "");
+        if (!string.IsNullOrEmpty(data))
+        {
+            string[] items = data.Split(';');
+            foreach (string item in items)
+            {
+                if (!string.IsNullOrEmpty(item))
+                    discoveredClues.Add(item);
+            }
+        }
+    }
+
     public static void ClearDiscoveredClues()
     {
         discoveredClues.Clear();
+        PlayerPrefs.DeleteKey(PREFS_KEY);
+        PlayerPrefs.Save();
     }
 
     // Instance methods for compatibility

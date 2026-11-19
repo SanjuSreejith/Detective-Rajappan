@@ -101,16 +101,12 @@ public class SafeDial : MonoBehaviour
             LockCurrentNumber();
     }
 
-    // Called by HouseholdRoomZone when the resident catches the player.
     public void SetInteractionLocked(bool locked)
     {
         interactionLocked = locked;
 
         if (locked)
-        {
-            // Prevent an unfinished interaction from continuing.
             currentStep = 0;
-        }
     }
 
     private void RotateDial(int direction)
@@ -170,6 +166,8 @@ public class SafeDial : MonoBehaviour
 
         if (door != null)
             doorCoroutine = StartCoroutine(AnimateDoor());
+        else
+            StartCoroutine(FinishPuzzle());
     }
 
     private IEnumerator AnimateDoor()
@@ -178,6 +176,8 @@ public class SafeDial : MonoBehaviour
         {
             door.localRotation = openDoorRotation;
             doorCoroutine = null;
+
+            yield return FinishPuzzle();
             yield break;
         }
 
@@ -201,6 +201,17 @@ public class SafeDial : MonoBehaviour
 
         door.localRotation = openDoorRotation;
         doorCoroutine = null;
+
+        yield return FinishPuzzle();
+    }
+
+    private IEnumerator FinishPuzzle()
+    {
+        // Allow the opening animation to finish before exiting.
+        yield return new WaitForSeconds(0.3f);
+
+        if (safeTrigger != null)
+            safeTrigger.CompleteSafePuzzle();
     }
 
     private void PlaySound(AudioClip clip)

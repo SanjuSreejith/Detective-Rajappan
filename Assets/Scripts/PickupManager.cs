@@ -126,6 +126,17 @@ public class PickupManager : MonoBehaviour
         HandleDropInput();
         HandleStoreInput();
 
+        // Testing hotkey: F1 toggles between strictly found clues vs all clues for testing
+        if ((Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) || Input.GetKeyDown(KeyCode.F1))
+        {
+            DetectiveGameManager.TestModeUnlockAllClues = !DetectiveGameManager.TestModeUnlockAllClues;
+            bool isAll = DetectiveGameManager.TestModeUnlockAllClues;
+            TriggerNotification(
+                isAll ? "[TEST MODE] All Clues UNLOCKED" : "[NORMAL MODE] Only Found Clues Shown",
+                "Press [Tab] or [Q] to inspect on Detective Board"
+            );
+        }
+
         if (notificationTimer > 0f)
         {
             notificationTimer -= Time.deltaTime;
@@ -496,7 +507,8 @@ public class PickupManager : MonoBehaviour
             richText = true
         };
         hintStyle.normal.textColor = new Color(0.85f, 0.85f, 0.85f, 0.65f);
-        GUI.Label(new Rect(screenW - 260f, 15f, 245f, 25f), "<b>[Tab / Q]</b> Detective Board", hintStyle);
+        string modeText = DetectiveGameManager.TestModeUnlockAllClues ? "<color=#FFD700>ALL</color>" : "FOUND";
+        GUI.Label(new Rect(screenW - 360f, 15f, 345f, 25f), $"<b>[Tab / Q]</b> Detective Board   •   <b>[F1]</b> Test Clues: ({modeText})", hintStyle);
     }
 
     private void DrawPromptBox(string text, Color bgColor, Color borderColor)

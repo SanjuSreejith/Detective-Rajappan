@@ -1,3 +1,4 @@
+
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,11 +27,13 @@ public class SafeTrigger : MonoBehaviour
     private bool puzzleOpen;
     private bool exitingSafe;
     private bool interactionLocked;
+    private bool puzzleCompleted;
 
     private bool[] originalMovementStates;
 
     public bool IsPuzzleOpen => puzzleOpen;
     public bool IsInteractionLocked => interactionLocked;
+    public bool IsCompleted => puzzleCompleted;
 
     private void Awake()
     {
@@ -51,7 +54,7 @@ public class SafeTrigger : MonoBehaviour
 
     private void Update()
     {
-        if (interactionLocked || Keyboard.current == null)
+        if (interactionLocked || puzzleCompleted || Keyboard.current == null)
             return;
 
         if (puzzleOpen)
@@ -87,7 +90,7 @@ public class SafeTrigger : MonoBehaviour
     }
 
     // ---------------------------------------------------------
-    // PUBLIC INTERACTION LOCK
+    // INTERACTION LOCK
     // ---------------------------------------------------------
 
     public void SetInteractionLocked(bool locked)
@@ -104,7 +107,7 @@ public class SafeTrigger : MonoBehaviour
 
     private IEnumerator EnterSafe()
     {
-        if (interactionLocked || puzzleOpen || exitingSafe)
+        if (interactionLocked || puzzleCompleted || puzzleOpen || exitingSafe)
             yield break;
 
         if (playerCamera == null || lockedSafeCamera == null)
@@ -151,12 +154,13 @@ public class SafeTrigger : MonoBehaviour
     }
 
     // ---------------------------------------------------------
-    // SWITCH TO UNLOCKED CAMERA
+    // UNLOCKED CAMERA
     // ---------------------------------------------------------
 
     public void SwitchToUnlockedCamera()
     {
-        if (!puzzleOpen || interactionLocked || unlockedSafeCamera == null)
+        if (!puzzleOpen || interactionLocked || puzzleCompleted ||
+            unlockedSafeCamera == null)
             return;
 
         lockedSafeCamera.Priority = inactivePriority;
@@ -164,6 +168,21 @@ public class SafeTrigger : MonoBehaviour
 
         if (detectiveMovement != null)
             detectiveMovement.SetCinematicCamera(unlockedSafeCamera);
+    }
+
+    // ---------------------------------------------------------
+    // PUZZLE COMPLETION
+    // ---------------------------------------------------------
+
+    public void CompleteSafePuzzle()
+    {
+        if (puzzleCompleted)
+            return;
+
+        puzzleCompleted = true;
+
+        if (puzzleOpen)
+            ExitSafe();
     }
 
     // ---------------------------------------------------------
@@ -176,6 +195,7 @@ public class SafeTrigger : MonoBehaviour
             return;
 
         exitingSafe = true;
+
         RestoreGameplayCamera();
 
         puzzleOpen = false;
@@ -183,7 +203,7 @@ public class SafeTrigger : MonoBehaviour
     }
 
     // ---------------------------------------------------------
-    // FORCED EXIT WHEN AI CATCHES PLAYER
+    // FORCED EXIT
     // ---------------------------------------------------------
 
     public void ForceExitSafe()
@@ -191,9 +211,8 @@ public class SafeTrigger : MonoBehaviour
         if (!puzzleOpen || exitingSafe)
             return;
 
-        Debug.Log("[SafeTrigger] Player caught. Forcing exit from safe.");
-
         exitingSafe = true;
+
         RestoreGameplayCamera();
 
         puzzleOpen = false;
@@ -228,7 +247,8 @@ public class SafeTrigger : MonoBehaviour
             for (int i = 0; i < count; i++)
             {
                 if (otherMovementScripts[i] != null)
-                    otherMovementScripts[i].enabled = originalMovementStates[i];
+                    otherMovementScripts[i].enabled =
+                        originalMovementStates[i];
             }
         }
 
