@@ -4100,11 +4100,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d71b0a0cf3a22dc44ade0807134ba61d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneToggleQ
-  mainWorldSceneName: DEMO
+  gameplaySceneName: 
   boardSceneName: D Board
   playerMovement: {fileID: 3795147744825152742}
   playerTag: Player
+  allowHotkeyEverywhere: 1
   objectsToKeepActive: []
+  useSlowMotionOnBoard: 0
   thinkingTimeScale: 0.3
 --- !u!4 &517459942
 Transform:
@@ -12889,7 +12891,7 @@ Animator:
   m_Controller: {fileID: 9100000, guid: 09288449c1889b049b2d2a46b945d711, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
-  m_ApplyRootMotion: 1
+  m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
@@ -18931,8 +18933,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DetectiveMovement
   cameraHolder: {fileID: 497846861}
   animator: {fileID: 1766325361602545352}
-  walkSpeed: 2
-  speedWalkSpeed: 4
+  walkSpeed: 1
+  speedWalkSpeed: 3
   crouchSpeed: 1.2
   acceleration: 8
   jumpHeight: 1.2
@@ -18948,6 +18950,8 @@ MonoBehaviour:
   speedWalkBobAmount: 0.04
   standingHeight: 2
   crouchingHeight: 1
+  minAnimationSpeed: 0.5
+  maxAnimationSpeed: 1.5
 --- !u!1 &3875561947343726246
 GameObject:
   m_ObjectHideFlags: 0
@@ -24805,6 +24809,8 @@ MonoBehaviour:
   pickupLayers:
     serializedVersion: 2
     m_Bits: 8192
+  throwForce: 2.5
+  showBuiltInHUD: 1
 --- !u!1 &5306867443894922803
 GameObject:
   m_ObjectHideFlags: 0
