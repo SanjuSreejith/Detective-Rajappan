@@ -139,22 +139,19 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 child.gameObject.layer = boardCanvasObj.layer;
             }
 
-            // Position under mouse in UI/World Space using proper camera
+            // Position under mouse in UI Corkboard Space
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
-            Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
-            Camera cam = DetectiveGameManager.GetBoardCamera();
-            if (boardCanvas != null)
-            {
-                boardCanvas.worldCamera = cam;
-            }
-
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
                 eventData.position, 
-                cam, 
+                null, 
                 out Vector2 localPoint
             ))
             {
+                Vector2 halfBoard = boardRect.sizeDelta * 0.5f;
+                Vector2 halfCard = rectTransform.sizeDelta * 0.5f;
+                localPoint.x = Mathf.Clamp(localPoint.x, -halfBoard.x + halfCard.x, halfBoard.x - halfCard.x);
+                localPoint.y = Mathf.Clamp(localPoint.y, -halfBoard.y + halfCard.y, halfBoard.y - halfCard.y);
                 rectTransform.anchoredPosition = localPoint;
                 Vector3 lp = rectTransform.localPosition;
                 lp.z = 0f;
@@ -169,24 +166,17 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         if (boardCanvasObj != null)
         {
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
-            Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
-            Camera cam = DetectiveGameManager.GetBoardCamera();
-            if (boardCanvas != null && (boardCanvas.worldCamera == null || !boardCanvas.worldCamera.isActiveAndEnabled))
-            {
-                boardCanvas.worldCamera = cam;
-            }
-            else if (boardCanvas != null && boardCanvas.worldCamera != null)
-            {
-                cam = boardCanvas.worldCamera;
-            }
-
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
                 eventData.position, 
-                cam, 
+                null, 
                 out Vector2 localPoint
             ))
             {
+                Vector2 halfBoard = boardRect.sizeDelta * 0.5f;
+                Vector2 halfCard = rectTransform.sizeDelta * 0.5f;
+                localPoint.x = Mathf.Clamp(localPoint.x, -halfBoard.x + halfCard.x, halfBoard.x - halfCard.x);
+                localPoint.y = Mathf.Clamp(localPoint.y, -halfBoard.y + halfCard.y, halfBoard.y - halfCard.y);
                 rectTransform.anchoredPosition = localPoint;
                 Vector3 lp = rectTransform.localPosition;
                 lp.z = 0f;
@@ -209,7 +199,11 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         
         if (DetectiveGameManager.Instance != null)
         {
-            if (DetectiveGameManager.Instance.IsPointInBag(eventData.position))
+            if (DetectiveGameManager.Instance.IsPointInAccuseSlot(eventData.position) && gameObject.name.EndsWith("Photo"))
+            {
+                DetectiveGameManager.Instance.SnapCardToFinalSuspect(gameObject);
+            }
+            else if (DetectiveGameManager.Instance.IsPointInBag(eventData.position))
             {
                 // Clear connections when returned to the clue bag
                 Pin pin = GetComponentInChildren<Pin>();

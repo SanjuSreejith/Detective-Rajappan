@@ -77,7 +77,8 @@ public class ConnectionManager : MonoBehaviour
 
         GameObject containerObj = new GameObject("TempRedStringUI");
         containerObj.transform.SetParent(parentTrans, false);
-        containerObj.transform.localPosition = new Vector3(0f, 0f, -0.5f);
+        containerObj.transform.localPosition = Vector3.zero;
+        containerObj.transform.SetSiblingIndex(1);
         tempUIContainer = containerObj.transform;
 
         int segCount = 8;
@@ -223,21 +224,11 @@ public class ConnectionManager : MonoBehaviour
             Vector3 pinWorldPos = selectedPin.GetPinTipWorldPosition();
             Vector2 mouseScreen = Mouse.current.position.ReadValue();
 
-            Vector2 startPos, mousePos;
-            if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            Vector2 startPos = canvasRect.InverseTransformPoint(pinWorldPos);
+            Vector2 mousePos;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, null, out mousePos))
             {
-                Camera cam = Camera.main;
-                Vector2 pinScreen = cam != null ? (Vector2)cam.WorldToScreenPoint(pinWorldPos) : (Vector2)pinWorldPos;
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, pinScreen, null, out startPos);
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, null, out mousePos);
-            }
-            else
-            {
-                startPos = canvasRect.InverseTransformPoint(pinWorldPos);
-                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, uiCamera, out mousePos))
-                {
-                    mousePos = startPos;
-                }
+                mousePos = startPos;
             }
 
             int count = tempUISegments.Count;

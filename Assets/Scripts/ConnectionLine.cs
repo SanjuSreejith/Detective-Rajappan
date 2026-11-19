@@ -57,7 +57,7 @@ public class ConnectionLine : MonoBehaviour
 
         GameObject containerObj = new GameObject($"RedStringUI_{startPin?.cardName}_To_{endPin?.cardName}");
         containerObj.transform.SetParent(parentTrans, false);
-        containerObj.transform.localPosition = new Vector3(0f, 0f, -0.5f);
+        containerObj.transform.localPosition = Vector3.zero;
         containerObj.transform.SetSiblingIndex(1); // Place above board background, beneath cards
         uiContainer = containerObj.transform;
 
@@ -105,7 +105,7 @@ public class ConnectionLine : MonoBehaviour
         Vector2 p2 = WorldToCanvasPoint(canvasRect, canvas, uiCamera, w2);
 
         float distance = Vector2.Distance(p0, p2);
-        float sagHeight = distance * sagAmountMultiplier;
+        float sagHeight = Mathf.Min(distance * sagAmountMultiplier, 25f);
         Vector2 p1 = Vector2.Lerp(p0, p2, 0.5f) + Vector2.down * sagHeight;
 
         Vector2[] uiPoints = new Vector2[segmentCount];
@@ -148,18 +148,8 @@ public class ConnectionLine : MonoBehaviour
 
     private Vector2 WorldToCanvasPoint(RectTransform canvasRect, Canvas canvas, Camera uiCamera, Vector3 worldPos)
     {
-        if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-        {
-            Camera cam = Camera.main;
-            Vector2 screenPoint = cam != null ? (Vector2)cam.WorldToScreenPoint(worldPos) : new Vector2(worldPos.x, worldPos.y);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, null, out Vector2 localPoint);
-            return localPoint;
-        }
-        else
-        {
-            // For WorldSpace canvas (e.g. Canvas corkboard), InverseTransformPoint maps 3D world position directly to canvas local 2D coordinates
-            return canvasRect.InverseTransformPoint(worldPos);
-        }
+        if (canvasRect == null) return Vector2.zero;
+        return canvasRect.InverseTransformPoint(worldPos);
     }
 
     private Vector2 CalculateQuadraticBezierPoint2D(float t, Vector2 p0, Vector2 p1, Vector2 p2)
