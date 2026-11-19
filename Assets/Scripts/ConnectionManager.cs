@@ -70,9 +70,8 @@ public class ConnectionManager : MonoBehaviour
     {
         if (tempUIContainer != null) return;
 
-        GameObject targetParent = GameObject.Find("SuspectBoardUIPanel");
+        GameObject targetParent = GameObject.Find("Canvas");
         if (targetParent == null) targetParent = GameObject.Find("HUDCanvas");
-        if (targetParent == null) targetParent = GameObject.Find("Canvas");
 
         Transform parentTrans = targetParent != null ? targetParent.transform : transform;
 
@@ -213,16 +212,25 @@ public class ConnectionManager : MonoBehaviour
                 uiCamera = Camera.main;
             }
 
-            Vector2 startPos, mousePos;
             Vector3 pinWorldPos = selectedPin.GetPinTipWorldPosition();
             Vector2 mouseScreen = Mouse.current.position.ReadValue();
 
-            Vector2 pinScreen = (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
-                ? (Vector2)pinWorldPos
-                : (uiCamera != null ? (Vector2)uiCamera.WorldToScreenPoint(pinWorldPos) : mouseScreen);
-
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, pinScreen, (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) ? null : uiCamera, out startPos);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) ? null : uiCamera, out mousePos);
+            Vector2 startPos, mousePos;
+            if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
+            {
+                Camera cam = Camera.main;
+                Vector2 pinScreen = cam != null ? (Vector2)cam.WorldToScreenPoint(pinWorldPos) : (Vector2)pinWorldPos;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, pinScreen, null, out startPos);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, null, out mousePos);
+            }
+            else
+            {
+                startPos = canvasRect.InverseTransformPoint(pinWorldPos);
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouseScreen, uiCamera, out mousePos))
+                {
+                    mousePos = startPos;
+                }
+            }
 
             int count = tempUISegments.Count;
             for (int i = 0; i < count; i++)

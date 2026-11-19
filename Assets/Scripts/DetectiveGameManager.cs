@@ -188,6 +188,28 @@ public class DetectiveGameManager : MonoBehaviour
         QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable;
         QualitySettings.antiAliasing = 8; // Max anti-aliasing
 
+        // Ensure Canvas world camera is assigned for accurate raycasts and coordinates
+        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        if (boardCanvasObj != null)
+        {
+            Canvas bCanvas = boardCanvasObj.GetComponent<Canvas>();
+            if (bCanvas != null && bCanvas.worldCamera == null)
+            {
+                bCanvas.worldCamera = Camera.main;
+            }
+        }
+
+        // Remove any legacy dummy placeholder clues from the scene hierarchy
+        string[] legacyDummyClues = { "Diary", "LandRecord", "PoisonVial", "Letter", "WillDraft", "TeaCup", "PhotoEvidence", "RegistryLog", "BribeEnvelope", "StainedApron" };
+        foreach (string dummyName in legacyDummyClues)
+        {
+            GameObject dObj = GameObject.Find(dummyName);
+            if (dObj != null)
+            {
+                DestroyImmediate(dObj);
+            }
+        }
+
         // Try to load saved detective board state; fallback to default boards if none exists
         bool saveLoaded = LoadDetectiveBoard();
         if (!saveLoaded)
@@ -518,9 +540,15 @@ public class DetectiveGameManager : MonoBehaviour
         var discovered = ClueManager.GetDiscoveredClues();
         if (discovered == null || discovered.Count == 0) return;
 
+        HashSet<string> legacyIgnore = new HashSet<string> {
+            "Diary", "LandRecord", "PoisonVial", "Letter", "WillDraft", "TeaCup", "PhotoEvidence", "RegistryLog", "BribeEnvelope", "StainedApron"
+        };
+
         bool newDiaryEntry = false;
         foreach (string clueId in discovered)
         {
+            if (legacyIgnore.Contains(clueId)) continue;
+
             GameObject card = FindCardAnywhere(clueId);
             if (card == null)
             {
@@ -2825,6 +2853,7 @@ public class DetectiveGameManager : MonoBehaviour
         Image img = newCard.AddComponent<Image>();
         img.sprite = (clue != null && clue.artwork != null) ? clue.artwork : LoadSpriteSecure("letter");
         img.color = Color.white;
+        img.preserveAspect = true;
         img.raycastTarget = true;
 
         newCard.AddComponent<DraggableItem>();
@@ -2833,13 +2862,14 @@ public class DetectiveGameManager : MonoBehaviour
         shadow.effectColor = new Color(0.08f, 0.05f, 0.02f, 0.5f);
         shadow.effectDistance = new Vector2(2f, -3f);
 
-        // Pin child
+        // Pin child for corkboard connection
         GameObject pinObj = new GameObject("Pin");
         pinObj.layer = newCard.layer;
         pinObj.transform.SetParent(newCard.transform, false);
         RectTransform pinRect = pinObj.AddComponent<RectTransform>();
         pinRect.anchorMin = new Vector2(0.5f, 1f);
         pinRect.anchorMax = new Vector2(0.5f, 1f);
+        pinRect.pivot = new Vector2(0.5f, 0.5f);
         pinRect.anchoredPosition = new Vector2(0f, 0f);
         pinRect.sizeDelta = new Vector2(35f, 35f);
         pinObj.AddComponent<CanvasRenderer>();
@@ -2848,25 +2878,47 @@ public class DetectiveGameManager : MonoBehaviour
         pinImg.raycastTarget = true;
         Pin pin = pinObj.AddComponent<Pin>();
         pin.pinImage = pinImg;
-        pinObj.SetActive(false); // Hidden in bag
+        pin.cardName = cardId;
+        pinObj.SetActive(false); // Hidden in bag, active on board
 
-        // Title text child
+        // Title label: Positioned cleanly below the card so it never obscures the artwork!
+        // raycastTarget = false ensures this NEVER blocks drag/clicks!
         GameObject txtObj = new GameObject("CardTitle");
         txtObj.layer = newCard.layer;
         txtObj.transform.SetParent(newCard.transform, false);
-        TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
+        RectTransform txtRect = txtObj.AddComponent<RectTransform>();
+        txtRect.anchorMin = new Vector2(0f, 0f);
+        txtRect.anchorMax = new Vector2(1f, 0f);
+        txtRect.pivot = new Vector2(0.5f, 1f);
+        txtRect.anchoredPosition = new Vector2(0f, -2f);
+        txtRect.sizeDelta = new Vector2(20f, 18f);
+
+        Image labelBg = txtObj.AddComponent<Image>();
+        labelBg.color = new Color(0.12f, 0.09f, 0.06f, 0.85f);
+        labelBg.raycastTarget = false; // NEVER block raycasts
+
+        GameObject labelTxt = new GameObject("LabelText");
+        labelTxt.layer = newCard.layer;
+        labelTxt.transform.SetParent(txtObj.transform, false);
+        RectTransform lblRect = labelTxt.AddComponent<RectTransform>();
+        lblRect.anchorMin = Vector2.zero;
+        lblRect.anchorMax = Vector2.one;
+        lblRect.offsetMin = new Vector2(2f, 0f);
+        lblRect.offsetMax = new Vector2(-2f, 0f);
+
+        TextMeshProUGUI tmp = labelTxt.AddComponent<TextMeshProUGUI>();
         tmp.font = FindObjectOfType<TextMeshProUGUI>()?.font;
-        tmp.fontSize = 9;
-        tmp.color = Color.white;
+        tmp.fontSize = 7.5f;
+        tmp.color = new Color(0.95f, 0.90f, 0.80f, 1f);
         tmp.fontStyle = FontStyles.Bold;
         tmp.text = clue != null ? clue.displayName : cardId;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.enableWordWrapping = true;
-        RectTransform txtRect = txtObj.GetComponent<RectTransform>();
-        txtRect.anchorMin = Vector2.zero;
-        txtRect.anchorMax = Vector2.one;
-        txtRect.offsetMin = new Vector2(3f, 3f);
-        txtRect.offsetMax = new Vector2(-3f, -3f);
+        tmp.overflowMode = TextOverflowModes.Ellipsis;
+        tmp.raycastTarget = false; // NEVER block raycasts
+
+        // Pin is always on top
+        pinObj.transform.SetAsLastSibling();
 
         newCard.SetActive(true);
         return newCard;
@@ -3472,6 +3524,10 @@ public class DetectiveGameManager : MonoBehaviour
         // Hide Pin in bag
         Transform pin = card.transform.Find("Pin");
         if (pin != null) pin.gameObject.SetActive(false);
+
+        // Show CardTitle in bag
+        Transform cardTitle = card.transform.Find("CardTitle");
+        if (cardTitle != null) cardTitle.gameObject.SetActive(true);
         
         // Setup sizing and layout element for horizontal scrolling shelf
         LayoutElement le = card.GetComponent<LayoutElement>();
@@ -3537,14 +3593,23 @@ public class DetectiveGameManager : MonoBehaviour
             rect.sizeDelta = new Vector2(99f, 119f);
         }
         
-        // Show Pin
+        // Show Pin and set as last sibling so it sits above the card
         Transform pin = card.transform.Find("Pin");
-        if (pin != null) pin.gameObject.SetActive(true);
+        if (pin != null)
+        {
+            pin.gameObject.SetActive(true);
+            pin.SetAsLastSibling();
+        }
+
+        // Hide CardTitle on the corkboard for clean visual appearance like before
+        Transform cardTitle = card.transform.Find("CardTitle");
+        if (cardTitle != null) cardTitle.gameObject.SetActive(false);
         
+        Camera cam = (boardCanvas != null && boardCanvas.worldCamera != null) ? boardCanvas.worldCamera : Camera.main;
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
             boardRect, 
             screenPoint, 
-            Camera.main, 
+            cam, 
             out Vector2 localPoint
         ))
         {
@@ -3595,7 +3660,6 @@ public class DetectiveGameManager : MonoBehaviour
         if (temporarilyHiddenBag)
         {
             temporarilyHiddenBag = false;
-            ToggleBag();
         }
 
         SaveDetectiveBoard();
@@ -3938,11 +4002,18 @@ public class DetectiveGameManager : MonoBehaviour
             isFourthBoardUnlocked = data.isFourthBoardUnlocked;
             accusedSuspectId = data.globalAccusedSuspectId;
 
+            HashSet<string> legacyIgnore = new HashSet<string> {
+                "Diary", "LandRecord", "PoisonVial", "Letter", "WillDraft", "TeaCup", "PhotoEvidence", "RegistryLog", "BribeEnvelope", "StainedApron"
+            };
+
             if (data.discoveredClues != null)
             {
                 foreach (string clue in data.discoveredClues)
                 {
-                    ClueManager.RecordClueDiscovered(clue);
+                    if (!legacyIgnore.Contains(clue))
+                    {
+                        ClueManager.RecordClueDiscovered(clue);
+                    }
                 }
             }
 
@@ -3962,7 +4033,7 @@ public class DetectiveGameManager : MonoBehaviour
 
                 foreach (var card in sbs.placedCards)
                 {
-                    if (!card.cardId.StartsWith("StickyNote"))
+                    if (!card.cardId.StartsWith("StickyNote") && !legacyIgnore.Contains(card.cardId))
                     {
                         bs.placedCardPositions[card.cardId] = new Vector2(card.x, card.y);
                     }
@@ -3970,7 +4041,10 @@ public class DetectiveGameManager : MonoBehaviour
 
                 foreach (var conn in sbs.connections)
                 {
-                    bs.connections.Add(new string[] { conn.cardA, conn.cardB });
+                    if (!legacyIgnore.Contains(conn.cardA) && !legacyIgnore.Contains(conn.cardB))
+                    {
+                        bs.connections.Add(new string[] { conn.cardA, conn.cardB });
+                    }
                 }
 
                 boardStates.Add(bs);
@@ -4697,16 +4771,17 @@ public class DetectiveGameManager : MonoBehaviour
         }
 
         // 3. Manage Clues / Evidence Items
+        HashSet<string> legacyClueIgnore = new HashSet<string> {
+            "Diary", "LandRecord", "PoisonVial", "Letter", "WillDraft", "TeaCup", "PhotoEvidence", "RegistryLog", "BribeEnvelope", "StainedApron"
+        };
         HashSet<string> clueIds = new HashSet<string>();
         foreach (var clue in clueDatabase)
         {
-            if (!clue.isSuspect && !clue.id.EndsWith("Photo") && !clue.id.StartsWith("StickyNote"))
+            if (!clue.isSuspect && !clue.id.EndsWith("Photo") && !clue.id.StartsWith("StickyNote") && !legacyClueIgnore.Contains(clue.id))
             {
                 clueIds.Add(clue.id);
             }
         }
-        string[] legacyClues = { "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup", "BribeEnvelope", "StainedApron" };
-        foreach (var lc in legacyClues) clueIds.Add(lc);
 
         foreach (string id in clueIds)
         {
@@ -4748,7 +4823,14 @@ public class DetectiveGameManager : MonoBehaviour
                 rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
 
                 Transform pin = card.transform.Find("Pin");
-                if (pin != null) pin.gameObject.SetActive(true);
+                if (pin != null)
+                {
+                    pin.gameObject.SetActive(true);
+                    pin.SetAsLastSibling();
+                }
+
+                Transform cardTitle = card.transform.Find("CardTitle");
+                if (cardTitle != null) cardTitle.gameObject.SetActive(false);
             }
             else if (placedOnAnyBoard.Contains(id))
             {

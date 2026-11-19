@@ -49,10 +49,9 @@ public class ConnectionLine : MonoBehaviour
     {
         if (uiContainer != null) return;
 
-        // Container parented to SuspectBoardUIPanel or HUDCanvas or root Canvas
-        GameObject targetParent = GameObject.Find("SuspectBoardUIPanel");
+        // Parent lines directly to the World Space corkboard Canvas so they share coordinates with cards
+        GameObject targetParent = GameObject.Find("Canvas");
         if (targetParent == null) targetParent = GameObject.Find("HUDCanvas");
-        if (targetParent == null) targetParent = GameObject.Find("Canvas");
 
         Transform parentTrans = targetParent != null ? targetParent.transform : transform;
 
@@ -143,25 +142,18 @@ public class ConnectionLine : MonoBehaviour
 
     private Vector2 WorldToCanvasPoint(RectTransform canvasRect, Canvas canvas, Camera uiCamera, Vector3 worldPos)
     {
-        Vector2 screenPoint;
         if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay)
         {
-            screenPoint = worldPos;
+            Camera cam = Camera.main;
+            Vector2 screenPoint = cam != null ? (Vector2)cam.WorldToScreenPoint(worldPos) : new Vector2(worldPos.x, worldPos.y);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, null, out Vector2 localPoint);
+            return localPoint;
         }
         else
         {
-            Camera cam = uiCamera != null ? uiCamera : Camera.main;
-            screenPoint = cam != null ? cam.WorldToScreenPoint(worldPos) : (Vector2)worldPos;
+            // For WorldSpace canvas (e.g. Canvas corkboard), InverseTransformPoint maps 3D world position directly to canvas local 2D coordinates
+            return canvasRect.InverseTransformPoint(worldPos);
         }
-
-        Vector2 localPoint;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            canvasRect,
-            screenPoint,
-            (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceOverlay) ? null : uiCamera,
-            out localPoint
-        );
-        return localPoint;
     }
 
     private Vector2 CalculateQuadraticBezierPoint2D(float t, Vector2 p0, Vector2 p1, Vector2 p2)

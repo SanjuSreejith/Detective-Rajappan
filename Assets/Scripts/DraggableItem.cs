@@ -108,6 +108,7 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            rectTransform.localScale = Vector3.one;
 
             // Restore scale and size if it was in the bag
             if (gameObject.name.EndsWith("Photo"))
@@ -119,12 +120,27 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 rectTransform.sizeDelta = new Vector2(99f, 119f);
             }
             
-            // Position under mouse in UI/World Space
+            // Show Pin while dragging on board
+            Transform pin = transform.Find("Pin");
+            if (pin != null)
+            {
+                pin.gameObject.SetActive(true);
+                pin.SetAsLastSibling();
+            }
+
+            // Hide CardTitle while on board for clean visuals
+            Transform cardTitle = transform.Find("CardTitle");
+            if (cardTitle != null) cardTitle.gameObject.SetActive(false);
+
+            // Position under mouse in UI/World Space using proper camera
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
+            Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
+            Camera cam = (boardCanvas != null && boardCanvas.worldCamera != null) ? boardCanvas.worldCamera : Camera.main;
+
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
                 eventData.position, 
-                eventData.pressEventCamera, 
+                cam, 
                 out Vector2 localPoint
             ))
             {
@@ -139,10 +155,13 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
         if (boardCanvasObj != null)
         {
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
+            Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
+            Camera cam = (boardCanvas != null && boardCanvas.worldCamera != null) ? boardCanvas.worldCamera : Camera.main;
+
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
                 eventData.position, 
-                eventData.pressEventCamera, 
+                cam, 
                 out Vector2 localPoint
             ))
             {
