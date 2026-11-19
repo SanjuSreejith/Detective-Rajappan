@@ -28,8 +28,7 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
     private void Update()
     {
         // Smoothly transition scale for hover effect based on parent container
-        bool inBag = transform.parent != null && transform.parent.name == "BagContent";
-        Vector3 baseScale = inBag ? new Vector3(0.4f, 0.4f, 0.4f) : Vector3.one;
+        Vector3 baseScale = Vector3.one;
         targetScale = isHovered ? baseScale * hoverScaleMultiplier : baseScale;
         rectTransform.localScale = Vector3.Lerp(rectTransform.localScale, targetScale, Time.deltaTime * transitionSpeed);
 

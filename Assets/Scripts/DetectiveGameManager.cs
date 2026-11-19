@@ -408,6 +408,30 @@ public class DetectiveGameManager : MonoBehaviour
             if (bagTray != null)
             {
                 bagContentPanel = bagTray.transform.Find("Viewport/BagContent")?.gameObject;
+                if (bagContentPanel != null)
+                {
+                    HorizontalLayoutGroup hlg = bagContentPanel.GetComponent<HorizontalLayoutGroup>();
+                    if (hlg == null) hlg = bagContentPanel.AddComponent<HorizontalLayoutGroup>();
+                    hlg.spacing = 15f;
+                    hlg.childAlignment = TextAnchor.MiddleCenter;
+                    hlg.childControlWidth = false;
+                    hlg.childControlHeight = false;
+                    hlg.childForceExpandWidth = false;
+                    hlg.childForceExpandHeight = false;
+                    hlg.padding = new RectOffset(15, 15, 5, 5);
+
+                    ContentSizeFitter csf = bagContentPanel.GetComponent<ContentSizeFitter>();
+                    if (csf == null) csf = bagContentPanel.AddComponent<ContentSizeFitter>();
+                    csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+                    csf.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+
+                    RectTransform cRect = bagContentPanel.GetComponent<RectTransform>();
+                    cRect.anchorMin = new Vector2(0f, 0f);
+                    cRect.anchorMax = new Vector2(0f, 1f);
+                    cRect.pivot = new Vector2(0f, 0.5f);
+                    cRect.anchoredPosition = Vector2.zero;
+                }
+
                 Button trayClose = bagTray.transform.Find("BagCloseBtn")?.GetComponent<Button>();
                 if (trayClose != null)
                 {
@@ -1920,15 +1944,14 @@ public class DetectiveGameManager : MonoBehaviour
             boardStates.Add(new BoardState { suspectId = "YoungestSonPhoto" }); // locked
         }
 
-        // Return all items to the clue bag content panel initially
-        string[] allManagedItems = { 
-            "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", 
+        // Return only clue cards to the clue bag content panel initially
+        // Suspect portraits and sticky notes stay on the board canvas
+        string[] initialClueItems = { 
             "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup",
-            "BribeEnvelope", "StainedApron",
-            "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" 
+            "BribeEnvelope", "StainedApron"
         };
         
-        foreach (string itemId in allManagedItems)
+        foreach (string itemId in initialClueItems)
         {
             GameObject itemObj = GameObject.Find(itemId);
             if (itemObj != null)
@@ -2624,15 +2647,16 @@ public class DetectiveGameManager : MonoBehaviour
         contentRect.anchoredPosition = Vector2.zero;
 
         HorizontalLayoutGroup layout = bagContentPanel.AddComponent<HorizontalLayoutGroup>();
-        layout.spacing = 20f;
-        layout.childAlignment = TextAnchor.MiddleLeft;
+        layout.spacing = 15f;
+        layout.childAlignment = TextAnchor.MiddleCenter;
         layout.childControlWidth = false;
         layout.childControlHeight = false;
         layout.childForceExpandWidth = false;
         layout.childForceExpandHeight = false;
+        layout.padding = new RectOffset(15, 15, 5, 5);
 
         ContentSizeFitter fitter = bagContentPanel.AddComponent<ContentSizeFitter>();
-        fitter.horizontalFit = ContentSizeFitter.FitMode.MinSize;
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
         fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
 
         ScrollRect scrollRect = bagTray.AddComponent<ScrollRect>();
@@ -2784,11 +2808,18 @@ public class DetectiveGameManager : MonoBehaviour
         else clue = clueDatabase.Find(c => c.id == cardId);
 
         GameObject newCard = new GameObject(cardId);
+        newCard.layer = bagContentPanel.layer;
         newCard.transform.SetParent(bagContentPanel.transform, false);
 
         RectTransform rect = newCard.AddComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(99f, 119f);
-        rect.localScale = new Vector3(0.4f, 0.4f, 0.4f);
+        rect.sizeDelta = new Vector2(68f, 82f);
+        rect.localScale = Vector3.one;
+
+        LayoutElement le = newCard.AddComponent<LayoutElement>();
+        le.preferredWidth = 68f;
+        le.preferredHeight = 82f;
+        le.minWidth = 68f;
+        le.minHeight = 82f;
 
         newCard.AddComponent<CanvasRenderer>();
         Image img = newCard.AddComponent<Image>();
@@ -2804,12 +2835,13 @@ public class DetectiveGameManager : MonoBehaviour
 
         // Pin child
         GameObject pinObj = new GameObject("Pin");
+        pinObj.layer = newCard.layer;
         pinObj.transform.SetParent(newCard.transform, false);
         RectTransform pinRect = pinObj.AddComponent<RectTransform>();
         pinRect.anchorMin = new Vector2(0.5f, 1f);
         pinRect.anchorMax = new Vector2(0.5f, 1f);
         pinRect.anchoredPosition = new Vector2(0f, 0f);
-        pinRect.sizeDelta = new Vector2(45f, 45f);
+        pinRect.sizeDelta = new Vector2(35f, 35f);
         pinObj.AddComponent<CanvasRenderer>();
         Image pinImg = pinObj.AddComponent<Image>();
         pinImg.sprite = LoadSpriteSecure("pushpin");
@@ -2820,10 +2852,11 @@ public class DetectiveGameManager : MonoBehaviour
 
         // Title text child
         GameObject txtObj = new GameObject("CardTitle");
+        txtObj.layer = newCard.layer;
         txtObj.transform.SetParent(newCard.transform, false);
         TextMeshProUGUI tmp = txtObj.AddComponent<TextMeshProUGUI>();
         tmp.font = FindObjectOfType<TextMeshProUGUI>()?.font;
-        tmp.fontSize = 10;
+        tmp.fontSize = 9;
         tmp.color = Color.white;
         tmp.fontStyle = FontStyles.Bold;
         tmp.text = clue != null ? clue.displayName : cardId;
@@ -2832,10 +2865,10 @@ public class DetectiveGameManager : MonoBehaviour
         RectTransform txtRect = txtObj.GetComponent<RectTransform>();
         txtRect.anchorMin = Vector2.zero;
         txtRect.anchorMax = Vector2.one;
-        txtRect.offsetMin = new Vector2(4f, 4f);
-        txtRect.offsetMax = new Vector2(-4f, -4f);
+        txtRect.offsetMin = new Vector2(3f, 3f);
+        txtRect.offsetMax = new Vector2(-3f, -3f);
 
-        newCard.SetActive(false);
+        newCard.SetActive(true);
         return newCard;
     }
 
@@ -3426,18 +3459,41 @@ public class DetectiveGameManager : MonoBehaviour
 
     public void PutCardInBag(GameObject card)
     {
+        if (card == null || bagContentPanel == null) return;
+
+        // Suspect portraits and sticky notes must NEVER enter the clue bag
+        if (card.name.EndsWith("Photo") || card.name.StartsWith("StickyNote"))
+        {
+            return;
+        }
+
         card.transform.SetParent(bagContentPanel.transform, false);
-        card.GetComponent<RectTransform>().localScale = new Vector3(0.4f, 0.4f, 0.4f);
         
-        // Hide Pin
+        // Hide Pin in bag
         Transform pin = card.transform.Find("Pin");
         if (pin != null) pin.gameObject.SetActive(false);
         
-        // Setup appropriate anchors for layout group
+        // Setup sizing and layout element for horizontal scrolling shelf
+        LayoutElement le = card.GetComponent<LayoutElement>();
+        if (le == null) le = card.AddComponent<LayoutElement>();
+        le.preferredWidth = 68f;
+        le.preferredHeight = 82f;
+        le.minWidth = 68f;
+        le.minHeight = 82f;
+
         RectTransform rect = card.GetComponent<RectTransform>();
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(68f, 82f);
+        rect.localScale = Vector3.one;
+        rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
+
+        card.layer = bagContentPanel.layer;
+        foreach (Transform child in card.transform)
+        {
+            child.gameObject.layer = bagContentPanel.layer;
+        }
         
         UpdateBagCounter();
 
@@ -3740,7 +3796,8 @@ public class DetectiveGameManager : MonoBehaviour
             int count = 0;
             for (int i = 0; i < bagContentPanel.transform.childCount; i++)
             {
-                if (bagContentPanel.transform.GetChild(i).gameObject.activeSelf)
+                Transform child = bagContentPanel.transform.GetChild(i);
+                if (child.gameObject.activeSelf && !child.name.EndsWith("Photo") && !child.name.StartsWith("StickyNote"))
                     count++;
             }
             bagCounterText.text = count.ToString();
@@ -3905,7 +3962,10 @@ public class DetectiveGameManager : MonoBehaviour
 
                 foreach (var card in sbs.placedCards)
                 {
-                    bs.placedCardPositions[card.cardId] = new Vector2(card.x, card.y);
+                    if (!card.cardId.StartsWith("StickyNote"))
+                    {
+                        bs.placedCardPositions[card.cardId] = new Vector2(card.x, card.y);
+                    }
                 }
 
                 foreach (var conn in sbs.connections)
@@ -4066,7 +4126,19 @@ public class DetectiveGameManager : MonoBehaviour
 
             foreach (GameObject card in cardsOnBoard)
             {
-                PutCardInBag(card);
+                if (card.name.EndsWith("Photo"))
+                {
+                    // Suspect photos are deactivated on board switch, NOT placed in clue bag
+                    card.SetActive(false);
+                }
+                else if (card.name.StartsWith("StickyNote"))
+                {
+                    // Sticky notes remain on corkboard
+                }
+                else
+                {
+                    PutCardInBag(card);
+                }
             }
         }
         // Note: accusedSuspectId persists across board switches (global accusation via ACCUSE button)
@@ -4506,30 +4578,30 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void UpdateCardVisibilityState()
     {
-        HashSet<string> allManagedItems = new HashSet<string> { 
-            "MaidPhoto", "EldestSonPhoto", "ManagerPhoto", "YoungestSonPhoto", 
-            "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" 
-        };
-        
-        foreach (var clue in clueDatabase)
-        {
-            allManagedItems.Add(clue.id);
-        }
+        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        if (boardCanvasObj == null) return;
 
         HashSet<string> placedOnAnyBoard = new HashSet<string>();
         for (int i = 0; i < 4; i++)
         {
-            foreach (var kvp in boardStates[i].placedCardPositions)
+            if (i < boardStates.Count)
             {
-                placedOnAnyBoard.Add(kvp.Key);
-            }
-            if (!string.IsNullOrEmpty(boardStates[i].accusedSuspectId))
-            {
-                placedOnAnyBoard.Add(boardStates[i].accusedSuspectId);
+                foreach (var kvp in boardStates[i].placedCardPositions)
+                {
+                    placedOnAnyBoard.Add(kvp.Key);
+                }
+                if (!string.IsNullOrEmpty(boardStates[i].accusedSuspectId))
+                {
+                    placedOnAnyBoard.Add(boardStates[i].accusedSuspectId);
+                }
             }
         }
 
-        BoardState activeState = boardStates[activeBoardIndex];
+        BoardState activeState = (activeBoardIndex >= 0 && activeBoardIndex < boardStates.Count) 
+            ? boardStates[activeBoardIndex] 
+            : null;
+        if (activeState == null) return;
+
         HashSet<string> placedOnActiveBoard = new HashSet<string>(activeState.placedCardPositions.Keys);
         if (!string.IsNullOrEmpty(accusedSuspectId))
         {
@@ -4538,12 +4610,108 @@ public class DetectiveGameManager : MonoBehaviour
 
         bool allowAll = showAllCluesForTesting || TestModeUnlockAllClues;
 
-        foreach (string id in allManagedItems)
+        // 1. Manage Suspect Portraits
+        string activeSuspectId = !string.IsNullOrEmpty(activeState.suspectId) ? activeState.suspectId : "EldestSonPhoto";
+        string[] allSuspectIds = { "EldestSonPhoto", "MaidPhoto", "ManagerPhoto", "YoungestSonPhoto" };
+        foreach (string suspId in allSuspectIds)
         {
-            bool isClue = !id.EndsWith("Photo") && !id.StartsWith("StickyNote");
-            bool isDiscovered = allowAll || !isClue || ClueManager.IsClueDiscovered(id) || placedOnAnyBoard.Contains(id);
+            GameObject suspCard = FindCardAnywhere(suspId);
+            if (suspCard == null) continue;
 
-            // Ensure card exists if discovered or in test mode
+            if (suspId == activeSuspectId)
+            {
+                // Active suspect belongs on the corkboard
+                suspCard.transform.SetParent(boardCanvasObj.transform, false);
+                suspCard.SetActive(true);
+                RectTransform rect = suspCard.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                if (activeState.placedCardPositions.ContainsKey(suspId))
+                {
+                    rect.anchoredPosition = activeState.placedCardPositions[suspId];
+                }
+                else
+                {
+                    rect.anchoredPosition = new Vector2(0f, 135f);
+                }
+                rect.sizeDelta = new Vector2(162f, 198f);
+                rect.localScale = Vector3.one;
+                rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
+
+                Transform pin = suspCard.transform.Find("Pin");
+                if (pin != null) pin.gameObject.SetActive(true);
+
+                // Ensure name label background is active
+                string labelBgName = suspId.Replace("Photo", "Name_Bg");
+                Transform labelBg = suspCard.transform.Find(labelBgName);
+                if (labelBg != null) labelBg.gameObject.SetActive(true);
+            }
+            else if (suspId == accusedSuspectId && !string.IsNullOrEmpty(accusedSuspectId))
+            {
+                // Suspect is currently placed in the Final Suspect HUD slot
+                suspCard.SetActive(true);
+            }
+            else
+            {
+                // Inactive suspects for other boards stay hidden and never enter the bag
+                suspCard.SetActive(false);
+            }
+        }
+
+        // 2. Manage Sticky Notes
+        string[] stickyNoteIds = { "StickyNote1", "StickyNote2", "StickyNote3", "StickyNote4" };
+        Vector2[] defaultStickyPositions = { 
+            new Vector2(-220f, 10f), 
+            new Vector2(-150f, -80f), 
+            new Vector2(150f, -80f), 
+            new Vector2(220f, 10f) 
+        };
+        for (int i = 0; i < stickyNoteIds.Length; i++)
+        {
+            string noteId = stickyNoteIds[i];
+            GameObject noteCard = FindCardAnywhere(noteId);
+            if (noteCard != null)
+            {
+                noteCard.transform.SetParent(boardCanvasObj.transform, false);
+                noteCard.SetActive(true);
+                RectTransform rect = noteCard.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(0.5f, 0.5f);
+                rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                if (activeState.placedCardPositions.ContainsKey(noteId))
+                {
+                    rect.anchoredPosition = activeState.placedCardPositions[noteId];
+                }
+                else
+                {
+                    rect.anchoredPosition = defaultStickyPositions[i];
+                }
+                rect.sizeDelta = new Vector2(110f, 110f);
+                rect.localScale = Vector3.one;
+                rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
+
+                Transform pin = noteCard.transform.Find("Pin");
+                if (pin != null) pin.gameObject.SetActive(true);
+            }
+        }
+
+        // 3. Manage Clues / Evidence Items
+        HashSet<string> clueIds = new HashSet<string>();
+        foreach (var clue in clueDatabase)
+        {
+            if (!clue.isSuspect && !clue.id.EndsWith("Photo") && !clue.id.StartsWith("StickyNote"))
+            {
+                clueIds.Add(clue.id);
+            }
+        }
+        string[] legacyClues = { "Letter", "Diary", "LandRecord", "PhotoEvidence", "PoisonVial", "WillDraft", "RegistryLog", "TeaCup", "BribeEnvelope", "StainedApron" };
+        foreach (var lc in legacyClues) clueIds.Add(lc);
+
+        foreach (string id in clueIds)
+        {
+            bool isDiscovered = allowAll || ClueManager.IsClueDiscovered(id) || placedOnAnyBoard.Contains(id);
+
             GameObject card = FindCardAnywhere(id);
             if (card == null && isDiscovered)
             {
@@ -4555,7 +4723,7 @@ public class DetectiveGameManager : MonoBehaviour
             {
                 // Unfound clue: hide from board and bag
                 card.SetActive(false);
-                if (bagContentPanel != null)
+                if (bagContentPanel != null && card.transform.parent != bagContentPanel.transform)
                 {
                     card.transform.SetParent(bagContentPanel.transform, false);
                 }
@@ -4564,8 +4732,9 @@ public class DetectiveGameManager : MonoBehaviour
 
             if (placedOnActiveBoard.Contains(id))
             {
+                // Clue is pinned onto the active corkboard
                 card.SetActive(true);
-                card.transform.SetParent(GameObject.Find("Canvas").transform, false);
+                card.transform.SetParent(boardCanvasObj.transform, false);
                 RectTransform rect = card.GetComponent<RectTransform>();
                 rect.anchorMin = new Vector2(0.5f, 0.5f);
                 rect.anchorMax = new Vector2(0.5f, 0.5f);
@@ -4574,46 +4743,32 @@ public class DetectiveGameManager : MonoBehaviour
                 {
                     rect.anchoredPosition = activeState.placedCardPositions[id];
                 }
+                rect.sizeDelta = new Vector2(99f, 119f);
                 rect.localScale = Vector3.one;
-                
-                if (id.EndsWith("Photo"))
-                {
-                    rect.sizeDelta = new Vector2(162f, 198f);
-                }
-                else if (id.StartsWith("StickyNote"))
-                {
-                    rect.sizeDelta = new Vector2(110f, 110f);
-                }
-                else
-                {
-                    rect.sizeDelta = new Vector2(99f, 119f);
-                }
-                
                 rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
-                
+
                 Transform pin = card.transform.Find("Pin");
                 if (pin != null) pin.gameObject.SetActive(true);
             }
             else if (placedOnAnyBoard.Contains(id))
             {
+                // Clue is placed on a different board: hide it completely
                 card.SetActive(false);
             }
             else
             {
+                // Clue is stored in the Clue Bag shelf
                 card.SetActive(true);
                 PutCardInBag(card);
 
-                // Highlight discovered clues in the bag
-                if (isClue && ClueManager.IsClueDiscovered(id))
-                {
-                    UIOutline outline = card.GetComponent<UIOutline>();
-                    if (outline == null) outline = card.AddComponent<UIOutline>();
-                    outline.effectColor = new Color(1f, 0.84f, 0.0f, 0.95f);
-                    outline.effectDistance = new Vector2(3f, -3f);
-                }
+                // Highlight discovered clues in the bag with gold outline
+                UIOutline outline = card.GetComponent<UIOutline>();
+                if (outline == null) outline = card.AddComponent<UIOutline>();
+                outline.effectColor = new Color(1f, 0.84f, 0.0f, 0.95f);
+                outline.effectDistance = new Vector2(2.5f, -2.5f);
             }
         }
-        
+
         UpdateBagCounter();
         UpdateTestModeButtonVisuals();
     }
