@@ -75,9 +75,31 @@ public class DetectiveGameManager : MonoBehaviour
     private List<UIOutline> switcherBorders = new List<UIOutline>();
     private List<TextMeshProUGUI> switcherCountLabels = new List<TextMeshProUGUI>();
     private GameObject switcherContainer;
+    private GameObject showSuspectsBtnObj;
     private TextMeshProUGUI switcherArrowText;
     private bool isSwitcherOpen = true;
     private Coroutine switcherToggleCoroutine;
+
+    public static GameObject GetBoardObject()
+    {
+        GameObject hud = GameObject.Find("HUDCanvas");
+        if (hud != null)
+        {
+            Transform b = hud.transform.Find("Board");
+            if (b != null) return b.gameObject;
+        }
+
+        GameObject board = GameObject.Find("Board");
+        if (board != null) return board;
+
+        return GameObject.Find("Canvas");
+    }
+
+    public static RectTransform GetBoardRectTransform()
+    {
+        GameObject b = GetBoardObject();
+        return b != null ? b.GetComponent<RectTransform>() : null;
+    }
 
     // Fourth board progressive unlock
     private bool isFourthBoardUnlocked = false;
@@ -171,10 +193,7 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void Start()
     {
-        if (GameObject.Find("Canvas") != null)
-        {
-            InitializeGame();
-        }
+        InitializeGame();
     }
 
     private void InitializeGame()
@@ -204,7 +223,7 @@ public class DetectiveGameManager : MonoBehaviour
         QualitySettings.antiAliasing = 8; // Max anti-aliasing
 
         // Ensure Canvas world camera is assigned for accurate raycasts and coordinates
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = GetBoardObject();
         if (boardCanvasObj != null)
         {
             Canvas bCanvas = boardCanvasObj.GetComponent<Canvas>();
@@ -611,7 +630,7 @@ public class DetectiveGameManager : MonoBehaviour
     {
         EnsureTextCanvasActive();
 
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = GetBoardObject();
         if (boardCanvasObj != null)
         {
             Canvas bCanvas = boardCanvasObj.GetComponent<Canvas>();
@@ -1467,7 +1486,7 @@ public class DetectiveGameManager : MonoBehaviour
     private void SetupBoardElements()
     {
         // Find the UI Canvas (HUDCanvas or root Canvas)
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = GetBoardObject();
         GameObject suspectBoardObj = GameObject.Find("SuspectBoard");
         GameObject hudCanvasObj = GameObject.Find("HUDCanvas");
 
@@ -1517,14 +1536,16 @@ public class DetectiveGameManager : MonoBehaviour
         // 3. Configure boardCanvasObj as the UI Corkboard Panel inside HUDCanvas
         if (boardCanvasObj != null && hudCanvasObj != null)
         {
-            boardCanvasObj.transform.SetParent(hudCanvasObj.transform, false);
+            if (boardCanvasObj.transform.parent != hudCanvasObj.transform)
+            {
+                boardCanvasObj.transform.SetParent(hudCanvasObj.transform, false);
+            }
             boardCanvasObj.transform.SetSiblingIndex(1); // Above desk background, beneath HUD widgets
 
             Canvas bCanvas = boardCanvasObj.GetComponent<Canvas>();
             if (bCanvas != null)
             {
-                bCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                bCanvas.overrideSorting = false;
+                bCanvas.enabled = false;
             }
             CanvasScaler scaler = boardCanvasObj.GetComponent<CanvasScaler>();
             if (scaler != null)
@@ -1734,15 +1755,43 @@ public class DetectiveGameManager : MonoBehaviour
         if (existingSwitchers != null) DestroyImmediate(existingSwitchers);
         GameObject existingToggleTab = GameObject.Find("SwitcherToggleTab");
         if (existingToggleTab != null) DestroyImmediate(existingToggleTab);
+        GameObject existingShowBtn = GameObject.Find("ShowSuspectsBtn");
+        if (existingShowBtn != null) DestroyImmediate(existingShowBtn);
 
         Transform switcherParent = hudCanvasObj != null ? hudCanvasObj.transform : boardCanvasObj.transform;
+
+        // 1. Floating button on the left screen edge to re-open the Suspect Drawer whenever it is closed
+        showSuspectsBtnObj = new GameObject("ShowSuspectsBtn");
+        showSuspectsBtnObj.transform.SetParent(switcherParent, false);
+        RectTransform showBtnRt = showSuspectsBtnObj.AddComponent<RectTransform>();
+        showBtnRt.anchorMin = new Vector2(0f, 0.5f);
+        showBtnRt.anchorMax = new Vector2(0f, 0.5f);
+        showBtnRt.pivot = new Vector2(0f, 0.5f);
+        showBtnRt.anchoredPosition = new Vector2(8f, 0f);
+        showBtnRt.sizeDelta = new Vector2(120f, 40f);
+
+        Image showBtnImg = showSuspectsBtnObj.AddComponent<Image>();
+        showBtnImg.color = new Color(0.14f, 0.11f, 0.08f, 0.96f);
+        showBtnImg.raycastTarget = true;
+
+        UIOutline showBtnOutline = showSuspectsBtnObj.AddComponent<UIOutline>();
+        showBtnOutline.effectColor = new Color(0.85f, 0.65f, 0.13f, 0.9f);
+        showBtnOutline.effectDistance = new Vector2(1.5f, 1.5f);
+
+        Button showBtn = showSuspectsBtnObj.AddComponent<Button>();
+        showBtn.onClick.AddListener(ToggleSwitcher);
+
+        CreateUIText(showSuspectsBtnObj.transform, "ShowBtnText", "<b>SUSPECTS 👥 ▶</b>", font, 11, new Color(0.95f, 0.85f, 0.60f, 1f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, true);
+        showSuspectsBtnObj.SetActive(!isSwitcherOpen);
+
+        // 2. Main Suspect Switcher Drawer
         switcherContainer = new GameObject("SuspectSwitchers");
         switcherContainer.transform.SetParent(switcherParent, false);
         RectTransform switcherRect = switcherContainer.AddComponent<RectTransform>();
         switcherRect.anchorMin = new Vector2(0f, 0.5f);
         switcherRect.anchorMax = new Vector2(0f, 0.5f);
         switcherRect.pivot = new Vector2(0f, 0.5f);
-        switcherRect.anchoredPosition = new Vector2(isSwitcherOpen ? 12f : -86f, 15f); 
+        switcherRect.anchoredPosition = new Vector2(isSwitcherOpen ? 12f : -120f, 15f); 
         switcherRect.sizeDelta = new Vector2(85f, 440f);
 
         Image switcherBg = switcherContainer.AddComponent<Image>();
@@ -1809,35 +1858,38 @@ public class DetectiveGameManager : MonoBehaviour
         GameObject headerObj = new GameObject("HeaderRow");
         headerObj.transform.SetParent(switcherContainer.transform, false);
         RectTransform headerRt = headerObj.AddComponent<RectTransform>();
-        headerRt.sizeDelta = new Vector2(78f, 20f);
+        headerRt.sizeDelta = new Vector2(78f, 22f);
 
         GameObject sTitleObj = new GameObject("SwitcherTitle");
         sTitleObj.transform.SetParent(headerObj.transform, false);
         TextMeshProUGUI sTitle = sTitleObj.AddComponent<TextMeshProUGUI>();
         sTitle.font = font;
-        sTitle.fontSize = 10;
+        sTitle.fontSize = 9.5f;
         sTitle.color = new Color(0.85f, 0.65f, 0.13f, 0.95f);
         sTitle.text = "SUSPECTS";
         sTitle.fontStyle = FontStyles.Bold;
         sTitle.alignment = TextAlignmentOptions.Center;
         RectTransform sTitleRect = sTitleObj.GetComponent<RectTransform>();
         sTitleRect.anchorMin = new Vector2(0f, 0f);
-        sTitleRect.anchorMax = new Vector2(0.75f, 1f);
+        sTitleRect.anchorMax = new Vector2(0.60f, 1f);
         sTitleRect.offsetMin = Vector2.zero;
         sTitleRect.offsetMax = Vector2.zero;
 
+        // Clear [◀ HIDE] button in header
         GameObject closeBtnObj = new GameObject("CloseDrawerBtn");
         closeBtnObj.transform.SetParent(headerObj.transform, false);
         RectTransform closeBtnRt = closeBtnObj.AddComponent<RectTransform>();
-        closeBtnRt.anchorMin = new Vector2(0.75f, 0f);
+        closeBtnRt.anchorMin = new Vector2(0.62f, 0f);
         closeBtnRt.anchorMax = new Vector2(1f, 1f);
         closeBtnRt.offsetMin = Vector2.zero;
         closeBtnRt.offsetMax = Vector2.zero;
         Image closeImg = closeBtnObj.AddComponent<Image>();
-        closeImg.color = new Color(0.5f, 0.15f, 0.15f, 0.9f);
+        closeImg.color = new Color(0.6f, 0.15f, 0.15f, 0.95f);
         Button closeBtn = closeBtnObj.AddComponent<Button>();
         closeBtn.onClick.AddListener(ToggleSwitcher);
-        CreateUIText(closeBtnObj.transform, "XText", "<", font, 11, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, true);
+        CreateUIText(closeBtnObj.transform, "XText", "◀ HIDE", font, 8, Color.white, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, true);
+        
+        switcherContainer.SetActive(isSwitcherOpen);
 
         string[] switcherSprites = { "eldest_son", "maid", "manager", "youngest_son" };
         string[] switcherShortNames = { "VIKRAM\n(ELDEST)", "SREEJA\n(MAID)", "MR. PILLAI\n(MANAGER)", "??\n(LOCKED)" };
@@ -2873,7 +2925,7 @@ public class DetectiveGameManager : MonoBehaviour
         pin.cardName = cardId;
         pinObj.SetActive(false); // Hidden in bag, active on board
 
-        // Title label: Positioned cleanly below the card so it never obscures the artwork!
+        // Title label: Positioned at bottom inside the card
         // raycastTarget = false ensures this NEVER blocks drag/clicks!
         GameObject txtObj = new GameObject("CardTitle");
         txtObj.layer = newCard.layer;
@@ -2881,12 +2933,12 @@ public class DetectiveGameManager : MonoBehaviour
         RectTransform txtRect = txtObj.AddComponent<RectTransform>();
         txtRect.anchorMin = new Vector2(0f, 0f);
         txtRect.anchorMax = new Vector2(1f, 0f);
-        txtRect.pivot = new Vector2(0.5f, 1f);
-        txtRect.anchoredPosition = new Vector2(0f, -2f);
-        txtRect.sizeDelta = new Vector2(20f, 20f);
+        txtRect.pivot = new Vector2(0.5f, 0f);
+        txtRect.anchoredPosition = Vector2.zero;
+        txtRect.sizeDelta = new Vector2(0f, 22f);
 
         Image labelBg = txtObj.AddComponent<Image>();
-        labelBg.color = new Color(0.12f, 0.09f, 0.06f, 0.88f);
+        labelBg.color = new Color(0.10f, 0.08f, 0.05f, 0.92f);
         labelBg.raycastTarget = false; // NEVER block raycasts
 
         GameObject labelTxt = new GameObject("LabelText");
@@ -2900,7 +2952,7 @@ public class DetectiveGameManager : MonoBehaviour
 
         TextMeshProUGUI tmp = labelTxt.AddComponent<TextMeshProUGUI>();
         tmp.font = FindObjectOfType<TextMeshProUGUI>()?.font;
-        tmp.fontSize = 8.5f;
+        tmp.fontSize = 8f;
         tmp.color = new Color(0.95f, 0.90f, 0.80f, 1f);
         tmp.fontStyle = FontStyles.Bold;
         tmp.text = clue != null ? clue.displayName : cardId;
@@ -2911,6 +2963,8 @@ public class DetectiveGameManager : MonoBehaviour
 
         // Pin is always on top
         pinObj.transform.SetAsLastSibling();
+
+        PutCardInBag(newCard);
 
         if (!DoesClueBelongToBoard(cardId, activeBoardIndex))
         {
@@ -3532,18 +3586,21 @@ public class DetectiveGameManager : MonoBehaviour
         // Setup sizing and layout element for horizontal scrolling shelf
         LayoutElement le = card.GetComponent<LayoutElement>();
         if (le == null) le = card.AddComponent<LayoutElement>();
-        le.preferredWidth = 68f;
-        le.preferredHeight = 82f;
-        le.minWidth = 68f;
-        le.minHeight = 82f;
+        le.preferredWidth = 75f;
+        le.preferredHeight = 90f;
+        le.minWidth = 75f;
+        le.minHeight = 90f;
 
         RectTransform rect = card.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchorMin = new Vector2(0f, 0.5f);
+        rect.anchorMax = new Vector2(0f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.sizeDelta = new Vector2(68f, 82f);
+        rect.sizeDelta = new Vector2(75f, 90f);
         rect.localScale = Vector3.one;
         rect.localPosition = new Vector3(rect.localPosition.x, rect.localPosition.y, 0f);
+
+        DraggableItem drag = card.GetComponent<DraggableItem>();
+        if (drag != null) drag.enabled = true;
 
         card.layer = bagContentPanel.layer;
         foreach (Transform child in card.transform)
@@ -3562,16 +3619,15 @@ public class DetectiveGameManager : MonoBehaviour
 
     public void PlaceCardOnBoard(GameObject card, Vector2 screenPoint)
     {
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = GetBoardObject();
         if (boardCanvasObj == null) return;
         
-        Canvas boardCanvas = boardCanvasObj.GetComponent<Canvas>();
         RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
         
         // Check if card was pulled from Clue Bag
         bool wasInBag = card.transform.parent != null && card.transform.parent.name == "BagContent";
         
-        card.transform.SetParent(boardCanvas.transform, false);
+        card.transform.SetParent(boardCanvasObj.transform, false);
         RectTransform rect = card.GetComponent<RectTransform>();
         
         // Force anchors and pivot to center so positioned coordinates behave correctly on the board
@@ -3732,7 +3788,7 @@ public class DetectiveGameManager : MonoBehaviour
         }
         if (switcherToggleCoroutine != null) StopCoroutine(switcherToggleCoroutine);
         
-        float targetX = isSwitcherOpen ? 12f : -86f;
+        float targetX = isSwitcherOpen ? 12f : -120f;
         switcherToggleCoroutine = StartCoroutine(AnimateSwitcher(targetX));
     }
 
@@ -3741,6 +3797,12 @@ public class DetectiveGameManager : MonoBehaviour
         if (switcherContainer == null) yield break;
         RectTransform rect = switcherContainer.GetComponent<RectTransform>();
         if (rect == null) yield break;
+
+        if (isSwitcherOpen)
+        {
+            switcherContainer.SetActive(true);
+            if (showSuspectsBtnObj != null) showSuspectsBtnObj.SetActive(false);
+        }
 
         float startX = rect.anchoredPosition.x;
         float elapsed = 0f;
@@ -3758,6 +3820,13 @@ public class DetectiveGameManager : MonoBehaviour
         }
         
         rect.anchoredPosition = new Vector2(targetX, rect.anchoredPosition.y);
+
+        if (!isSwitcherOpen)
+        {
+            switcherContainer.SetActive(false);
+            if (showSuspectsBtnObj != null) showSuspectsBtnObj.SetActive(true);
+        }
+
         switcherToggleCoroutine = null;
     }
 
@@ -3862,8 +3931,24 @@ public class DetectiveGameManager : MonoBehaviour
                     count++;
                 }
             }
-            bagCounterText.text = count.ToString();
-            bagCounterText.transform.parent.gameObject.SetActive(count > 0);
+            bool allowAll = showAllCluesForTesting || TestModeUnlockAllClues;
+            int validCount = 0;
+            for (int i = 0; i < bagContentPanel.transform.childCount; i++)
+            {
+                Transform child = bagContentPanel.transform.GetChild(i);
+                if (child.gameObject.activeSelf && 
+                    !child.name.EndsWith("Photo") && 
+                    !child.name.StartsWith("StickyNote") &&
+                    DoesClueBelongToBoard(child.name, activeBoardIndex))
+                {
+                    if (allowAll || ClueManager.IsClueDiscovered(child.name))
+                    {
+                        validCount++;
+                    }
+                }
+            }
+            bagCounterText.text = validCount.ToString();
+            bagCounterText.transform.parent.gameObject.SetActive(validCount > 0);
         }
     }
 
@@ -3900,14 +3985,14 @@ public class DetectiveGameManager : MonoBehaviour
         state.connections.Clear();
         state.accusedSuspectId = accusedSuspectId;
 
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = GetBoardObject();
         if (boardCanvasObj != null)
         {
             for (int i = 0; i < boardCanvasObj.transform.childCount; i++)
             {
                 Transform child = boardCanvasObj.transform.GetChild(i);
                 DraggableItem dragItem = child.GetComponent<DraggableItem>();
-                if (dragItem != null)
+                if (dragItem != null && child.gameObject.activeSelf)
                 {
                     RectTransform rect = child.GetComponent<RectTransform>();
                     state.placedCardPositions[child.name] = rect.anchoredPosition;
@@ -4188,7 +4273,7 @@ public class DetectiveGameManager : MonoBehaviour
             }
         }
 
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = GetBoardObject();
         if (boardCanvasObj != null)
         {
             for (int i = 0; i < boardCanvasObj.transform.childCount; i++)
@@ -4199,7 +4284,8 @@ public class DetectiveGameManager : MonoBehaviour
                     child.name == "BoardTitle" ||
                     child.name == "SuspectSwitchers" ||
                     child.name == "SwitcherToggleTab" ||
-                    child.name.StartsWith("TempRedStringUI"))
+                    child.name.StartsWith("TempRedStringUI") ||
+                    child.name.StartsWith("RedStringConnection_"))
                 {
                     continue;
                 }
@@ -4637,10 +4723,10 @@ public class DetectiveGameManager : MonoBehaviour
 
     private GameObject FindCardAnywhere(string cardName)
     {
-        GameObject canvas = GameObject.Find("Canvas");
-        if (canvas != null)
+        GameObject boardObj = GetBoardObject();
+        if (boardObj != null)
         {
-            Transform t = canvas.transform.Find(cardName);
+            Transform t = boardObj.transform.Find(cardName);
             if (t != null) return t.gameObject;
         }
         
@@ -4666,9 +4752,9 @@ public class DetectiveGameManager : MonoBehaviour
                 if (tr.name == cardName) return tr.gameObject;
             }
         }
-        if (canvas != null)
+        if (boardObj != null)
         {
-            Transform[] allTrans = canvas.GetComponentsInChildren<Transform>(true);
+            Transform[] allTrans = boardObj.GetComponentsInChildren<Transform>(true);
             foreach (var tr in allTrans)
             {
                 if (tr.name == cardName) return tr.gameObject;
@@ -4680,7 +4766,7 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void UpdateCardVisibilityState()
     {
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = GetBoardObject();
         if (boardCanvasObj == null) return;
 
         BoardState activeState = (activeBoardIndex >= 0 && activeBoardIndex < boardStates.Count) 
@@ -4904,7 +4990,7 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void UpdateGlowHighlights()
     {
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = GetBoardObject();
         if (boardCanvasObj == null) return;
 
         if (radialGlowSprite == null)

@@ -83,6 +83,23 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             }
             wasDragged = false;
         }
+        else if (eventData.button == PointerEventData.InputButton.Right)
+        {
+            // Right-click removes placed clue card from the board and returns it to the clue bag
+            if (!gameObject.name.EndsWith("Photo") && !gameObject.name.StartsWith("StickyNote"))
+            {
+                Pin pin = GetComponentInChildren<Pin>();
+                if (pin != null)
+                {
+                    pin.ClearAllConnections();
+                }
+                if (DetectiveGameManager.Instance != null)
+                {
+                    DetectiveGameManager.Instance.PutCardInBag(gameObject);
+                    DetectiveGameManager.Instance.ShowToast($"Returned {gameObject.name} to clue bag.");
+                }
+            }
+        }
     }
 
     public void OnBeginDrag(PointerEventData eventData)
@@ -97,8 +114,8 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             DetectiveGameManager.Instance.OnCardDragStarted(gameObject.name);
         }
 
-        // Parent to the World Space Canvas (boardCanvas) so we can drag it in world space and keep connection lines attached
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        // Parent to the Board panel inside HUDCanvas so clues move in board space
+        GameObject boardCanvasObj = DetectiveGameManager.GetBoardObject();
         if (boardCanvasObj != null)
         {
             transform.SetParent(boardCanvasObj.transform, false);
@@ -113,11 +130,11 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
             // Restore scale and size if it was in the bag
             if (gameObject.name.EndsWith("Photo"))
             {
-                rectTransform.sizeDelta = new Vector2(162f, 198f);
+                rectTransform.sizeDelta = new Vector2(140f, 175f);
             }
             else
             {
-                rectTransform.sizeDelta = new Vector2(99f, 119f);
+                rectTransform.sizeDelta = new Vector2(95f, 115f);
             }
             
             // Show Pin while dragging on board
@@ -139,7 +156,7 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 child.gameObject.layer = boardCanvasObj.layer;
             }
 
-            // Position under mouse in UI Corkboard Space
+            // Position under mouse in Board space
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
                 boardRect, 
@@ -148,21 +165,19 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 out Vector2 localPoint
             ))
             {
-                Vector2 halfBoard = boardRect.sizeDelta * 0.5f;
+                Vector2 halfBoard = boardRect.rect.size * 0.5f;
                 Vector2 halfCard = rectTransform.sizeDelta * 0.5f;
                 localPoint.x = Mathf.Clamp(localPoint.x, -halfBoard.x + halfCard.x, halfBoard.x - halfCard.x);
                 localPoint.y = Mathf.Clamp(localPoint.y, -halfBoard.y + halfCard.y, halfBoard.y - halfCard.y);
                 rectTransform.anchoredPosition = localPoint;
-                Vector3 lp = rectTransform.localPosition;
-                lp.z = 0f;
-                rectTransform.localPosition = lp;
+                rectTransform.localPosition = new Vector3(rectTransform.localPosition.x, rectTransform.localPosition.y, 0f);
             }
         }
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        GameObject boardCanvasObj = GameObject.Find("Canvas");
+        GameObject boardCanvasObj = DetectiveGameManager.GetBoardObject();
         if (boardCanvasObj != null)
         {
             RectTransform boardRect = boardCanvasObj.GetComponent<RectTransform>();
@@ -173,14 +188,12 @@ public class DraggableItem : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
                 out Vector2 localPoint
             ))
             {
-                Vector2 halfBoard = boardRect.sizeDelta * 0.5f;
+                Vector2 halfBoard = boardRect.rect.size * 0.5f;
                 Vector2 halfCard = rectTransform.sizeDelta * 0.5f;
                 localPoint.x = Mathf.Clamp(localPoint.x, -halfBoard.x + halfCard.x, halfBoard.x - halfCard.x);
                 localPoint.y = Mathf.Clamp(localPoint.y, -halfBoard.y + halfCard.y, halfBoard.y - halfCard.y);
                 rectTransform.anchoredPosition = localPoint;
-                Vector3 lp = rectTransform.localPosition;
-                lp.z = 0f;
-                rectTransform.localPosition = lp;
+                rectTransform.localPosition = new Vector3(rectTransform.localPosition.x, rectTransform.localPosition.y, 0f);
             }
         }
 

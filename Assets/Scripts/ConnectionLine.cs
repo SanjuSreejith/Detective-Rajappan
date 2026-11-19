@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 public class ConnectionLine : MonoBehaviour
 {
@@ -15,7 +16,7 @@ public class ConnectionLine : MonoBehaviour
     [Header("Visual Settings")]
     public int segmentCount = 15;
     public float sagAmountMultiplier = 0.08f;
-    public float stringWidthPixels = 5f; // Thickness of the red string in UI pixels
+    public float stringWidthPixels = 6f; // Thickness of the red string in UI pixels
     public Color stringColor = new Color(0.92f, 0.12f, 0.12f, 1f); // Vibrant detective red
 
     private void Awake()
@@ -49,8 +50,8 @@ public class ConnectionLine : MonoBehaviour
     {
         if (uiContainer != null) return;
 
-        // Parent lines directly to the World Space corkboard Canvas so they share coordinates with cards
-        GameObject targetParent = GameObject.Find("Canvas");
+        // Parent lines directly to the Board panel inside HUDCanvas so they share coordinates with cards
+        GameObject targetParent = DetectiveGameManager.GetBoardObject();
         if (targetParent == null) targetParent = GameObject.Find("HUDCanvas");
 
         Transform parentTrans = targetParent != null ? targetParent.transform : transform;
@@ -61,7 +62,7 @@ public class ConnectionLine : MonoBehaviour
         containerObj.transform.SetSiblingIndex(1); // Place above board background, beneath cards
         uiContainer = containerObj.transform;
 
-        // Create segment UI Images
+        // Create segment UI Images with interactive click-to-cut receivers
         for (int i = 0; i < segmentCount - 1; i++)
         {
             GameObject segObj = new GameObject($"Seg_{i}");
@@ -75,9 +76,42 @@ public class ConnectionLine : MonoBehaviour
             segObj.AddComponent<CanvasRenderer>();
             Image img = segObj.AddComponent<Image>();
             img.color = stringColor;
-            img.raycastTarget = false;
+            img.raycastTarget = true; // Interactive: can be clicked to snip/remove connection!
+
+            ConnectionLineSegment segHandler = segObj.AddComponent<ConnectionLineSegment>();
+            segHandler.parentLine = this;
 
             uiSegments.Add(rt);
+        }
+    }
+
+    public void SetHovered(bool hovered)
+    {
+        Color c = hovered ? new Color(1f, 0.85f, 0.15f, 1f) : stringColor;
+        for (int i = 0; i < uiSegments.Count; i++)
+        {
+            if (uiSegments[i] != null)
+            {
+                Image img = uiSegments[i].GetComponent<Image>();
+                if (img != null) img.color = c;
+            }
+        }
+    }
+
+    public void CutConnection()
+    {
+        string startName = startPin != null ? startPin.cardName : "Pin";
+        string endName = endPin != null ? endPin.cardName : "Pin";
+
+        if (ConnectionManager.Instance != null)
+        {
+            ConnectionManager.Instance.RemoveConnection(this);
+        }
+
+        if (DetectiveGameManager.Instance != null)
+        {
+            DetectiveGameManager.Instance.ShowToast($"<color=#FFD700><b>Cut String:</b></color> Disconnected {startName} and {endName}.");
+            DetectiveGameManager.Instance.SaveDetectiveBoard();
         }
     }
 
@@ -129,7 +163,7 @@ public class ConnectionLine : MonoBehaviour
 
             RectTransform rt = uiSegments[i];
             rt.anchoredPosition = center;
-            rt.sizeDelta = new Vector2(len + 0.6f, stringWidthPixels);
+            rt.sizeDelta = new Vector2(len + 0.8f, stringWidthPixels);
             rt.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
     }
@@ -168,6 +202,35 @@ public class ConnectionLine : MonoBehaviour
         if (uiContainer != null)
         {
             Destroy(uiContainer.gameObject);
+        }
+    }
+}
+
+public class ConnectionLineSegment : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
+{
+    public ConnectionLine parentLine;
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (parentLine != null)
+        {
+            parentLine.CutConnection();
+        }
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (parentLine != null)
+        {
+            parentLine.SetHovered(true);
+        }
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        if (parentLine != null)
+        {
+            parentLine.SetHovered(false);
         }
     }
 }

@@ -70,7 +70,7 @@ public class ConnectionManager : MonoBehaviour
     {
         if (tempUIContainer != null) return;
 
-        GameObject targetParent = GameObject.Find("Canvas");
+        GameObject targetParent = DetectiveGameManager.GetBoardObject();
         if (targetParent == null) targetParent = GameObject.Find("HUDCanvas");
 
         Transform parentTrans = targetParent != null ? targetParent.transform : transform;
