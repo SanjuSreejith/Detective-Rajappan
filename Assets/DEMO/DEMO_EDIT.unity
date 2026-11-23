@@ -4259,11 +4259,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!195 &534516369 stripped
-NavMeshAgent:
-  m_CorrespondingSourceObject: {fileID: 221640703722783168, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
-  m_PrefabInstance: {fileID: 1445051269}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &534516370 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4829634343167645862, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
@@ -4292,7 +4287,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81aa34c9559b9c844b7d06e425bdcd15, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HouseholdResidentAI
-  agent: {fileID: 534516369}
+  agent: {fileID: 534516379}
   player: {fileID: 5198158769626702916}
   playerTag: Player
   animator: {fileID: 0}
@@ -4364,25 +4359,11 @@ MonoBehaviour:
   hasLastSeenPosition: 0
   destinationUpdateThreshold: 0.6
   closeRangeDetectionDistance: 1.6
---- !u!114 &534516377
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
+--- !u!195 &534516379 stripped
+NavMeshAgent:
+  m_CorrespondingSourceObject: {fileID: 221640703722783168, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
+  m_PrefabInstance: {fileID: 1445051269}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 534516361}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c048a123b648a0747af7e5c033c7c30d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyVision
-  player: {fileID: 5198158769626702916}
-  detectionRadius: 5
-  fieldOfView: 90
-  eyes: {fileID: 331163530}
-  playerAimHeight: 1
-  ignorePlayerWhileHiding: 1
-  showDebugRays: 1
 --- !u!114 &564444354 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 614391149004118037, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
@@ -7054,7 +7035,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 857b536ab30449947b2aaa0416017fd6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StealthDifficultyManager
-  startingDifficulty: 0
+  startingDifficulty: 1
   simple:
     visionRange: 12
     visionAngle: 100
@@ -8558,7 +8539,7 @@ PrefabInstance:
     - target: {fileID: 1196095491462994599, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: agent
       value: 
-      objectReference: {fileID: 534516369}
+      objectReference: {fileID: 0}
     - target: {fileID: 1196095491462994599, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       propertyPath: player
       value: 
@@ -8748,9 +8729,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 6909767326194885092, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 534516372}
-    - targetCorrespondingSourceObject: {fileID: 6909767326194885092, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 534516377}
   m_SourcePrefab: {fileID: 100100000, guid: 9561f4fcd9383324c98c717830208b9d, type: 3}
 --- !u!1 &1502016749
 GameObject:

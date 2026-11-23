@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using static UnityEngine.Rendering.DebugUI.Table;
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class HouseholdResidentAI : MonoBehaviour
