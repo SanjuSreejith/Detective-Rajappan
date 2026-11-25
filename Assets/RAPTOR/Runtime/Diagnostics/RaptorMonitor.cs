@@ -57,11 +57,27 @@ namespace RAPTOR
         public float AverageRelevanceScore;
         public double LastAdaptiveOverheadMs;
         public double AverageAdaptiveOverheadMs;
+
+        // Phase 3 Room/Zone Simulation diagnostics
+        public bool HasZoneSimulation;
+        public int RegisteredZones;
+        public int CurrentZones;
+        public int ConnectedZones;
+        public int NearbyZones;
+        public int ActiveRelevantZones;
+        public int DistantZones;
+        public string CurrentPlayerZoneName;
+        public int LastZoneTransitions;
+        public long TotalZoneTransitions;
+        public int RegisteredZoneWorkloads;
+        public int ForcedFullZoneWorkloads;
+        public double LastZoneEvaluationMs;
+        public double AverageZoneEvaluationMs;
     }
 
     /// <summary>
     /// Built-in ring-buffer profiler & overhead monitor for RAPTOR.
-    /// Tracks frame deltas, RAPTOR scheduler overhead, adaptive evaluation overhead, and hardware
+    /// Tracks frame deltas, RAPTOR scheduler overhead, adaptive evaluation overhead, zone overhead, and hardware
     /// FrameTimingManager stats when supported, with zero per-frame managed heap allocations.
     /// </summary>
     public sealed class RaptorMonitor
@@ -77,6 +93,7 @@ namespace RAPTOR
             public double workloadExecutionMs;
             public double raptorOverheadMs;
             public double adaptiveEvaluationMs;
+            public double zoneEvaluationMs;
             public int executedCount;
             public int deferredCount;
             public int deadlineEscalatedCount;
@@ -127,6 +144,17 @@ namespace RAPTOR
             in RaptorAdaptiveStats adaptiveStats,
             in RaptorProfileData profile)
         {
+            RaptorZoneStats emptyZones = default;
+            RecordFrame(frameDeltaMs, in schedulerStats, in adaptiveStats, in emptyZones, in profile);
+        }
+
+        public void RecordFrame(
+            float frameDeltaMs,
+            in RaptorSchedulerStats schedulerStats,
+            in RaptorAdaptiveStats adaptiveStats,
+            in RaptorZoneStats zoneStats,
+            in RaptorProfileData profile)
+        {
             long startTicks = timeProvider.GetTimestamp();
             using (MonitorUpdateMarker.Auto())
             {
@@ -162,6 +190,7 @@ namespace RAPTOR
                     workloadExecutionMs = schedulerStats.WorkloadsMs,
                     raptorOverheadMs = schedulerStats.SchedulerOverheadMs + monitorOverheadNow,
                     adaptiveEvaluationMs = adaptiveStats.LastEvaluationMs,
+                    zoneEvaluationMs = zoneStats.LastEvaluationMs,
                     executedCount = schedulerStats.ExecutedCount,
                     deferredCount = schedulerStats.DeferredCount,
                     deadlineEscalatedCount = schedulerStats.DeadlineEscalatedCount
@@ -184,7 +213,8 @@ namespace RAPTOR
             int managedResourceCount)
         {
             RaptorAdaptiveStats emptyAdaptive = default;
-            return CreateSnapshot(raptorEnabled, in profile, in lastStats, in emptyAdaptive, false, managedResourceCount);
+            RaptorZoneStats emptyZones = default;
+            return CreateSnapshot(raptorEnabled, in profile, in lastStats, in emptyAdaptive, false, in emptyZones, false, managedResourceCount);
         }
 
         public RaptorDiagnosticsSnapshot CreateSnapshot(
@@ -193,6 +223,20 @@ namespace RAPTOR
             in RaptorSchedulerStats lastStats,
             in RaptorAdaptiveStats adaptiveStats,
             bool hasAdaptiveSimulation,
+            int managedResourceCount)
+        {
+            RaptorZoneStats emptyZones = default;
+            return CreateSnapshot(raptorEnabled, in profile, in lastStats, in adaptiveStats, hasAdaptiveSimulation, in emptyZones, false, managedResourceCount);
+        }
+
+        public RaptorDiagnosticsSnapshot CreateSnapshot(
+            bool raptorEnabled,
+            in RaptorProfileData profile,
+            in RaptorSchedulerStats lastStats,
+            in RaptorAdaptiveStats adaptiveStats,
+            bool hasAdaptiveSimulation,
+            in RaptorZoneStats zoneStats,
+            bool hasZoneSimulation,
             int managedResourceCount)
         {
             int window = Mathf.Clamp(profile.diagnosticsWindowSize, 1, MaxHistoryCapacity);
@@ -204,6 +248,7 @@ namespace RAPTOR
             double sumWorkloadsMs = 0.0;
             double sumOverheadMs = 0.0;
             double sumAdaptiveMs = 0.0;
+            double sumZoneMs = 0.0;
             long windowDue = 0;
             long windowDeferred = 0;
 
@@ -220,6 +265,7 @@ namespace RAPTOR
                 sumWorkloadsMs += s.workloadExecutionMs;
                 sumOverheadMs += s.raptorOverheadMs;
                 sumAdaptiveMs += s.adaptiveEvaluationMs;
+                sumZoneMs += s.zoneEvaluationMs;
                 windowDue += s.executedCount + s.deferredCount;
                 windowDeferred += s.deferredCount;
             }
@@ -230,6 +276,7 @@ namespace RAPTOR
             double avgWorkloadsMs = sumWorkloadsMs * inv;
             double avgOverheadMs = sumOverheadMs * inv;
             double avgAdaptiveMs = sumAdaptiveMs * inv;
+            double avgZoneMs = sumZoneMs * inv;
 
             // Pressure estimates soft-budget saturation and recent deferral rate cleanly in [0, 2+].
             float budgetUtilization = profile.softExecutionBudgetMs > 0f
@@ -279,7 +326,21 @@ namespace RAPTOR
                 LastVisibilityChecks = adaptiveStats.VisibilityChecksLastStep,
                 AverageRelevanceScore = adaptiveStats.AverageRelevanceScore,
                 LastAdaptiveOverheadMs = adaptiveStats.LastEvaluationMs,
-                AverageAdaptiveOverheadMs = avgAdaptiveMs
+                AverageAdaptiveOverheadMs = avgAdaptiveMs,
+                HasZoneSimulation = hasZoneSimulation,
+                RegisteredZones = zoneStats.RegisteredZones,
+                CurrentZones = zoneStats.CurrentZones,
+                ConnectedZones = zoneStats.ConnectedZones,
+                NearbyZones = zoneStats.NearbyZones,
+                ActiveRelevantZones = zoneStats.ActiveRelevantZones,
+                DistantZones = zoneStats.DistantZones,
+                CurrentPlayerZoneName = zoneStats.CurrentPrimaryZoneName ?? string.Empty,
+                LastZoneTransitions = zoneStats.TransitionsLastStep,
+                TotalZoneTransitions = zoneStats.TotalZoneTransitions,
+                RegisteredZoneWorkloads = zoneStats.RegisteredWorkloads,
+                ForcedFullZoneWorkloads = zoneStats.ForcedFullWorkloads,
+                LastZoneEvaluationMs = zoneStats.LastEvaluationMs,
+                AverageZoneEvaluationMs = avgZoneMs
             };
         }
     }

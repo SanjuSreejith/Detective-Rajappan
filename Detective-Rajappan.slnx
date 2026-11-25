@@ -1,8 +1,8 @@
 ﻿<Solution>
   <Project Path="MeshCraft.Runtime.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="RAPTOR.Runtime.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="RAPTOR.Tests.Editor.csproj" />
   <Project Path="MeshCraft.ProBuilder.csproj" />
   <Project Path="DetectiveRajappan.PivotEditor.Editor.csproj" />

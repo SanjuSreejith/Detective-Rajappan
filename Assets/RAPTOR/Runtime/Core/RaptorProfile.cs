@@ -259,7 +259,146 @@ namespace RAPTOR
     }
 
     /// <summary>
-    /// Value-type configuration payload for RAPTOR Core, Scheduler, Adaptive Simulation, and Monitor.
+    /// Configurable room/zone relevance thresholds, connected-room pre-warming,
+    /// adaptive score boosts, and tier mappings for <see cref="RaptorZoneManager"/>.
+    /// </summary>
+    [Serializable]
+    public struct RaptorZoneSettings
+    {
+        [Header("Zone Evaluation Scheduling")]
+        [Min(0.01f)] public float evaluationIntervalSeconds;
+        [Min(0.05f)] public float maxDeferralSeconds;
+
+        [Header("Spatial Distances & Hysteresis")]
+        [Min(0.5f)] public float nearbyZoneDistance;
+        [Min(1f)] public float maxRelevantZoneDistance;
+        [Min(0f)] public float nearbyHysteresisMargin;
+        [Min(0f)] public float zoneDowngradeCooldownSeconds;
+        public bool usePositionBoundsFallback;
+
+        [Header("Zone Tier Mapping")]
+        [Tooltip("When true, rooms directly connected to the player's current room stay at Full tier instead of Reduced.")]
+        public bool prewarmConnectedZonesAtFull;
+        public RaptorSimulationTier nearbyZoneTier;
+        public RaptorSimulationTier distantZoneTier;
+
+        [Header("Adaptive Manager Integration")]
+        public bool allowZoneAdaptiveBoosts;
+        [Range(0f, 1f)] public float currentZoneScoreBoost;
+        [Range(0f, 1f)] public float connectedZoneScoreBoost;
+        [Range(0f, 1f)] public float nearbyZoneScoreBoost;
+
+        public void Validate()
+        {
+            if (float.IsNaN(evaluationIntervalSeconds) || float.IsInfinity(evaluationIntervalSeconds) || evaluationIntervalSeconds < 0.01f)
+                evaluationIntervalSeconds = 0.15f;
+
+            if (float.IsNaN(maxDeferralSeconds) || float.IsInfinity(maxDeferralSeconds) || maxDeferralSeconds < evaluationIntervalSeconds)
+                maxDeferralSeconds = Mathf.Max(0.30f, evaluationIntervalSeconds * 2f);
+
+            nearbyZoneDistance = SanitizeNonNegative(nearbyZoneDistance, 12f);
+            if (nearbyZoneDistance < 0.5f)
+                nearbyZoneDistance = 0.5f;
+
+            if (float.IsNaN(maxRelevantZoneDistance) || float.IsInfinity(maxRelevantZoneDistance) || maxRelevantZoneDistance < nearbyZoneDistance + 1f)
+                maxRelevantZoneDistance = Mathf.Max(25f, nearbyZoneDistance + 10f);
+
+            nearbyHysteresisMargin = SanitizeNonNegative(nearbyHysteresisMargin, 1.5f);
+            zoneDowngradeCooldownSeconds = SanitizeNonNegative(zoneDowngradeCooldownSeconds, 0.75f);
+
+            if (nearbyZoneTier < RaptorSimulationTier.Full || nearbyZoneTier > RaptorSimulationTier.Dormant)
+                nearbyZoneTier = RaptorSimulationTier.Lightweight;
+
+            if (distantZoneTier < nearbyZoneTier || distantZoneTier > RaptorSimulationTier.Dormant)
+                distantZoneTier = RaptorSimulationTier.Dormant;
+
+            currentZoneScoreBoost = SanitizeClamped01(currentZoneScoreBoost, 0.30f);
+            connectedZoneScoreBoost = SanitizeClamped01(connectedZoneScoreBoost, 0.15f);
+            nearbyZoneScoreBoost = SanitizeClamped01(nearbyZoneScoreBoost, 0.05f);
+        }
+
+        private static float SanitizeNonNegative(float v, float fallback)
+        {
+            if (float.IsNaN(v) || float.IsInfinity(v))
+                return fallback;
+            return v < 0f ? 0f : v;
+        }
+
+        private static float SanitizeClamped01(float v, float fallback)
+        {
+            if (float.IsNaN(v) || float.IsInfinity(v))
+                return fallback;
+            return Mathf.Clamp01(v);
+        }
+
+        public static RaptorZoneSettings CreatePreset(RaptorProfilePreset preset)
+        {
+            switch (preset)
+            {
+                case RaptorProfilePreset.LowEnd:
+                    return new RaptorZoneSettings
+                    {
+                        evaluationIntervalSeconds = 0.25f,
+                        maxDeferralSeconds = 0.55f,
+                        nearbyZoneDistance = 8f,
+                        maxRelevantZoneDistance = 24f,
+                        nearbyHysteresisMargin = 1.0f,
+                        zoneDowngradeCooldownSeconds = 0.50f,
+                        usePositionBoundsFallback = true,
+                        prewarmConnectedZonesAtFull = false,
+                        nearbyZoneTier = RaptorSimulationTier.Lightweight,
+                        distantZoneTier = RaptorSimulationTier.Dormant,
+                        allowZoneAdaptiveBoosts = true,
+                        currentZoneScoreBoost = 0.30f,
+                        connectedZoneScoreBoost = 0.12f,
+                        nearbyZoneScoreBoost = 0.04f
+                    };
+
+                case RaptorProfilePreset.HighEnd:
+                    return new RaptorZoneSettings
+                    {
+                        evaluationIntervalSeconds = 0.10f,
+                        maxDeferralSeconds = 0.25f,
+                        nearbyZoneDistance = 18f,
+                        maxRelevantZoneDistance = 50f,
+                        nearbyHysteresisMargin = 2.0f,
+                        zoneDowngradeCooldownSeconds = 1.0f,
+                        usePositionBoundsFallback = true,
+                        prewarmConnectedZonesAtFull = true,
+                        nearbyZoneTier = RaptorSimulationTier.Reduced,
+                        distantZoneTier = RaptorSimulationTier.Lightweight,
+                        allowZoneAdaptiveBoosts = true,
+                        currentZoneScoreBoost = 0.35f,
+                        connectedZoneScoreBoost = 0.20f,
+                        nearbyZoneScoreBoost = 0.08f
+                    };
+
+                case RaptorProfilePreset.Custom:
+                case RaptorProfilePreset.Balanced:
+                default:
+                    return new RaptorZoneSettings
+                    {
+                        evaluationIntervalSeconds = 0.15f,
+                        maxDeferralSeconds = 0.40f,
+                        nearbyZoneDistance = 12f,
+                        maxRelevantZoneDistance = 35f,
+                        nearbyHysteresisMargin = 1.5f,
+                        zoneDowngradeCooldownSeconds = 0.75f,
+                        usePositionBoundsFallback = true,
+                        prewarmConnectedZonesAtFull = false,
+                        nearbyZoneTier = RaptorSimulationTier.Lightweight,
+                        distantZoneTier = RaptorSimulationTier.Dormant,
+                        allowZoneAdaptiveBoosts = true,
+                        currentZoneScoreBoost = 0.30f,
+                        connectedZoneScoreBoost = 0.15f,
+                        nearbyZoneScoreBoost = 0.05f
+                    };
+            }
+        }
+    }
+
+    /// <summary>
+    /// Value-type configuration payload for RAPTOR Core, Scheduler, Adaptive Simulation, Zones, and Monitor.
     /// Can be authored as a <see cref="RaptorProfile"/> asset or created from a preset
     /// at runtime with zero heap allocation.
     /// </summary>
@@ -304,6 +443,9 @@ namespace RAPTOR
         [Header("Phase 2: Adaptive Simulation")]
         public RaptorAdaptiveSimulationSettings adaptiveSimulation;
 
+        [Header("Phase 3: Room & Zone Simulation")]
+        public RaptorZoneSettings zoneSimulation;
+
         /// <summary>
         /// Sanitizes inspector or serialized values into safe runtime ranges.
         /// </summary>
@@ -322,6 +464,7 @@ namespace RAPTOR
 
             perceptualScoring.Validate();
             adaptiveSimulation.Validate();
+            zoneSimulation.Validate();
         }
 
         public static RaptorProfileData CreatePreset(RaptorProfilePreset preset)
@@ -342,7 +485,8 @@ namespace RAPTOR
                         diagnosticsWindowSize = 90,
                         captureUnityFrameTiming = true,
                         perceptualScoring = RaptorPerceptualScoringSettings.CreatePreset(RaptorProfilePreset.LowEnd),
-                        adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.LowEnd)
+                        adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.LowEnd),
+                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.LowEnd)
                     };
 
                 case RaptorProfilePreset.HighEnd:
@@ -358,7 +502,8 @@ namespace RAPTOR
                         diagnosticsWindowSize = 180,
                         captureUnityFrameTiming = true,
                         perceptualScoring = RaptorPerceptualScoringSettings.CreatePreset(RaptorProfilePreset.HighEnd),
-                        adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.HighEnd)
+                        adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.HighEnd),
+                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.HighEnd)
                     };
 
                 case RaptorProfilePreset.Custom:
@@ -376,7 +521,8 @@ namespace RAPTOR
                         diagnosticsWindowSize = 120,
                         captureUnityFrameTiming = true,
                         perceptualScoring = RaptorPerceptualScoringSettings.CreatePreset(RaptorProfilePreset.Balanced),
-                        adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.Balanced)
+                        adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.Balanced),
+                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.Balanced)
                     };
             }
         }

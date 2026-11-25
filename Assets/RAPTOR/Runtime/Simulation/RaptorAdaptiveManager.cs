@@ -62,6 +62,7 @@ namespace RAPTOR
         private double lastEvaluationMs;
 
         private RaptorWorkloadHandle selfWorkloadHandle = RaptorWorkloadHandle.Invalid;
+        private RaptorZoneManager boundZoneManager;
         private RaptorProfileData currentProfile;
         private RaptorPerceptualObserver currentObserver;
         private RaptorAdaptiveStats lastStats;
@@ -155,6 +156,15 @@ namespace RAPTOR
         public void SetObserver(RaptorPerceptualObserver observer)
         {
             currentObserver = observer;
+        }
+
+        /// <summary>
+        /// Optionally attaches a <see cref="RaptorZoneManager"/> so adaptive entities implementing
+        /// <see cref="IRaptorZoneMember"/> receive configurable zone relevance boosts cleanly.
+        /// </summary>
+        public void BindZoneManager(RaptorZoneManager zoneManager)
+        {
+            boundZoneManager = zoneManager;
         }
 
         public RaptorAdaptiveHandle RegisterEntity(IRaptorAdaptiveEntity entity, bool registerAdaptiveWorkload = true)
@@ -410,19 +420,31 @@ namespace RAPTOR
                             anyVisibilityChecked = true;
                         }
 
-                        slot.lastScore = result.finalScore;
+                        float effectiveScore = result.finalScore;
+                        if (boundZoneManager != null &&
+                            !result.forcedFull &&
+                            slot.entity is IRaptorZoneMember zoneMember)
+                        {
+                            float zoneBoost = boundZoneManager.GetAdaptiveScoreBoost(
+                                zoneMember.AssignedZone,
+                                in currentProfile.zoneSimulation);
+                            if (zoneBoost > 0f)
+                                effectiveScore = Mathf.Clamp01(effectiveScore + zoneBoost);
+                        }
+
+                        slot.lastScore = effectiveScore;
                         slot.lastDistance = result.distance;
 
                         RaptorSimulationTier nextTier = DetermineNextTier(
                             slot.currentTier,
-                            result.finalScore,
+                            effectiveScore,
                             result.forcedFull,
                             unscaledTime - slot.lastTierChangeTime,
                             in sim);
 
                         if (nextTier != slot.currentTier)
                         {
-                            TransitionSlotTier(ref slot, nextTier, result.finalScore, unscaledTime, in sim);
+                            TransitionSlotTier(ref slot, nextTier, effectiveScore, unscaledTime, in sim);
                         }
                     }
                 }

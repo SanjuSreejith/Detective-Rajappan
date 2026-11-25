@@ -72,6 +72,7 @@ namespace RAPTOR
         public RaptorMonitor Monitor { get; private set; }
         public RaptorStateRegistry StateRegistry { get; private set; }
         public RaptorAdaptiveManager Adaptive { get; private set; }
+        public RaptorZoneManager Zones { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
@@ -137,17 +138,27 @@ namespace RAPTOR
                 currentClockTime = unscaledNow;
                 hasClockTime = true;
 
-                if (Adaptive.RegisteredEntityCount > 0)
-                    Adaptive.SetObserver(ResolveObserver(unscaledNow));
+                bool needObserver = Adaptive.RegisteredEntityCount > 0 ||
+                                    Zones.RegisteredZoneCount > 0 ||
+                                    Zones.RegisteredWorkloadCount > 0;
+                if (needObserver)
+                {
+                    RaptorPerceptualObserver observer = ResolveObserver(unscaledNow);
+                    if (Adaptive.RegisteredEntityCount > 0)
+                        Adaptive.SetObserver(observer);
+                    if (Zones.RegisteredZoneCount > 0 || Zones.RegisteredWorkloadCount > 0)
+                        Zones.SetObserverPosition(observer.position, observer.hasObserver);
+                }
 
                 RaptorSchedulerStats stats = Scheduler.Tick(unscaledNow, Time.unscaledDeltaTime, in activeProfileData);
                 RaptorAdaptiveStats adaptiveStats = Adaptive.LastStats;
-                Monitor.RecordFrame(Time.unscaledDeltaTime * 1000f, in stats, in adaptiveStats, in activeProfileData);
+                RaptorZoneStats zoneStats = Zones.LastStats;
+                Monitor.RecordFrame(Time.unscaledDeltaTime * 1000f, in stats, in adaptiveStats, in zoneStats, in activeProfileData);
             }
         }
 
         /// <summary>
-        /// Ensures internal core and Phase 2 services are constructed regardless of Unity execution order.
+        /// Ensures internal core, Phase 2, and Phase 3 services are constructed regardless of Unity execution order.
         /// </summary>
         public void EnsureInitialized()
         {
@@ -161,7 +172,12 @@ namespace RAPTOR
                 Monitor = new RaptorMonitor(timeProvider);
                 StateRegistry = new RaptorStateRegistry();
 
+                Zones = new RaptorZoneManager(Scheduler, timeProvider);
+                managedSystems.Add(Zones);
+                Zones.BindToScheduler(in activeProfileData);
+
                 Adaptive = new RaptorAdaptiveManager(Scheduler, null, timeProvider);
+                Adaptive.BindZoneManager(Zones);
                 managedSystems.Add(Adaptive);
                 Adaptive.BindToScheduler(in activeProfileData);
 
@@ -184,6 +200,7 @@ namespace RAPTOR
         {
             profileAsset = profile;
             RefreshProfileData();
+            Zones?.UpdateProfile(in activeProfileData);
             Adaptive?.UpdateProfile(in activeProfileData);
         }
 
@@ -192,6 +209,7 @@ namespace RAPTOR
             fallbackPreset = preset;
             profileAsset = null;
             RefreshProfileData();
+            Zones?.UpdateProfile(in activeProfileData);
             Adaptive?.UpdateProfile(in activeProfileData);
         }
 
@@ -203,6 +221,7 @@ namespace RAPTOR
             fallbackPreset = RaptorProfilePreset.Custom;
             activeProfileData = customData;
             profileInitialized = true;
+            Zones?.UpdateProfile(in activeProfileData);
             Adaptive?.UpdateProfile(in activeProfileData);
         }
 
@@ -284,6 +303,50 @@ namespace RAPTOR
             return Adaptive.UnregisterEntity(entity);
         }
 
+        public RaptorZoneHandle RegisterZone(IRaptorZone zone)
+        {
+            EnsureInitialized();
+            return Zones.RegisterZone(zone);
+        }
+
+        public bool UnregisterZone(RaptorZoneHandle handle)
+        {
+            if (!runtimeInitialized || Zones == null)
+                return false;
+
+            return Zones.UnregisterZone(handle);
+        }
+
+        public bool UnregisterZone(IRaptorZone zone)
+        {
+            if (!runtimeInitialized || Zones == null)
+                return false;
+
+            return Zones.UnregisterZone(zone);
+        }
+
+        public RaptorZoneWorkloadHandle RegisterZoneWorkload(IRaptorZoneWorkload workload, IRaptorZone explicitZone = null)
+        {
+            EnsureInitialized();
+            return Zones.RegisterZoneWorkload(workload, explicitZone);
+        }
+
+        public bool UnregisterZoneWorkload(RaptorZoneWorkloadHandle handle)
+        {
+            if (!runtimeInitialized || Zones == null)
+                return false;
+
+            return Zones.UnregisterZoneWorkload(handle);
+        }
+
+        public bool UnregisterZoneWorkload(IRaptorZoneWorkload workload)
+        {
+            if (!runtimeInitialized || Zones == null)
+                return false;
+
+            return Zones.UnregisterZoneWorkload(workload);
+        }
+
         public void RegisterSystem(IRaptorManagedSystem system)
         {
             if (system == null)
@@ -312,11 +375,14 @@ namespace RAPTOR
             EnsureInitialized();
             RaptorSchedulerStats stats = Scheduler.LastStats;
             RaptorAdaptiveStats adaptiveStats = Adaptive.LastStats;
+            RaptorZoneStats zoneStats = Zones.LastStats;
             return Monitor.CreateSnapshot(
                 IsEnabled,
                 in activeProfileData,
                 in stats,
                 in adaptiveStats,
+                true,
+                in zoneStats,
                 true,
                 StateRegistry.ManagedCount);
         }
@@ -336,12 +402,22 @@ namespace RAPTOR
             if (!systemsActiveState)
                 ActivateManagedSystems();
 
-            if (Adaptive.RegisteredEntityCount > 0)
-                Adaptive.SetObserver(ResolveObserver(unscaledTime));
+            bool needObserver = Adaptive.RegisteredEntityCount > 0 ||
+                                Zones.RegisteredZoneCount > 0 ||
+                                Zones.RegisteredWorkloadCount > 0;
+            if (needObserver)
+            {
+                RaptorPerceptualObserver observer = ResolveObserver(unscaledTime);
+                if (Adaptive.RegisteredEntityCount > 0)
+                    Adaptive.SetObserver(observer);
+                if (Zones.RegisteredZoneCount > 0 || Zones.RegisteredWorkloadCount > 0)
+                    Zones.SetObserverPosition(observer.position, observer.hasObserver);
+            }
 
             RaptorSchedulerStats stats = Scheduler.Tick(unscaledTime, deltaTime, in activeProfileData);
             RaptorAdaptiveStats adaptiveStats = Adaptive.LastStats;
-            Monitor.RecordFrame(deltaTime * 1000f, in stats, in adaptiveStats, in activeProfileData);
+            RaptorZoneStats zoneStats = Zones.LastStats;
+            Monitor.RecordFrame(deltaTime * 1000f, in stats, in adaptiveStats, in zoneStats, in activeProfileData);
         }
 
         private RaptorPerceptualObserver ResolveObserver(float unscaledNow)
