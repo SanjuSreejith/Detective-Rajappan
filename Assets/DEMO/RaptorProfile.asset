@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c37a5212955a79749af2148cec77df33, type: 3}
+  m_Name: RaptorProfile
+  m_EditorClassIdentifier: RAPTOR.Runtime::RAPTOR.RaptorProfile
+  settings:
+    preset: 1
+    targetFrameTimeMs: 16.667
+    softExecutionBudgetMs: 2
+    maxWorkloadsPerFrame: 16
+    bypassBudgetForCriticalWorkloads: 1
+    enforceMaxDeferralDeadlines: 1
+    measureIndividualWorkloads: 1
+    diagnosticsWindowSize: 120
+    captureUnityFrameTiming: 1

@@ -1,0 +1,21 @@
+{
+  "name": "RAPTOR.Tests.Editor",
+  "rootNamespace": "RAPTOR.Tests",
+  "references": [
+    "RAPTOR.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "noEngineReferences": false
+}

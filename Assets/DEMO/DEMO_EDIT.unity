@@ -7081,6 +7081,55 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1316364462
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1316364464}
+  - component: {fileID: 1316364463}
+  m_Layer: 0
+  m_Name: Raptortest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1316364463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1316364462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 799cc4120347f1b42a8e74260fc104ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RAPTOR.Runtime::RAPTOR.RaptorRuntime
+  raptorEnabled: 1
+  profileAsset: {fileID: 11400000, guid: 344ffd83d7cd7f941927280c1f758df0, type: 2}
+  fallbackPreset: 1
+  observerCamera: {fileID: 288669992131137707}
+  observerTransform: {fileID: 5198158769626702916}
+--- !u!4 &1316364464
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1316364462}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6.56009, y: 0, z: 11.33664}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1336003053
 GameObject:
   m_ObjectHideFlags: 0
@@ -46320,3 +46369,4 @@ SceneRoots:
   - {fileID: 1744168219}
   - {fileID: 920078772}
   - {fileID: 837755871}
+  - {fileID: 1316364464}
