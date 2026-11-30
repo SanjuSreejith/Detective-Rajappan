@@ -1,6 +1,6 @@
 # Rajappan Room Studio (RRS)
 
-**Status:** Phase 9 Complete (QA, Stability & Release Readiness)  
+**Status:** Phase 10 Complete (Optional Architectural Mesh Cutting, UV Tools & Optimization)  
 **Target Project:** *Detective Rajappan* (protagonist: **Rajappan / Arjun**)  
 **Target Engine:** Unity `6000.3.5f2` (URP `17.3.0`)  
 **Documentation Root:** `Assets/RajappanRoomStudio/Documentation/`

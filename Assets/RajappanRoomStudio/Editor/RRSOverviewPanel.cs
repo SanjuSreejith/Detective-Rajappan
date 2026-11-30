@@ -22,7 +22,8 @@ namespace RajappanRoomStudio.Editor
         Materials = 10,
         Lighting = 11,
         House = 12,
-        Export = 13
+        Export = 13,
+        ArchTools = 14
     }
 
     /// <summary>

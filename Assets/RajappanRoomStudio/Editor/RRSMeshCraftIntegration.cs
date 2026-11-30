@@ -38,9 +38,9 @@ namespace RajappanRoomStudio.Editor
         }
 
         /// <summary>
-        /// Optionally attaches <c>MeshCraftShape</c> to a generated room object
+        /// Optionally attaches <c>MeshCraftEditableMesh</c> to a generated room object
         /// when <see cref="RoomDefinition.GenerateAsMeshCraftObjects"/> is enabled,
-        /// making it directly editable in all MeshCraft tabs.
+        /// preserving the exact RRS-generated mesh as <c>SourceMesh</c> for non-destructive editing.
         /// </summary>
         public static void AttachEditableMeshIfEnabled(
             GameObject target,
@@ -54,23 +54,176 @@ namespace RajappanRoomStudio.Editor
                 return;
             }
 
-            var shape = target.GetComponent<MeshCraftShape>();
-            if (shape == null)
+            var editable = target.GetComponent<MeshCraftEditableMesh>();
+            if (editable == null)
             {
-                shape = target.AddComponent<MeshCraftShape>();
+                editable = target.AddComponent<MeshCraftEditableMesh>();
             }
 
-            Vector3 size = sourceMesh.bounds.size;
-            MeshCraftShapeParameters parameters = MeshCraftShapeParameters.Create(MeshCraftShapeType.Cube);
-            parameters.Width = Mathf.Max(0.01f, size.x);
-            parameters.Height = Mathf.Max(0.01f, size.y);
-            parameters.Depth = Mathf.Max(0.01f, size.z);
-            shape.SetParameters(parameters);
+            editable.SetSourceMesh(sourceMesh);
 
             MeshCraftUVProjection projection = MeshCraftUVProjection.Box;
             if (surface == RRSMeshCraftSurface.Floor) projection = MeshCraftUVProjection.Floor;
             else if (surface == RRSMeshCraftSurface.Wall) projection = MeshCraftUVProjection.Wall;
-            shape.SetUVSettings(projection, 1f);
+            editable.SetUVSettings(projection, Vector2.one);
+#endif
+        }
+
+        public const string CustomizedMeshCraftContainerName = "_RRS_MeshCraft_Customized";
+
+        public static bool CanPrepareForMeshCraft(GameObject candidate, out string reason)
+        {
+            if (candidate == null)
+            {
+                reason = "Select an RRS-generated architectural object (wall, floor, ceiling) first.";
+                return false;
+            }
+
+            if (RRSMeshCuttingUtility.IsInsideManualContainer(candidate.transform))
+            {
+                reason = "Manual objects (_Manual_*, _RRS_Placed_Furniture) are protected from architectural MeshCraft handoff.";
+                return false;
+            }
+
+            if (!candidate.TryGetComponent<MeshFilter>(out MeshFilter mf) || mf.sharedMesh == null)
+            {
+                reason = $"'{candidate.name}' has no MeshFilter or Mesh assigned.";
+                return false;
+            }
+
+            if (!mf.sharedMesh.isReadable)
+            {
+                reason = $"Mesh '{mf.sharedMesh.name}' is not CPU-readable.";
+                return false;
+            }
+
+            reason = string.Empty;
+            return true;
+        }
+
+        public static bool PrepareSelectedForMeshCraft(GameObject target, out string message)
+        {
+#if RRS_HAS_MESHCRAFT
+            if (!CanPrepareForMeshCraft(target, out message))
+            {
+                return false;
+            }
+
+            MeshFilter mf = target.GetComponent<MeshFilter>();
+            var editable = target.GetComponent<MeshCraftEditableMesh>();
+            if (editable == null)
+            {
+                editable = Undo.AddComponent<MeshCraftEditableMesh>(target);
+                editable.SetSourceMesh(mf.sharedMesh);
+
+                MeshCraftUVProjection projection = MeshCraftUVProjection.Box;
+                if (target.name.IndexOf("Floor", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    projection = MeshCraftUVProjection.Floor;
+                else if (target.name.IndexOf("Wall", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    projection = MeshCraftUVProjection.Wall;
+
+                editable.SetUVSettings(projection, Vector2.one);
+                EditorUtility.SetDirty(target);
+            }
+            else if (editable.SourceMesh == null)
+            {
+                Undo.RecordObject(editable, "Assign SourceMesh for MeshCraft");
+                editable.SetSourceMesh(mf.sharedMesh);
+                EditorUtility.SetDirty(editable);
+            }
+
+            Selection.activeGameObject = target;
+            OpenMeshCraftWindow();
+            message = $"Prepared '{target.name}' with MeshCraftEditableMesh (source mesh preserved).";
+            return true;
+#else
+            message = "MeshCraft package is not installed.";
+            return false;
+#endif
+        }
+
+        public static bool RestoreRRSOriginalMesh(GameObject target, out string message)
+        {
+#if RRS_HAS_MESHCRAFT
+            if (target == null)
+            {
+                message = "No object selected.";
+                return false;
+            }
+
+            var editable = target.GetComponent<MeshCraftEditableMesh>();
+            var mf = target.GetComponent<MeshFilter>();
+            if (editable == null || editable.SourceMesh == null || mf == null)
+            {
+                message = $"'{target.name}' has no MeshCraftEditableMesh source backup to restore.";
+                return false;
+            }
+
+            Undo.RecordObject(editable, "Restore RRS Original Mesh");
+            Undo.RecordObject(mf, "Restore RRS Original Mesh");
+            editable.Modifiers.Clear();
+            mf.sharedMesh = editable.SourceMesh;
+
+            if (target.TryGetComponent<MeshCollider>(out MeshCollider mc))
+            {
+                Undo.RecordObject(mc, "Restore RRS Original MeshCollider");
+                mc.sharedMesh = editable.SourceMesh;
+            }
+
+            EditorUtility.SetDirty(target);
+            message = $"Restored original RRS mesh on '{target.name}'.";
+            return true;
+#else
+            message = "MeshCraft package is not installed.";
+            return false;
+#endif
+        }
+
+        /// <summary>
+        /// Moves any child objects under <paramref name="generatedContainer"/> that have been
+        /// customized with MeshCraft modifiers or modified meshes into <c>_RRS_MeshCraft_Customized</c>
+        /// before RRS regeneration destroys the old generated container.
+        /// </summary>
+        public static int PreserveCustomizedMeshCraftObjects(Transform generatedContainer, RRSRoomRoot roomRoot)
+        {
+#if RRS_HAS_MESHCRAFT
+            if (generatedContainer == null || roomRoot == null) return 0;
+
+            var toPreserve = new System.Collections.Generic.List<Transform>();
+            MeshCraftEditableMesh[] editables = generatedContainer.GetComponentsInChildren<MeshCraftEditableMesh>(true);
+            for (int i = 0; i < editables.Length; i++)
+            {
+                MeshCraftEditableMesh em = editables[i];
+                if (em == null) continue;
+                MeshFilter mf = em.GetComponent<MeshFilter>();
+                bool hasModifiers = em.Modifiers != null && em.Modifiers.Count > 0;
+                bool meshChanged = mf != null && em.SourceMesh != null && mf.sharedMesh != em.SourceMesh;
+                if (hasModifiers || meshChanged)
+                {
+                    toPreserve.Add(em.transform);
+                }
+            }
+
+            if (toPreserve.Count == 0) return 0;
+
+            Transform safeContainer = roomRoot.transform.Find(CustomizedMeshCraftContainerName);
+            if (safeContainer == null)
+            {
+                var go = new GameObject(CustomizedMeshCraftContainerName);
+                go.transform.SetParent(roomRoot.transform, false);
+                Undo.RegisterCreatedObjectUndo(go, "Create MeshCraft Customized Container");
+                safeContainer = go.transform;
+            }
+
+            for (int i = 0; i < toPreserve.Count; i++)
+            {
+                Undo.SetTransformParent(toPreserve[i], safeContainer, true, "Preserve MeshCraft-Edited Object");
+            }
+
+            Debug.LogWarning($"[RRS] Preserved {toPreserve.Count} MeshCraft-edited object(s) under '{CustomizedMeshCraftContainerName}' during regeneration.");
+            return toPreserve.Count;
+#else
+            return 0;
 #endif
         }
 

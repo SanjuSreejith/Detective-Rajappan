@@ -43,8 +43,8 @@ namespace RajappanRoomStudio.Editor
         private VisualElement lightingWrapper;
         private VisualElement lightingEmptyBox;
 
-        private readonly ScrollView[] sectionContainers = new ScrollView[14];
-        private readonly Button[] navButtons = new Button[14];
+        private readonly ScrollView[] sectionContainers = new ScrollView[15];
+        private readonly Button[] navButtons = new Button[15];
         private RRSOverviewPanel overviewPanel;
 
         public RRSStudioSection ActiveSection => activeSection;
@@ -108,6 +108,8 @@ namespace RajappanRoomStudio.Editor
         private Label headerToolBadge;
         private RRSHousePanel housePanel;
         private RRSExportPanel exportPanel;
+        private RRSArchitecturalToolsPanel archToolsPanel;
+        private RRSSceneViewMeshCutOverlay sceneViewMeshCutOverlay;
 
         public RRSSceneViewToolCoordinator ToolCoordinator => toolCoordinator;
 
@@ -147,6 +149,7 @@ namespace RajappanRoomStudio.Editor
             sceneViewCeilingOverlay?.Unregister();
             sceneViewWallSurfaceOverlay?.Unregister();
             sceneViewLightingOverlay?.Unregister();
+            sceneViewMeshCutOverlay?.Unregister();
         }
 
         private void EnsureSceneViewOverlays()
@@ -342,6 +345,9 @@ namespace RajappanRoomStudio.Editor
                 case RRSStudioSection.Layout:
                     multiRoomPanel?.RefreshLayoutState();
                     break;
+                case RRSStudioSection.ArchTools:
+                    archToolsPanel?.RefreshFromSelection();
+                    break;
             }
         }
 
@@ -506,6 +512,12 @@ namespace RajappanRoomStudio.Editor
             sectionContainers[(int)RRSStudioSection.Export] = exportView;
             contentHost.Add(exportView);
 
+            // 14: Architectural Tools
+            ScrollView archToolsView = CreateSectionScrollView();
+            archToolsView.Add(BuildArchToolsPanel());
+            sectionContainers[(int)RRSStudioSection.ArchTools] = archToolsView;
+            contentHost.Add(archToolsView);
+
             mainBody.Add(contentHost);
             root.Add(mainBody);
             root.Add(BuildFooter());
@@ -557,6 +569,16 @@ namespace RajappanRoomStudio.Editor
             {
                 exportPanel?.Refresh();
             }
+            else if (section == RRSStudioSection.ArchTools)
+            {
+                archToolsPanel?.RefreshFromSelection();
+                sceneViewMeshCutOverlay?.Register();
+            }
+
+            if (section != RRSStudioSection.ArchTools)
+            {
+                sceneViewMeshCutOverlay?.Unregister();
+            }
         }
 
         private static ScrollView CreateSectionScrollView()
@@ -577,7 +599,7 @@ namespace RajappanRoomStudio.Editor
             sidebar.style.paddingTop = 8f;
             sidebar.style.paddingBottom = 8f;
 
-            string[] labels = { "Overview", "Room", "Openings", "Furniture", "Layout", "Analysis", "Details", "Floor", "Ceiling", "Wall Surfaces", "Materials", "Lighting", "House", "Export" };
+            string[] labels = { "Overview", "Room", "Openings", "Furniture", "Layout", "Analysis", "Details", "Floor", "Ceiling", "Wall Surfaces", "Materials", "Lighting", "House", "Export", "Arch Tools" };
             for (int i = 0; i < labels.Length; i++)
             {
                 RRSStudioSection target = (RRSStudioSection)i;
@@ -889,6 +911,22 @@ namespace RajappanRoomStudio.Editor
             VisualElement panel = CreateSectionPanel("Lighting & Atmosphere");
             lightingPanel = new RRSLightingPanel(sceneViewLightingOverlay, RefreshValidation);
             return lightingPanel.Build(panel);
+        }
+
+        private VisualElement BuildArchToolsPanel()
+        {
+            if (sceneViewMeshCutOverlay == null)
+            {
+                sceneViewMeshCutOverlay = new RRSSceneViewMeshCutOverlay(() =>
+                {
+                    archToolsPanel?.SyncCutFieldsToUI();
+                    Repaint();
+                });
+            }
+
+            VisualElement panel = CreateSectionPanel("Architectural Mesh Tools (Optional)");
+            archToolsPanel = new RRSArchitecturalToolsPanel(() => activeRoom, sceneViewMeshCutOverlay);
+            return archToolsPanel.Build(panel);
         }
 
         private VisualElement BuildExportPanel()

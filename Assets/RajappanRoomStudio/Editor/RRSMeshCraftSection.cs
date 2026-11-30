@@ -26,6 +26,8 @@ namespace RajappanRoomStudio.Editor
         private FloatField depthField;
         private Button addShapeButton;
         private Button adoptSelectedButton;
+        private Button prepareWallButton;
+        private Button restoreOriginalButton;
 #endif
         private Button openMeshCraftButton;
 
@@ -80,6 +82,22 @@ namespace RajappanRoomStudio.Editor
             adoptSelectedButton.style.height = 22f;
             adoptSelectedButton.style.marginBottom = 3f;
             foldout.Add(adoptSelectedButton);
+
+            prepareWallButton = new Button(HandlePrepareForMeshCraft)
+            {
+                text = "Send Selected RRS Mesh to MeshCraft"
+            };
+            prepareWallButton.style.height = 22f;
+            prepareWallButton.style.marginBottom = 3f;
+            foldout.Add(prepareWallButton);
+
+            restoreOriginalButton = new Button(HandleRestoreOriginal)
+            {
+                text = "Restore RRS Original Mesh"
+            };
+            restoreOriginalButton.style.height = 22f;
+            restoreOriginalButton.style.marginBottom = 3f;
+            foldout.Add(restoreOriginalButton);
 #else
             var missingNote = new HelpBox(
                 "MeshCraft package (com.meshcraft.procedural-modeling) is not installed.",
@@ -106,6 +124,9 @@ namespace RajappanRoomStudio.Editor
             addShapeButton?.SetEnabled(hasRoom);
             bool canAdopt = hasRoom && RRSMeshCraftIntegration.CanAdoptSelectedObject(roomRoot, out _);
             adoptSelectedButton?.SetEnabled(canAdopt);
+            bool canPrepare = RRSMeshCraftIntegration.CanPrepareForMeshCraft(UnityEditor.Selection.activeGameObject, out _);
+            prepareWallButton?.SetEnabled(canPrepare);
+            restoreOriginalButton?.SetEnabled(UnityEditor.Selection.activeGameObject != null);
 #endif
         }
 
@@ -130,6 +151,22 @@ namespace RajappanRoomStudio.Editor
             RRSRoomRoot roomRoot = getRoomRoot?.Invoke();
             FurnitureActionResult result = RRSMeshCraftIntegration.AdoptSelectedIntoRoom(roomRoot);
             onActionCompleted?.Invoke(result);
+            RefreshState();
+        }
+
+        private void HandlePrepareForMeshCraft()
+        {
+            GameObject selected = UnityEditor.Selection.activeGameObject;
+            bool ok = RRSMeshCraftIntegration.PrepareSelectedForMeshCraft(selected, out string msg);
+            onActionCompleted?.Invoke(new FurnitureActionResult(ok, selected, msg));
+            RefreshState();
+        }
+
+        private void HandleRestoreOriginal()
+        {
+            GameObject selected = UnityEditor.Selection.activeGameObject;
+            bool ok = RRSMeshCraftIntegration.RestoreRRSOriginalMesh(selected, out string msg);
+            onActionCompleted?.Invoke(new FurnitureActionResult(ok, selected, msg));
             RefreshState();
         }
 

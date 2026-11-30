@@ -142,7 +142,7 @@ namespace RajappanRoomStudio.Tests.Editor
         }
 
         [Test]
-        public void GenerateRoomShell_WhenGenerateAsMeshCraftObjectsEnabled_AttachesMeshCraftShape()
+        public void GenerateRoomShell_WhenGenerateAsMeshCraftObjectsEnabled_AttachesMeshCraftEditableMesh()
         {
             RoomDefinition room = CreateRoom(width: 5f, length: 4f);
             room.GenerateCeiling = true;
@@ -152,21 +152,79 @@ namespace RajappanRoomStudio.Tests.Editor
             RoomShellGenerationResult shell = RoomShellGenerator.GenerateRoomShell(root);
             Assert.IsTrue(shell.Success);
 
-            var floorShape = shell.FloorResult.FloorObject.GetComponent<MeshCraftShape>();
-            Assert.IsNotNull(floorShape);
-            Assert.AreEqual(MeshCraftUVProjection.Floor, floorShape.UVProjection);
-            Assert.AreEqual(5f, floorShape.Parameters.Width, 0.001f);
-            Assert.AreEqual(4f, floorShape.Parameters.Depth, 0.001f);
+            var floorEditable = shell.FloorResult.FloorObject.GetComponent<MeshCraftEditableMesh>();
+            Assert.IsNotNull(floorEditable);
+            Assert.IsNull(shell.FloorResult.FloorObject.GetComponent<MeshCraftShape>());
+            Assert.AreEqual(MeshCraftUVProjection.Floor, floorEditable.UVProjection);
+            Assert.AreSame(shell.FloorResult.FloorObject.GetComponent<MeshFilter>().sharedMesh, floorEditable.SourceMesh);
 
             Transform northWall = shell.WallResult.WallsContainer.transform.Find(RoomWallGenerator.WallNorthName);
-            var wallShape = northWall.GetComponent<MeshCraftShape>();
-            Assert.IsNotNull(wallShape);
-            Assert.AreEqual(MeshCraftUVProjection.Wall, wallShape.UVProjection);
-            Assert.AreEqual(room.WallHeight, wallShape.Parameters.Height, 0.001f);
+            var wallEditable = northWall.GetComponent<MeshCraftEditableMesh>();
+            Assert.IsNotNull(wallEditable);
+            Assert.AreEqual(MeshCraftUVProjection.Wall, wallEditable.UVProjection);
+            Assert.AreSame(northWall.GetComponent<MeshFilter>().sharedMesh, wallEditable.SourceMesh);
 
-            var ceilingShape = shell.CeilingResult.CeilingObject.GetComponent<MeshCraftShape>();
-            Assert.IsNotNull(ceilingShape);
-            Assert.AreEqual(MeshCraftUVProjection.Box, ceilingShape.UVProjection);
+            var ceilingEditable = shell.CeilingResult.CeilingObject.GetComponent<MeshCraftEditableMesh>();
+            Assert.IsNotNull(ceilingEditable);
+            Assert.AreEqual(MeshCraftUVProjection.Box, ceilingEditable.UVProjection);
+        }
+
+        [Test]
+        public void PrepareAndRestoreRRSWallForMeshCraft_PreservesSourceAndRejectsManual()
+        {
+            RoomDefinition room = CreateRoom(width: 5f, length: 4f);
+            room.GenerateAsMeshCraftObjects = false;
+            RRSRoomRoot root = CreateTrackedRoot(room);
+
+            RoomShellGenerationResult shell = RoomShellGenerator.GenerateRoomShell(root);
+            Assert.IsTrue(shell.Success);
+
+            Transform northWall = shell.WallResult.WallsContainer.transform.Find(RoomWallGenerator.WallNorthName);
+            Mesh originalMesh = northWall.GetComponent<MeshFilter>().sharedMesh;
+
+            Assert.IsTrue(RRSMeshCraftIntegration.CanPrepareForMeshCraft(northWall.gameObject, out _));
+            Assert.IsTrue(RRSMeshCraftIntegration.PrepareSelectedForMeshCraft(northWall.gameObject, out _));
+
+            var editable = northWall.GetComponent<MeshCraftEditableMesh>();
+            Assert.IsNotNull(editable);
+            Assert.AreSame(originalMesh, editable.SourceMesh);
+
+            // Simulate MeshCraft modification
+            var modifiedMesh = Object.Instantiate(originalMesh);
+            northWall.GetComponent<MeshFilter>().sharedMesh = modifiedMesh;
+            editable.Modifiers.Add(new MeshCraftModifier());
+
+            Assert.IsTrue(RRSMeshCraftIntegration.RestoreRRSOriginalMesh(northWall.gameObject, out _));
+            Assert.AreSame(originalMesh, northWall.GetComponent<MeshFilter>().sharedMesh);
+            Assert.AreEqual(0, editable.Modifiers.Count);
+            Object.DestroyImmediate(modifiedMesh);
+
+            // Manual objects must be rejected
+            var manualProp = new GameObject("ManualProp");
+            manualProp.transform.SetParent(root.ManualPropsRoot, false);
+            manualProp.AddComponent<MeshFilter>().sharedMesh = originalMesh;
+            Assert.IsFalse(RRSMeshCraftIntegration.CanPrepareForMeshCraft(manualProp, out _));
+        }
+
+        [Test]
+        public void RegenerateWalls_PreservesMeshCraftCustomizedWallInSafeContainer()
+        {
+            RoomDefinition room = CreateRoom(width: 5f, length: 4f);
+            room.GenerateAsMeshCraftObjects = true;
+            RRSRoomRoot root = CreateTrackedRoot(room);
+
+            RoomShellGenerationResult shell = RoomShellGenerator.GenerateRoomShell(root);
+            Transform northWall = shell.WallResult.WallsContainer.transform.Find(RoomWallGenerator.WallNorthName);
+            var editable = northWall.GetComponent<MeshCraftEditableMesh>();
+            editable.Modifiers.Add(new MeshCraftModifier());
+
+            // Regenerate walls: customized northWall must be preserved under _RRS_MeshCraft_Customized
+            WallGenerationResult regen = RoomWallGenerator.GenerateWalls(root);
+            Assert.IsTrue(regen.Success);
+
+            Transform safeContainer = root.transform.Find(RRSMeshCraftIntegration.CustomizedMeshCraftContainerName);
+            Assert.IsNotNull(safeContainer, "Customized MeshCraft wall must be preserved on regeneration.");
+            Assert.AreSame(safeContainer, northWall.parent);
         }
 
         [Test]

@@ -313,3 +313,17 @@ RRS_Room_<RoomName> [RoomInstanceMarker]
 ## 20. Export & Gameplay Integration (Phase 8B)
 - **Export Configuration & Validation (`RRSExportConfig`, `RRSExportValidator`):** Supports `ActiveRoom`, `SelectedRooms`, and `ActiveHouse` scopes across `SceneHierarchy`, `PrefabAsset`, and `DuplicateCopy` modes. Pre-export validation checks `RoomDefinition` presence, generated structure integrity, missing materials, broken prefab references, and multi-room connectivity without modifying source objects.
 - **Non-Destructive Export Pipeline (`RRSExportUtility`):** Builds a dry-run `RRSExportPreview` and executes clean hierarchy exports (`<ExportName>_Export` / `Room_<Name>` with `Structure`, `ArchitecturalDetails`, `Furniture`, `ManualFurniture`, `ManualProps`, `ManualClues`, `Lighting`), preserving prefab instances and transforms while skipping temporary preview/tool objects (`_RRS_Preview`, `HideFlags.DontSave`).
+
+---
+
+## 21. Optional Architectural Mesh Cutting, UV & Optimization Tools (Phase 10)
+- **Mesh Cutting (`RRSMeshCuttingUtility`, `RRSSceneViewMeshCutOverlay`):** Non-destructive 4-strip Sutherland-Hodgman triangle clipping with interior reveal generation (jambs, sill, header), repeated-cut support, `MeshCollider` sync, and original mesh backup/restoration.
+- **Mesh Merge & UV Toolkit (`RRSMeshMergeUtility`, `RRSUVToolkitUtility`):** Selective material-preserving mesh combining with vertex-limit chunking, `ContinuousWallUV` projection, UV transform/restore, and UV diagnostics.
+- **Optimization & Analysis (`RRSMeshOptimizationUtility`, `RRSArchitecturalToolsPanel`):** Category-based `_RRS_Optimized_Copy` generation/restoration, material/collider audits, and measured vs. estimated construction performance analysis.
+
+---
+
+## 22. MeshCraft ↔ RRS Integration Repair
+- **Editable Mesh Attachment (`RRSMeshCraftIntegration`):** `AttachEditableMeshIfEnabled` and `PrepareSelectedForMeshCraft` attach `MeshCraftEditableMesh` (not `MeshCraftShape`) to RRS-generated walls/floors/ceilings, preserving the exact RRS `SourceMesh`, pivot, and UVs.
+- **Regeneration Safety (`RRSGenerationUtility.RemoveExistingChildContainers`):** Calls `RRSMeshCraftIntegration.PreserveCustomizedMeshCraftObjects` before destroying old generated containers, moving any `MeshCraftEditableMesh` with modifiers or modified meshes to `_RRS_MeshCraft_Customized` with `Undo`.
+- **Restoration:** `RestoreRRSOriginalMesh` reverts `MeshFilter.sharedMesh` and `MeshCollider.sharedMesh` back to `editable.SourceMesh` and clears modifiers.

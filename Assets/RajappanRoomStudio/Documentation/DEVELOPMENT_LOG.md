@@ -382,3 +382,17 @@
 - **System & Assembly Audit:** Verified `RajappanRoomStudio.Runtime` has zero `UnityEditor` dependencies, zero `FindObjectsOfType`/`FindObjectsByType` calls across Editor scripts, and full `OnDisable()` unsubscription across all 11 `SceneView.duringSceneGui` overlays.
 - **Stability & Performance Fixes (`RajappanRoomStudioWindow`):** Added `toolCoordinator?.DeactivateAllTools()` in `OnDisable()` and scoped `HandleHierarchyChanged` / `HandleSelectionChanged` refreshes to the currently active `RRSStudioSection` (with on-demand refresh in `SelectSection`) to eliminate hidden-tab rebuilds and redundant scene scans.
 - **Release Readiness (`RELEASE_READINESS.md`):** Created the consolidated release guide and checklist covering all workflows, data safety, known limitations, and verification status.
+
+---
+
+### Session — Phase 10: Optional Architectural Mesh Cutting, UV Tools & Construction Optimization (2026-11-30)
+- **Mesh Cutting (`RRSMeshCuttingUtility`, `RRSSceneViewMeshCutOverlay`):** Implemented non-destructive rectangular door/window/custom mesh cutting via 4-strip triangle clipping + interior reveal faces, repeated cuts, `Undo`, `MeshCollider` sync, and SceneView preview/handles.
+- **Mesh Merge, UV Toolkit & Optimization (`RRSMeshMergeUtility`, `RRSUVToolkitUtility`, `RRSMeshOptimizationUtility`, `RRSArchitecturalToolsPanel`):** Added **Arch Tools** tab (`RRSStudioSection.ArchTools`) with selective merging, Continuous Wall UVs, UV diagnostics, category optimization/restoration, material/collider audits, and baseline/delta performance analysis.
+- **EditMode Tests & Docs:** Added `RRSPhase10ArchMeshToolsTests.cs` (5 tests; 199 total RRS EditMode tests) and `ARCHITECTURAL_MESH_TOOLS.md`.
+
+---
+
+### Session — MeshCraft ↔ RRS Integration Repair (2026-11-30)
+- **Root Cause Fixed:** `RRSMeshCraftIntegration.AttachEditableMeshIfEnabled` previously attached `MeshCraftShape` (which overwrote RRS geometry with a centered Cube), `MeshCraftWindow.HandleSelectionChanged` did not recognize `MeshCraftEditableMesh` as a primary editable target, and RRS regeneration silently destroyed MeshCraft-edited walls.
+- **Repair:** Switched architectural attachment/handoff to `MeshCraftEditableMesh` preserving `SourceMesh`, added `Send Selected RRS Mesh to MeshCraft` & `Restore RRS Original Mesh` in `RRSMeshCraftSection`, updated `MeshCraftWindow.HandleSelectionChanged`, and hooked `PreserveCustomizedMeshCraftObjects` into `RRSGenerationUtility.RemoveExistingChildContainers`.
+- **Tests:** Updated `RRSMeshCraftIntegrationTests.cs` (+2 new integration tests; 201 total RRS EditMode tests).

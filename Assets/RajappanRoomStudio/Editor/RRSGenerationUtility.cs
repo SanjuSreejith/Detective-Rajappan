@@ -124,11 +124,16 @@ namespace RajappanRoomStudio.Editor
         public static bool RemoveExistingChildContainers(Transform parent, string containerName)
         {
             bool removedAny = false;
+            RRSRoomRoot ownerRoot = parent != null ? parent.GetComponentInParent<RRSRoomRoot>() : null;
             for (int i = parent.childCount - 1; i >= 0; i--)
             {
                 Transform child = parent.GetChild(i);
                 if (child != null && child.name == containerName)
                 {
+                    if (ownerRoot != null)
+                    {
+                        RRSMeshCraftIntegration.PreserveCustomizedMeshCraftObjects(child, ownerRoot);
+                    }
                     Undo.DestroyObjectImmediate(child.gameObject);
                     removedAny = true;
                 }

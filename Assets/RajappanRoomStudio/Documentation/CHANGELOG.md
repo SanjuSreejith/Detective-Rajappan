@@ -4,6 +4,31 @@ All notable changes to Rajappan Room Studio will be documented in this file.
 
 ---
 
+## [0.1.0-meshcraft-repair] — 2026-11-30
+
+### Fixed
+- `RRSMeshCraftIntegration`: `AttachEditableMeshIfEnabled` now attaches `MeshCraftEditableMesh` (preserving `SourceMesh`) instead of `MeshCraftShape`.
+- `MeshCraftWindow`: `HandleSelectionChanged` now recognizes `MeshCraftEditableMesh` targets directly.
+- `RRSGenerationUtility`: preserves customized `MeshCraftEditableMesh` objects under `_RRS_MeshCraft_Customized` during regeneration.
+
+### Added
+- `PrepareSelectedForMeshCraft`, `CanPrepareForMeshCraft`, `RestoreRRSOriginalMesh`, and `PreserveCustomizedMeshCraftObjects` in `RRSMeshCraftIntegration` + UI buttons in `RRSMeshCraftSection`.
+- Updated `RRSMeshCraftIntegrationTests.cs` (201 total RRS EditMode tests).
+
+---
+
+## [0.1.0-phase10] — 2026-11-30
+
+### Added
+- `RRSMeshCuttingUtility` & `RRSSceneViewMeshCutOverlay`: optional non-destructive rectangular mesh cutting (window, door, custom) with interior reveal geometry, repeated cuts, `Undo`, and SceneView preview/handles.
+- `RRSMeshMergeUtility`: optional material-preserving architectural mesh merge with manual/light exclusion and vertex-limit chunking.
+- `RRSUVToolkitUtility`: UV transform, Continuous Wall UV projection, UV diagnostics, and restore.
+- `RRSMeshOptimizationUtility`: selective category combining, material/collider audits, and measured vs. estimated construction performance analysis.
+- `RRSArchitecturalToolsPanel` (`RRSStudioSection.ArchTools` / **Arch Tools** tab).
+- `RRSPhase10ArchMeshToolsTests` (5 EditMode tests; 199 total RRS EditMode tests) and `ARCHITECTURAL_MESH_TOOLS.md`.
+
+---
+
 ## [0.1.0-phase9] — 2026-11-30
 
 ### Added
