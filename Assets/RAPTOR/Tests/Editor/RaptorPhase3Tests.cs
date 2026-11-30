@@ -609,5 +609,70 @@ namespace RAPTOR.Tests
 
             Assert.That(after - before, Is.EqualTo(0L), "Steady-state RAPTOR ZoneManager evaluation + Monitor must allocate 0 managed bytes.");
         }
+
+        [Test]
+        public void BenchmarkSession_AndBatchDiagnostics_MeasureFrequencyAndRestoreOriginalState()
+        {
+            GameObject go = Track(new GameObject("RAPTOR_BenchmarkRuntime"));
+            RaptorRuntime runtime = go.AddComponent<RaptorRuntime>();
+            RaptorProfileData profile = RaptorProfileData.CreatePreset(RaptorProfilePreset.Balanced);
+            profile.zoneSimulation.evaluationIntervalSeconds = 0.05f;
+            profile.adaptiveSimulation.fullIntervalSeconds = 0f;
+            runtime.SetCustomProfileData(profile);
+            runtime.SetManualObserver(new RaptorPerceptualObserver
+            {
+                position = Vector3.zero,
+                forward = Vector3.forward,
+                fieldOfViewDegrees = 90f,
+                hasObserver = true
+            });
+
+            StubZone zActive = new StubZone("Bedroom", Vector3.zero, new Vector3(8f, 4f, 8f)) { ContainsPlayer = true };
+            runtime.RegisterZone(zActive);
+            var wl = new StubZoneWorkload("BedroomParticle", zActive, withScheduledWorkload: true);
+            runtime.RegisterZoneWorkload(wl);
+
+            RaptorBenchmarkSession session = new RaptorBenchmarkSession();
+            session.BeginComparison(runtime, sampleFramesPerPhase: 20, warmupOrSettleFrames: 3);
+
+            float t = 0.016f;
+            bool finished = false;
+            for (int i = 0; i < 60 && !finished; i++)
+            {
+                runtime.StepManual(t, 0.016f);
+                finished = session.RecordFrame(0.016f);
+                t += 0.016f;
+            }
+
+            Assert.That(finished, Is.True);
+            Assert.That(runtime.IsEnabled, Is.True, "Benchmark must restore original runtime enabled state.");
+            Assert.That(session.LastReport.IsComplete, Is.True);
+            Assert.That(session.LastReport.OnPhase.FrameCount, Is.EqualTo(20));
+            Assert.That(session.LastReport.OffPhase.FrameCount, Is.EqualTo(20));
+            Assert.That(session.LastReport.OnPhase.TotalWorkloadExecutions, Is.GreaterThan(0));
+
+            // Verify zero-alloc batch queries expose execution counts and frequency
+            RaptorZoneDiagnostics[] zBuf = new RaptorZoneDiagnostics[8];
+            RaptorZoneWorkloadDiagnostics[] wBuf = new RaptorZoneWorkloadDiagnostics[8];
+            RaptorWorkloadDiagnostics[] sBuf = new RaptorWorkloadDiagnostics[8];
+
+            Assert.That(runtime.Zones.GetZoneDiagnosticsBatch(zBuf), Is.EqualTo(1));
+            Assert.That(runtime.Zones.GetZoneWorkloadDiagnosticsBatch(wBuf), Is.EqualTo(1));
+            Assert.That(wBuf[0].AssignedTier, Is.EqualTo(RaptorSimulationTier.Full));
+            Assert.That(wBuf[0].ExecutionCount, Is.GreaterThan(0));
+            Assert.That(runtime.Scheduler.GetActiveWorkloadDiagnosticsBatch(sBuf), Is.GreaterThanOrEqualTo(3));
+
+            RaptorComparisonReport report = session.LastReport;
+            string summary = RaptorBenchmarkSession.FormatReport(in report);
+            Assert.That(summary, Does.Contain("RAPTOR ON"));
+            Assert.That(summary, Does.Contain("RAPTOR OFF"));
+
+            // Cancellation mid-benchmark restores original disabled state too
+            runtime.SetEnabled(false);
+            session.BeginComparison(runtime, 20, 3);
+            Assert.That(runtime.IsEnabled, Is.True);
+            session.CancelAndRestore();
+            Assert.That(runtime.IsEnabled, Is.False);
+        }
     }
 }

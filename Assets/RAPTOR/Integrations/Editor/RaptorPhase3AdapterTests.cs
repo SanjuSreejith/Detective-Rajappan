@@ -200,5 +200,136 @@ namespace RAPTOR.Integrations.Tests
             resident.state = HouseholdResidentAI.ResidentState.Conscious;
             Assert.That(safetyAdapter.ForceFullSimulation, Is.True);
         }
+
+        [Test]
+        public void AmbientAudioAndAnimatorAdapters_ScalePauseAndRestoreOnDisable()
+        {
+            RaptorRuntime runtime = CreateRuntime(cleanupObjects);
+            runtime.SetManualObserver(new RaptorPerceptualObserver
+            {
+                position = Vector3.zero,
+                forward = Vector3.forward,
+                fieldOfViewDegrees = 90f,
+                hasObserver = true
+            });
+
+            GameObject roomGo = Track(new GameObject("DistantParlor"));
+            roomGo.transform.position = new Vector3(0f, 0f, -50f);
+            BoxCollider col = roomGo.AddComponent<BoxCollider>();
+            col.isTrigger = true;
+            col.size = new Vector3(5f, 3f, 5f);
+            roomGo.AddComponent<HouseholdRoomZone>().roomName = "Parlor";
+            RaptorHouseholdRoomZoneAdapter zoneAdapter = roomGo.AddComponent<RaptorHouseholdRoomZoneAdapter>();
+
+            GameObject clockGo = Track(new GameObject("GrandfatherClock"));
+            clockGo.transform.SetParent(roomGo.transform, false);
+            AudioSource tickAudio = clockGo.AddComponent<AudioSource>();
+            tickAudio.enabled = true;
+            tickAudio.volume = 0.75f;
+            tickAudio.mute = false;
+            RaptorAmbientAudioAdapter audioAdapter = clockGo.AddComponent<RaptorAmbientAudioAdapter>();
+
+            Animator clockAnim = clockGo.AddComponent<Animator>();
+            clockAnim.enabled = true;
+            clockAnim.speed = 1.2f;
+            clockAnim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            RaptorAmbientAnimatorAdapter animAdapter = clockGo.AddComponent<RaptorAmbientAnimatorAdapter>();
+
+            Assert.That(zoneAdapter.TryBindAndRegister(runtime), Is.True);
+            Assert.That(audioAdapter.TryBindAndRegister(runtime), Is.True);
+            Assert.That(animAdapter.TryBindAndRegister(runtime), Is.True);
+
+            runtime.StepManual(1.0f, 0.016f);
+            Assert.That(audioAdapter.LastAppliedTier, Is.EqualTo(RaptorSimulationTier.Dormant));
+            Assert.That(tickAudio.volume, Is.EqualTo(0f).Within(0.001f));
+            Assert.That(animAdapter.LastAppliedTier, Is.EqualTo(RaptorSimulationTier.Dormant));
+            Assert.That(clockAnim.enabled, Is.False);
+
+            // Safety override forces Full immediately
+            audioAdapter.ForceFullExecution = true;
+            animAdapter.ForceFullExecution = true;
+            runtime.StepManual(1.2f, 0.016f);
+            Assert.That(audioAdapter.LastAppliedTier, Is.EqualTo(RaptorSimulationTier.Full));
+            Assert.That(tickAudio.volume, Is.EqualTo(0.75f).Within(0.001f));
+            Assert.That(animAdapter.LastAppliedTier, Is.EqualTo(RaptorSimulationTier.Full));
+            Assert.That(clockAnim.enabled, Is.True);
+            Assert.That(clockAnim.speed, Is.EqualTo(1.2f).Within(0.001f));
+            Assert.That(clockAnim.cullingMode, Is.EqualTo(AnimatorCullingMode.AlwaysAnimate));
+
+            // Return to Dormant, then verify RAPTOR disable restores everything cleanly
+            audioAdapter.ForceFullExecution = false;
+            animAdapter.ForceFullExecution = false;
+            runtime.StepManual(1.4f, 0.016f);
+            Assert.That(tickAudio.volume, Is.EqualTo(0f).Within(0.001f));
+            Assert.That(clockAnim.enabled, Is.False);
+
+            runtime.SetEnabled(false);
+            Assert.That(tickAudio.volume, Is.EqualTo(0.75f).Within(0.001f));
+            Assert.That(clockAnim.enabled, Is.True);
+            Assert.That(clockAnim.speed, Is.EqualTo(1.2f).Within(0.001f));
+            Assert.That(clockAnim.cullingMode, Is.EqualTo(AnimatorCullingMode.AlwaysAnimate));
+        }
+
+        [Test]
+        public void FloatingThoughtAdapter_RespectsSafetyOverrideAndRestoresOriginalState()
+        {
+            RaptorRuntime runtime = CreateRuntime(cleanupObjects);
+            runtime.SetManualObserver(new RaptorPerceptualObserver
+            {
+                position = Vector3.zero,
+                forward = Vector3.forward,
+                fieldOfViewDegrees = 90f,
+                hasObserver = true
+            });
+
+            GameObject roomGo = Track(new GameObject("Bedroom"));
+            roomGo.transform.position = new Vector3(0f, 0f, -60f);
+            BoxCollider col = roomGo.AddComponent<BoxCollider>();
+            col.isTrigger = true;
+            col.size = new Vector3(6f, 4f, 6f);
+            HouseholdRoomZone room = roomGo.AddComponent<HouseholdRoomZone>();
+            room.roomName = "Bedroom";
+            RaptorHouseholdRoomZoneAdapter zoneAdapter = roomGo.AddComponent<RaptorHouseholdRoomZoneAdapter>();
+
+            GameObject npcGo = Track(new GameObject("Maid"));
+            npcGo.transform.SetParent(roomGo.transform, false);
+            npcGo.AddComponent<NavMeshAgent>();
+            HouseholdResidentAI resident = npcGo.AddComponent<HouseholdResidentAI>();
+            resident.state = HouseholdResidentAI.ResidentState.Routine;
+            RaptorResidentSafetyAdapter safety = npcGo.AddComponent<RaptorResidentSafetyAdapter>();
+
+            GameObject bubbleGo = Track(new GameObject("ThoughtBubble"));
+            bubbleGo.transform.SetParent(npcGo.transform, false);
+            bubbleGo.transform.localPosition = new Vector3(0f, 2.2f, 0f);
+            FloatingThought thought = bubbleGo.AddComponent<FloatingThought>();
+            thought.enabled = true;
+            RaptorFloatingThoughtAdapter thoughtAdapter = bubbleGo.AddComponent<RaptorFloatingThoughtAdapter>();
+
+            Assert.That(zoneAdapter.TryBindAndRegister(runtime), Is.True);
+            Assert.That(safety.TryBindAndRegister(runtime), Is.True);
+            Assert.That(thoughtAdapter.TryBindAndRegister(runtime), Is.True);
+
+            runtime.StepManual(1.0f, 0.016f);
+            Assert.That(thoughtAdapter.LastAppliedTier, Is.EqualTo(RaptorSimulationTier.Dormant));
+            Assert.That(thought.enabled, Is.False);
+
+            // Resident alert state overrides FloatingThought via linked ResidentSafetyAdapter
+            resident.state = HouseholdResidentAI.ResidentState.Investigating;
+            runtime.StepManual(1.2f, 0.016f);
+            Assert.That(thoughtAdapter.ForceFullExecution, Is.True);
+            Assert.That(thoughtAdapter.LastAppliedTier, Is.EqualTo(RaptorSimulationTier.Full));
+            Assert.That(thought.enabled, Is.True);
+
+            // Return to Routine -> back to Dormant, then RAPTOR disable restores thought state
+            resident.state = HouseholdResidentAI.ResidentState.Routine;
+            resident.suspicion = 0f;
+            resident.hasLastSeenPosition = false;
+            runtime.StepManual(1.4f, 0.016f);
+            Assert.That(thought.enabled, Is.False);
+
+            runtime.SetEnabled(false);
+            Assert.That(thought.enabled, Is.True);
+            Assert.That(bubbleGo.transform.localPosition, Is.EqualTo(new Vector3(0f, 2.2f, 0f)));
+        }
     }
 }

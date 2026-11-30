@@ -398,7 +398,146 @@ namespace RAPTOR
     }
 
     /// <summary>
-    /// Value-type configuration payload for RAPTOR Core, Scheduler, Adaptive Simulation, Zones, and Monitor.
+    /// Configurable secondary camera and mirror scheduling, RenderTexture scaling,
+    /// and Dormant suspension settings used by <see cref="RaptorCameraManager"/>.
+    /// </summary>
+    [Serializable]
+    public struct RaptorCameraOptimizationSettings
+    {
+        [Header("Evaluation Scheduling")]
+        [Min(0.01f)] public float evaluationIntervalSeconds;
+        [Min(0.05f)] public float maxDeferralSeconds;
+
+        [Header("Render Intervals by Tier (seconds)")]
+        [Min(0f)] public float fullIntervalSeconds;
+        [Min(0.01f)] public float reducedIntervalSeconds;
+        [Min(0.02f)] public float lightweightIntervalSeconds;
+        [Min(0.05f)] public float dormantIntervalSeconds;
+
+        [Header("RenderTexture Resolution Scaling")]
+        public bool allowRenderTextureScaling;
+        [Range(0.25f, 1f)] public float reducedResolutionScale;
+        [Range(0.25f, 1f)] public float lightweightResolutionScale;
+
+        [Header("Scheduling Policies & Hysteresis")]
+        public bool allowDormantSuspension;
+        public bool updateOnMovementOnlyInLightweight;
+        [Range(0f, 1f)] public float fullThreshold;
+        [Range(0f, 1f)] public float reducedThreshold;
+        [Range(0f, 1f)] public float lightweightThreshold;
+        [Range(0f, 0.25f)] public float scoreHysteresisMargin;
+        [Min(0f)] public float upgradeCooldownSeconds;
+        [Min(0f)] public float downgradeCooldownSeconds;
+
+        public void Validate()
+        {
+            if (float.IsNaN(evaluationIntervalSeconds) || float.IsInfinity(evaluationIntervalSeconds) || evaluationIntervalSeconds < 0.01f)
+                evaluationIntervalSeconds = 0.15f;
+
+            if (float.IsNaN(maxDeferralSeconds) || float.IsInfinity(maxDeferralSeconds) || maxDeferralSeconds < evaluationIntervalSeconds)
+                maxDeferralSeconds = Mathf.Max(0.30f, evaluationIntervalSeconds * 2f);
+
+            fullIntervalSeconds = SanitizeNonNegative(fullIntervalSeconds, 0f);
+            reducedIntervalSeconds = Mathf.Max(0.016f, SanitizeNonNegative(reducedIntervalSeconds, 0.05f));
+            lightweightIntervalSeconds = Mathf.Max(reducedIntervalSeconds, SanitizeNonNegative(lightweightIntervalSeconds, 0.20f));
+            dormantIntervalSeconds = Mathf.Max(lightweightIntervalSeconds, SanitizeNonNegative(dormantIntervalSeconds, 1.00f));
+
+            reducedResolutionScale = float.IsNaN(reducedResolutionScale) ? 0.85f : Mathf.Clamp(reducedResolutionScale, 0.25f, 1f);
+            lightweightResolutionScale = float.IsNaN(lightweightResolutionScale) ? 0.60f : Mathf.Clamp(lightweightResolutionScale, 0.25f, reducedResolutionScale);
+
+            lightweightThreshold = float.IsNaN(lightweightThreshold) ? 0.20f : Mathf.Clamp01(lightweightThreshold);
+            reducedThreshold = float.IsNaN(reducedThreshold) ? 0.45f : Mathf.Clamp(reducedThreshold, lightweightThreshold, 1f);
+            fullThreshold = float.IsNaN(fullThreshold) ? 0.75f : Mathf.Clamp(fullThreshold, reducedThreshold, 1f);
+            scoreHysteresisMargin = float.IsNaN(scoreHysteresisMargin) ? 0.06f : Mathf.Clamp(scoreHysteresisMargin, 0f, 0.25f);
+
+            upgradeCooldownSeconds = SanitizeNonNegative(upgradeCooldownSeconds, 0f);
+            downgradeCooldownSeconds = SanitizeNonNegative(downgradeCooldownSeconds, 0.90f);
+        }
+
+        private static float SanitizeNonNegative(float v, float fallback)
+        {
+            if (float.IsNaN(v) || float.IsInfinity(v))
+                return fallback;
+            return v < 0f ? 0f : v;
+        }
+
+        public static RaptorCameraOptimizationSettings CreatePreset(RaptorProfilePreset preset)
+        {
+            switch (preset)
+            {
+                case RaptorProfilePreset.LowEnd:
+                    return new RaptorCameraOptimizationSettings
+                    {
+                        evaluationIntervalSeconds = 0.20f,
+                        maxDeferralSeconds = 0.45f,
+                        fullIntervalSeconds = 0f,
+                        reducedIntervalSeconds = 0.08f,
+                        lightweightIntervalSeconds = 0.30f,
+                        dormantIntervalSeconds = 1.50f,
+                        allowRenderTextureScaling = true,
+                        reducedResolutionScale = 0.75f,
+                        lightweightResolutionScale = 0.50f,
+                        allowDormantSuspension = true,
+                        updateOnMovementOnlyInLightweight = true,
+                        fullThreshold = 0.78f,
+                        reducedThreshold = 0.50f,
+                        lightweightThreshold = 0.25f,
+                        scoreHysteresisMargin = 0.06f,
+                        upgradeCooldownSeconds = 0f,
+                        downgradeCooldownSeconds = 0.60f
+                    };
+
+                case RaptorProfilePreset.HighEnd:
+                    return new RaptorCameraOptimizationSettings
+                    {
+                        evaluationIntervalSeconds = 0.10f,
+                        maxDeferralSeconds = 0.25f,
+                        fullIntervalSeconds = 0f,
+                        reducedIntervalSeconds = 0.033f,
+                        lightweightIntervalSeconds = 0.12f,
+                        dormantIntervalSeconds = 0.75f,
+                        allowRenderTextureScaling = true,
+                        reducedResolutionScale = 1.00f,
+                        lightweightResolutionScale = 0.75f,
+                        allowDormantSuspension = true,
+                        updateOnMovementOnlyInLightweight = true,
+                        fullThreshold = 0.68f,
+                        reducedThreshold = 0.40f,
+                        lightweightThreshold = 0.15f,
+                        scoreHysteresisMargin = 0.05f,
+                        upgradeCooldownSeconds = 0f,
+                        downgradeCooldownSeconds = 1.25f
+                    };
+
+                case RaptorProfilePreset.Custom:
+                case RaptorProfilePreset.Balanced:
+                default:
+                    return new RaptorCameraOptimizationSettings
+                    {
+                        evaluationIntervalSeconds = 0.15f,
+                        maxDeferralSeconds = 0.35f,
+                        fullIntervalSeconds = 0f,
+                        reducedIntervalSeconds = 0.05f,
+                        lightweightIntervalSeconds = 0.20f,
+                        dormantIntervalSeconds = 1.00f,
+                        allowRenderTextureScaling = true,
+                        reducedResolutionScale = 0.85f,
+                        lightweightResolutionScale = 0.60f,
+                        allowDormantSuspension = true,
+                        updateOnMovementOnlyInLightweight = true,
+                        fullThreshold = 0.75f,
+                        reducedThreshold = 0.45f,
+                        lightweightThreshold = 0.20f,
+                        scoreHysteresisMargin = 0.06f,
+                        upgradeCooldownSeconds = 0f,
+                        downgradeCooldownSeconds = 0.90f
+                    };
+            }
+        }
+    }
+
+    /// <summary>
+    /// Value-type configuration payload for RAPTOR Core, Scheduler, Adaptive Simulation, Zones, Cameras, and Monitor.
     /// Can be authored as a <see cref="RaptorProfile"/> asset or created from a preset
     /// at runtime with zero heap allocation.
     /// </summary>
@@ -446,6 +585,9 @@ namespace RAPTOR
         [Header("Phase 3: Room & Zone Simulation")]
         public RaptorZoneSettings zoneSimulation;
 
+        [Header("Phase 4: Secondary Camera & Mirror Optimization")]
+        public RaptorCameraOptimizationSettings cameraOptimization;
+
         /// <summary>
         /// Sanitizes inspector or serialized values into safe runtime ranges.
         /// </summary>
@@ -465,6 +607,7 @@ namespace RAPTOR
             perceptualScoring.Validate();
             adaptiveSimulation.Validate();
             zoneSimulation.Validate();
+            cameraOptimization.Validate();
         }
 
         public static RaptorProfileData CreatePreset(RaptorProfilePreset preset)
@@ -486,7 +629,8 @@ namespace RAPTOR
                         captureUnityFrameTiming = true,
                         perceptualScoring = RaptorPerceptualScoringSettings.CreatePreset(RaptorProfilePreset.LowEnd),
                         adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.LowEnd),
-                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.LowEnd)
+                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.LowEnd),
+                        cameraOptimization = RaptorCameraOptimizationSettings.CreatePreset(RaptorProfilePreset.LowEnd)
                     };
 
                 case RaptorProfilePreset.HighEnd:
@@ -503,7 +647,8 @@ namespace RAPTOR
                         captureUnityFrameTiming = true,
                         perceptualScoring = RaptorPerceptualScoringSettings.CreatePreset(RaptorProfilePreset.HighEnd),
                         adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.HighEnd),
-                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.HighEnd)
+                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.HighEnd),
+                        cameraOptimization = RaptorCameraOptimizationSettings.CreatePreset(RaptorProfilePreset.HighEnd)
                     };
 
                 case RaptorProfilePreset.Custom:
@@ -522,7 +667,8 @@ namespace RAPTOR
                         captureUnityFrameTiming = true,
                         perceptualScoring = RaptorPerceptualScoringSettings.CreatePreset(RaptorProfilePreset.Balanced),
                         adaptiveSimulation = RaptorAdaptiveSimulationSettings.CreatePreset(RaptorProfilePreset.Balanced),
-                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.Balanced)
+                        zoneSimulation = RaptorZoneSettings.CreatePreset(RaptorProfilePreset.Balanced),
+                        cameraOptimization = RaptorCameraOptimizationSettings.CreatePreset(RaptorProfilePreset.Balanced)
                     };
             }
         }

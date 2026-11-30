@@ -443,6 +443,74 @@ namespace RAPTOR
             return false;
         }
 
+        public int GetZoneDiagnosticsBatch(RaptorZoneDiagnostics[] buffer)
+        {
+            if (buffer == null || buffer.Length == 0)
+                return 0;
+
+            int written = 0;
+            for (int i = 0; i < activeZoneCount && written < buffer.Length; i++)
+            {
+                int slotIdx = activeZoneIndices[i];
+                ref ZoneSlot slot = ref zoneSlots[slotIdx];
+                if (!slot.inUse || slot.pendingRemoval)
+                    continue;
+
+                bool alive = IsZoneAlive(slot.zone);
+                buffer[written++] = new RaptorZoneDiagnostics
+                {
+                    Handle = new RaptorZoneHandle(slotIdx, slot.version),
+                    ZoneName = alive ? slot.zone.ZoneName : "<Destroyed>",
+                    State = slot.currentState,
+                    RecommendedTier = slot.recommendedTier,
+                    RelevanceScore = slot.relevanceScore,
+                    DistanceToObserver = slot.distanceToObserver,
+                    ContainsPlayer = slot.containsPlayer,
+                    ForcedFull = slot.forcedFull
+                };
+            }
+            return written;
+        }
+
+        public int GetZoneWorkloadDiagnosticsBatch(RaptorZoneWorkloadDiagnostics[] buffer)
+        {
+            if (buffer == null || buffer.Length == 0)
+                return 0;
+
+            int written = 0;
+            for (int i = 0; i < activeWorkloadCount && written < buffer.Length; i++)
+            {
+                int wIdx = activeWorkloadIndices[i];
+                ref ZoneWorkloadSlot wSlot = ref workloadSlots[wIdx];
+                if (!wSlot.inUse || wSlot.pendingRemoval)
+                    continue;
+
+                bool alive = IsWorkloadAlive(wSlot.workload);
+                IRaptorZone targetZone = alive ? (wSlot.explicitZone ?? wSlot.workload.TargetZone) : null;
+                string zName = IsZoneAlive(targetZone) ? targetZone.ZoneName : "<Unbound>";
+
+                RaptorWorkloadDiagnostics schedDiag = default;
+                bool hasSched = wSlot.hasBoundSchedulerWorkload &&
+                                scheduler.TryGetWorkloadDiagnostics(wSlot.boundSchedulerHandle, out schedDiag);
+
+                buffer[written++] = new RaptorZoneWorkloadDiagnostics
+                {
+                    Handle = new RaptorZoneWorkloadHandle(wIdx, wSlot.version),
+                    WorkloadName = alive ? wSlot.workload.WorkloadName : "<Destroyed>",
+                    ZoneName = zName,
+                    ZoneState = wSlot.lastAppliedState,
+                    AssignedTier = wSlot.lastAppliedTier,
+                    ForcedFull = alive && wSlot.workload.ForceFullExecution,
+                    HasScheduledWorkload = hasSched,
+                    Priority = hasSched ? schedDiag.Priority : (alive ? wSlot.workload.BasePriority : RaptorWorkloadPriority.Normal),
+                    IntervalSeconds = hasSched ? schedDiag.IntervalSeconds : 0f,
+                    ExecutionCount = hasSched ? schedDiag.ExecutionCount : 0L,
+                    MeasuredHz = hasSched ? schedDiag.MeasuredHz : 0f
+                };
+            }
+            return written;
+        }
+
         /// <summary>
         /// Zero-allocation query used by <see cref="RaptorAdaptiveManager"/> to obtain a perceptual
         /// relevance score boost based on which room/zone an entity belongs to.

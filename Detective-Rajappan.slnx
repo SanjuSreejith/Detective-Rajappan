@@ -1,10 +1,14 @@
 ﻿<Solution>
+  <Project Path="RajappanRoomStudio.Runtime.csproj" />
   <Project Path="MeshCraft.Runtime.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
-  <Project Path="RAPTOR.Runtime.csproj" />
   <Project Path="RAPTOR.Tests.Editor.csproj" />
+  <Project Path="RajappanRoomStudio.Tests.Editor.csproj" />
+  <Project Path="RAPTOR.Runtime.csproj" />
+  <Project Path="RajappanRoomStudio.Editor.csproj" />
   <Project Path="MeshCraft.ProBuilder.csproj" />
+  <Project Path="DetectiveRajappan.PivotEditor.Tests.Editor.csproj" />
   <Project Path="DetectiveRajappan.PivotEditor.Editor.csproj" />
   <Project Path="DetectiveRajappan.PivotEditor.Runtime.csproj" />
   <Project Path="MeshCraft.Editor.csproj" />

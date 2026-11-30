@@ -1,0 +1,25 @@
+{
+  "name": "RajappanRoomStudio.Editor",
+  "rootNamespace": "RajappanRoomStudio.Editor",
+  "references": [
+    "RajappanRoomStudio.Runtime",
+    "MeshCraft.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.meshcraft.procedural-modeling",
+      "expression": "",
+      "define": "RRS_HAS_MESHCRAFT"
+    }
+  ],
+  "noEngineReferences": false
+}

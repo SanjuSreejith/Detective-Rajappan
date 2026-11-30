@@ -73,6 +73,7 @@ namespace RAPTOR
         public RaptorStateRegistry StateRegistry { get; private set; }
         public RaptorAdaptiveManager Adaptive { get; private set; }
         public RaptorZoneManager Zones { get; private set; }
+        public RaptorCameraManager Cameras { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState()
@@ -140,7 +141,8 @@ namespace RAPTOR
 
                 bool needObserver = Adaptive.RegisteredEntityCount > 0 ||
                                     Zones.RegisteredZoneCount > 0 ||
-                                    Zones.RegisteredWorkloadCount > 0;
+                                    Zones.RegisteredWorkloadCount > 0 ||
+                                    Cameras.RegisteredCameraCount > 0;
                 if (needObserver)
                 {
                     RaptorPerceptualObserver observer = ResolveObserver(unscaledNow);
@@ -148,12 +150,18 @@ namespace RAPTOR
                         Adaptive.SetObserver(observer);
                     if (Zones.RegisteredZoneCount > 0 || Zones.RegisteredWorkloadCount > 0)
                         Zones.SetObserverPosition(observer.position, observer.hasObserver);
+                    if (Cameras.RegisteredCameraCount > 0)
+                    {
+                        Cameras.SetProtectedPrimaryCamera(observerCamera != null ? observerCamera : cachedFallbackCamera);
+                        Cameras.SetObserver(observer);
+                    }
                 }
 
                 RaptorSchedulerStats stats = Scheduler.Tick(unscaledNow, Time.unscaledDeltaTime, in activeProfileData);
                 RaptorAdaptiveStats adaptiveStats = Adaptive.LastStats;
                 RaptorZoneStats zoneStats = Zones.LastStats;
-                Monitor.RecordFrame(Time.unscaledDeltaTime * 1000f, in stats, in adaptiveStats, in zoneStats, in activeProfileData);
+                RaptorCameraStats cameraStats = Cameras.LastStats;
+                Monitor.RecordFrame(Time.unscaledDeltaTime * 1000f, in stats, in adaptiveStats, in zoneStats, in cameraStats, in activeProfileData);
             }
         }
 
@@ -181,6 +189,11 @@ namespace RAPTOR
                 managedSystems.Add(Adaptive);
                 Adaptive.BindToScheduler(in activeProfileData);
 
+                Cameras = new RaptorCameraManager(Scheduler, timeProvider);
+                Cameras.BindZoneManager(Zones);
+                managedSystems.Add(Cameras);
+                Cameras.BindToScheduler(in activeProfileData);
+
                 runtimeInitialized = true;
             }
         }
@@ -202,6 +215,7 @@ namespace RAPTOR
             RefreshProfileData();
             Zones?.UpdateProfile(in activeProfileData);
             Adaptive?.UpdateProfile(in activeProfileData);
+            Cameras?.UpdateProfile(in activeProfileData);
         }
 
         public void ApplyPreset(RaptorProfilePreset preset)
@@ -211,6 +225,7 @@ namespace RAPTOR
             RefreshProfileData();
             Zones?.UpdateProfile(in activeProfileData);
             Adaptive?.UpdateProfile(in activeProfileData);
+            Cameras?.UpdateProfile(in activeProfileData);
         }
 
         public void SetCustomProfileData(RaptorProfileData customData)
@@ -223,6 +238,7 @@ namespace RAPTOR
             profileInitialized = true;
             Zones?.UpdateProfile(in activeProfileData);
             Adaptive?.UpdateProfile(in activeProfileData);
+            Cameras?.UpdateProfile(in activeProfileData);
         }
 
         public void SetObserver(Camera cam)
@@ -243,6 +259,8 @@ namespace RAPTOR
             manualObserverOverride = observer;
             hasManualObserverOverride = true;
             Adaptive?.SetObserver(observer);
+            Zones?.SetObserverPosition(observer.position, observer.hasObserver);
+            Cameras?.SetObserver(observer);
         }
 
         public void ClearManualObserver()
@@ -347,6 +365,28 @@ namespace RAPTOR
             return Zones.UnregisterZoneWorkload(workload);
         }
 
+        public RaptorCameraHandle RegisterCameraWorkload(IRaptorCameraWorkload cameraWorkload)
+        {
+            EnsureInitialized();
+            return Cameras.RegisterCamera(cameraWorkload);
+        }
+
+        public bool UnregisterCameraWorkload(RaptorCameraHandle handle)
+        {
+            if (!runtimeInitialized || Cameras == null)
+                return false;
+
+            return Cameras.UnregisterCamera(handle);
+        }
+
+        public bool UnregisterCameraWorkload(IRaptorCameraWorkload cameraWorkload)
+        {
+            if (!runtimeInitialized || Cameras == null)
+                return false;
+
+            return Cameras.UnregisterCamera(cameraWorkload);
+        }
+
         public void RegisterSystem(IRaptorManagedSystem system)
         {
             if (system == null)
@@ -376,6 +416,7 @@ namespace RAPTOR
             RaptorSchedulerStats stats = Scheduler.LastStats;
             RaptorAdaptiveStats adaptiveStats = Adaptive.LastStats;
             RaptorZoneStats zoneStats = Zones.LastStats;
+            RaptorCameraStats cameraStats = Cameras.LastStats;
             return Monitor.CreateSnapshot(
                 IsEnabled,
                 in activeProfileData,
@@ -383,6 +424,8 @@ namespace RAPTOR
                 in adaptiveStats,
                 true,
                 in zoneStats,
+                true,
+                in cameraStats,
                 true,
                 StateRegistry.ManagedCount);
         }
@@ -404,7 +447,8 @@ namespace RAPTOR
 
             bool needObserver = Adaptive.RegisteredEntityCount > 0 ||
                                 Zones.RegisteredZoneCount > 0 ||
-                                Zones.RegisteredWorkloadCount > 0;
+                                Zones.RegisteredWorkloadCount > 0 ||
+                                Cameras.RegisteredCameraCount > 0;
             if (needObserver)
             {
                 RaptorPerceptualObserver observer = ResolveObserver(unscaledTime);
@@ -412,12 +456,18 @@ namespace RAPTOR
                     Adaptive.SetObserver(observer);
                 if (Zones.RegisteredZoneCount > 0 || Zones.RegisteredWorkloadCount > 0)
                     Zones.SetObserverPosition(observer.position, observer.hasObserver);
+                if (Cameras.RegisteredCameraCount > 0)
+                {
+                    Cameras.SetProtectedPrimaryCamera(observerCamera != null ? observerCamera : cachedFallbackCamera);
+                    Cameras.SetObserver(observer);
+                }
             }
 
             RaptorSchedulerStats stats = Scheduler.Tick(unscaledTime, deltaTime, in activeProfileData);
             RaptorAdaptiveStats adaptiveStats = Adaptive.LastStats;
             RaptorZoneStats zoneStats = Zones.LastStats;
-            Monitor.RecordFrame(deltaTime * 1000f, in stats, in adaptiveStats, in zoneStats, in activeProfileData);
+            RaptorCameraStats cameraStats = Cameras.LastStats;
+            Monitor.RecordFrame(deltaTime * 1000f, in stats, in adaptiveStats, in zoneStats, in cameraStats, in activeProfileData);
         }
 
         private RaptorPerceptualObserver ResolveObserver(float unscaledNow)

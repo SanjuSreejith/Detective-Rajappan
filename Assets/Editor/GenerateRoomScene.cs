@@ -9,7 +9,7 @@ using UnityEditor.SceneManagement;
 // Access via menu: Detective -> Generate Room Scene (Manual)
 public static class RoomSceneAutoBuilder
 {
-    [MenuItem("Detective/Generate Room Scene (Manual)")]
+    [MenuItem("Tools/Detective/Generate Room Scene (Manual)")]
     public static void BuildRoomSceneManual() => BuildRoomScene();
 
     private static void BuildRoomScene()

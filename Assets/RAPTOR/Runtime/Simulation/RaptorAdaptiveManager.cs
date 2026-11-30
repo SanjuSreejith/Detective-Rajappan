@@ -330,6 +330,36 @@ namespace RAPTOR
             return false;
         }
 
+        public int GetEntityDiagnosticsBatch(RaptorEntityDiagnostics[] buffer)
+        {
+            if (buffer == null || buffer.Length == 0)
+                return 0;
+
+            int written = 0;
+            for (int i = 0; i < activeCount && written < buffer.Length; i++)
+            {
+                int slotIdx = activeIndices[i];
+                ref EntitySlot slot = ref slots[slotIdx];
+                if (!slot.inUse || slot.pendingRemoval)
+                    continue;
+
+                bool valid = IsEntityAlive(slot.entity);
+                buffer[written++] = new RaptorEntityDiagnostics
+                {
+                    Handle = new RaptorAdaptiveHandle(slotIdx, slot.version),
+                    EntityName = valid ? slot.entity.EntityName : "<Destroyed>",
+                    CurrentTier = slot.currentTier,
+                    LastScore = slot.lastScore,
+                    LastDistance = slot.lastDistance,
+                    LastVisible = slot.cachedVisible,
+                    ForcedFull = valid && slot.entity.ForceFullSimulation,
+                    LastTierChangeTime = slot.lastTierChangeTime,
+                    HasBoundWorkload = slot.hasBoundWorkload
+                };
+            }
+            return written;
+        }
+
         /// <summary>
         /// Scheduler callback invoked periodically by <see cref="RaptorBudgetManager"/>.
         /// </summary>

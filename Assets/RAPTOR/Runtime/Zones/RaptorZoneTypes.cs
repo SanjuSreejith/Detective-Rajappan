@@ -228,4 +228,22 @@ namespace RAPTOR
         public bool ContainsPlayer;
         public bool ForcedFull;
     }
+
+    /// <summary>
+    /// Per-zone-workload diagnostic snapshot queryable without heap allocations.
+    /// </summary>
+    public struct RaptorZoneWorkloadDiagnostics
+    {
+        public RaptorZoneWorkloadHandle Handle;
+        public string WorkloadName;
+        public string ZoneName;
+        public RaptorZoneRelevanceState ZoneState;
+        public RaptorSimulationTier AssignedTier;
+        public bool ForcedFull;
+        public bool HasScheduledWorkload;
+        public RaptorWorkloadPriority Priority;
+        public float IntervalSeconds;
+        public long ExecutionCount;
+        public float MeasuredHz;
+    }
 }

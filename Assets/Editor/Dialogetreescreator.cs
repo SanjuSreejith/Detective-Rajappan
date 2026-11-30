@@ -7,7 +7,7 @@ public class DialogueNodeGenerator
 {
     private const string FolderPath = "Assets/Dialogue/Generated";
 
-    [MenuItem("Detective Rajappan/Generate NPC Dialogue Nodes")]
+    [MenuItem("Tools/Detective Rajappan/Generate NPC Dialogue Nodes")]
     public static void GenerateDialogueNodes()
     {
         // Find selected resident

@@ -7,7 +7,7 @@ using TMPro;
 using UIOutline = UnityEngine.UI.Outline;
 public static class SetupSceneHierarchy
 {
-    [MenuItem("Detective/Setup Scene Hierarchy")]
+    [MenuItem("Tools/Detective/Setup Scene Hierarchy")]
     public static void Setup()
     {
         var activeScene = EditorSceneManager.GetActiveScene();

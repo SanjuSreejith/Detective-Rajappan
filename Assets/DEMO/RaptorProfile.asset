@@ -22,3 +22,51 @@ MonoBehaviour:
     measureIndividualWorkloads: 1
     diagnosticsWindowSize: 120
     captureUnityFrameTiming: 1
+    perceptualScoring:
+      distanceWeight: 0.45
+      fovWeight: 0.25
+      visibilityWeight: 0.15
+      gameplayRelevanceWeight: 0.15
+      activeInteractionBoost: 0.4
+      activeEncounterBoost: 0.6
+      nearFullDistance: 5
+      maxRelevantDistance: 30
+      fallbackFovDegrees: 90
+      peripheralFovMarginDegrees: 25
+      useObserverCameraFov: 1
+      enableVisibilityChecks: 1
+      visibilityCacheDurationSeconds: 0.35
+      maxVisibilityChecksPerEvaluation: 4
+      visibilityBlockerMask:
+        serializedVersion: 2
+        m_Bits: 4294967295
+    adaptiveSimulation:
+      evaluationIntervalSeconds: 0.12
+      adaptiveMaxDeferralSeconds: 0.35
+      maxEntitiesEvaluatedPerStep: 24
+      fullIntervalSeconds: 0
+      reducedIntervalSeconds: 0.08
+      lightweightIntervalSeconds: 0.35
+      dormantIntervalSeconds: 1.5
+      dormantEventDrivenOnly: 0
+      fullThreshold: 0.7
+      reducedThreshold: 0.4
+      lightweightThreshold: 0.15
+      scoreHysteresisMargin: 0.06
+      upgradeCooldownSeconds: 0.05
+      downgradeCooldownSeconds: 1.1
+    zoneSimulation:
+      evaluationIntervalSeconds: 0.15
+      maxDeferralSeconds: 0.4
+      nearbyZoneDistance: 12
+      maxRelevantZoneDistance: 35
+      nearbyHysteresisMargin: 1.5
+      zoneDowngradeCooldownSeconds: 0.75
+      usePositionBoundsFallback: 1
+      prewarmConnectedZonesAtFull: 0
+      nearbyZoneTier: 2
+      distantZoneTier: 3
+      allowZoneAdaptiveBoosts: 1
+      currentZoneScoreBoost: 0.3
+      connectedZoneScoreBoost: 0.15
+      nearbyZoneScoreBoost: 0.05

@@ -29,7 +29,7 @@ public static class GeneratePrototypeHouseScene
 {
     private const string SCENE_PATH = "Assets/Scenes/prototype.unity";
 
-    [MenuItem("Detective/Generate Prototype House Scene")]
+    [MenuItem("Tools/Detective/Generate Prototype House Scene")]
     public static void BuildPrototypeHouseScene()
     {
         Debug.Log("[PrototypeHouse] Starting 1990s Indian House scene generation with optimized movement & visual clarity...");

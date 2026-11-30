@@ -73,12 +73,28 @@ namespace RAPTOR
         public int ForcedFullZoneWorkloads;
         public double LastZoneEvaluationMs;
         public double AverageZoneEvaluationMs;
+
+        // Phase 4 Camera & Mirror Optimization diagnostics
+        public bool HasCameraOptimization;
+        public int RegisteredCameras;
+        public int FullTierCameras;
+        public int ReducedTierCameras;
+        public int LightweightTierCameras;
+        public int DormantTierCameras;
+        public int ForcedFullCameras;
+        public int LastCameraTransitions;
+        public long TotalCameraTransitions;
+        public long CameraScheduledUpdates;
+        public long CameraSkippedUpdates;
+        public double LastCameraEvaluationMs;
+        public double AverageCameraEvaluationMs;
     }
 
     /// <summary>
     /// Built-in ring-buffer profiler & overhead monitor for RAPTOR.
-    /// Tracks frame deltas, RAPTOR scheduler overhead, adaptive evaluation overhead, zone overhead, and hardware
-    /// FrameTimingManager stats when supported, with zero per-frame managed heap allocations.
+    /// Tracks frame deltas, RAPTOR scheduler overhead, adaptive evaluation overhead, zone overhead,
+    /// camera evaluation overhead, and hardware FrameTimingManager stats when supported,
+    /// with zero per-frame managed heap allocations.
     /// </summary>
     public sealed class RaptorMonitor
     {
@@ -94,6 +110,7 @@ namespace RAPTOR
             public double raptorOverheadMs;
             public double adaptiveEvaluationMs;
             public double zoneEvaluationMs;
+            public double cameraEvaluationMs;
             public int executedCount;
             public int deferredCount;
             public int deadlineEscalatedCount;
@@ -155,6 +172,18 @@ namespace RAPTOR
             in RaptorZoneStats zoneStats,
             in RaptorProfileData profile)
         {
+            RaptorCameraStats emptyCameras = default;
+            RecordFrame(frameDeltaMs, in schedulerStats, in adaptiveStats, in zoneStats, in emptyCameras, in profile);
+        }
+
+        public void RecordFrame(
+            float frameDeltaMs,
+            in RaptorSchedulerStats schedulerStats,
+            in RaptorAdaptiveStats adaptiveStats,
+            in RaptorZoneStats zoneStats,
+            in RaptorCameraStats cameraStats,
+            in RaptorProfileData profile)
+        {
             long startTicks = timeProvider.GetTimestamp();
             using (MonitorUpdateMarker.Auto())
             {
@@ -191,6 +220,7 @@ namespace RAPTOR
                     raptorOverheadMs = schedulerStats.SchedulerOverheadMs + monitorOverheadNow,
                     adaptiveEvaluationMs = adaptiveStats.LastEvaluationMs,
                     zoneEvaluationMs = zoneStats.LastEvaluationMs,
+                    cameraEvaluationMs = cameraStats.LastEvaluationMs,
                     executedCount = schedulerStats.ExecutedCount,
                     deferredCount = schedulerStats.DeferredCount,
                     deadlineEscalatedCount = schedulerStats.DeadlineEscalatedCount
@@ -214,7 +244,8 @@ namespace RAPTOR
         {
             RaptorAdaptiveStats emptyAdaptive = default;
             RaptorZoneStats emptyZones = default;
-            return CreateSnapshot(raptorEnabled, in profile, in lastStats, in emptyAdaptive, false, in emptyZones, false, managedResourceCount);
+            RaptorCameraStats emptyCameras = default;
+            return CreateSnapshot(raptorEnabled, in profile, in lastStats, in emptyAdaptive, false, in emptyZones, false, in emptyCameras, false, managedResourceCount);
         }
 
         public RaptorDiagnosticsSnapshot CreateSnapshot(
@@ -226,7 +257,8 @@ namespace RAPTOR
             int managedResourceCount)
         {
             RaptorZoneStats emptyZones = default;
-            return CreateSnapshot(raptorEnabled, in profile, in lastStats, in adaptiveStats, hasAdaptiveSimulation, in emptyZones, false, managedResourceCount);
+            RaptorCameraStats emptyCameras = default;
+            return CreateSnapshot(raptorEnabled, in profile, in lastStats, in adaptiveStats, hasAdaptiveSimulation, in emptyZones, false, in emptyCameras, false, managedResourceCount);
         }
 
         public RaptorDiagnosticsSnapshot CreateSnapshot(
@@ -239,6 +271,22 @@ namespace RAPTOR
             bool hasZoneSimulation,
             int managedResourceCount)
         {
+            RaptorCameraStats emptyCameras = default;
+            return CreateSnapshot(raptorEnabled, in profile, in lastStats, in adaptiveStats, hasAdaptiveSimulation, in zoneStats, hasZoneSimulation, in emptyCameras, false, managedResourceCount);
+        }
+
+        public RaptorDiagnosticsSnapshot CreateSnapshot(
+            bool raptorEnabled,
+            in RaptorProfileData profile,
+            in RaptorSchedulerStats lastStats,
+            in RaptorAdaptiveStats adaptiveStats,
+            bool hasAdaptiveSimulation,
+            in RaptorZoneStats zoneStats,
+            bool hasZoneSimulation,
+            in RaptorCameraStats cameraStats,
+            bool hasCameraOptimization,
+            int managedResourceCount)
+        {
             int window = Mathf.Clamp(profile.diagnosticsWindowSize, 1, MaxHistoryCapacity);
             int sampleCount = Mathf.Min(storedSamples, window);
 
@@ -249,6 +297,7 @@ namespace RAPTOR
             double sumOverheadMs = 0.0;
             double sumAdaptiveMs = 0.0;
             double sumZoneMs = 0.0;
+            double sumCameraMs = 0.0;
             long windowDue = 0;
             long windowDeferred = 0;
 
@@ -266,6 +315,7 @@ namespace RAPTOR
                 sumOverheadMs += s.raptorOverheadMs;
                 sumAdaptiveMs += s.adaptiveEvaluationMs;
                 sumZoneMs += s.zoneEvaluationMs;
+                sumCameraMs += s.cameraEvaluationMs;
                 windowDue += s.executedCount + s.deferredCount;
                 windowDeferred += s.deferredCount;
             }
@@ -277,6 +327,7 @@ namespace RAPTOR
             double avgOverheadMs = sumOverheadMs * inv;
             double avgAdaptiveMs = sumAdaptiveMs * inv;
             double avgZoneMs = sumZoneMs * inv;
+            double avgCameraMs = sumCameraMs * inv;
 
             // Pressure estimates soft-budget saturation and recent deferral rate cleanly in [0, 2+].
             float budgetUtilization = profile.softExecutionBudgetMs > 0f
@@ -340,7 +391,20 @@ namespace RAPTOR
                 RegisteredZoneWorkloads = zoneStats.RegisteredWorkloads,
                 ForcedFullZoneWorkloads = zoneStats.ForcedFullWorkloads,
                 LastZoneEvaluationMs = zoneStats.LastEvaluationMs,
-                AverageZoneEvaluationMs = avgZoneMs
+                AverageZoneEvaluationMs = avgZoneMs,
+                HasCameraOptimization = hasCameraOptimization,
+                RegisteredCameras = cameraStats.RegisteredCameras,
+                FullTierCameras = cameraStats.FullCount,
+                ReducedTierCameras = cameraStats.ReducedCount,
+                LightweightTierCameras = cameraStats.LightweightCount,
+                DormantTierCameras = cameraStats.DormantCount,
+                ForcedFullCameras = cameraStats.ForcedFullCount,
+                LastCameraTransitions = cameraStats.TransitionsLastStep,
+                TotalCameraTransitions = cameraStats.TotalCameraTransitions,
+                CameraScheduledUpdates = cameraStats.ScheduledUpdatesTotal,
+                CameraSkippedUpdates = cameraStats.SkippedUpdatesTotal,
+                LastCameraEvaluationMs = cameraStats.LastEvaluationMs,
+                AverageCameraEvaluationMs = avgCameraMs
             };
         }
     }

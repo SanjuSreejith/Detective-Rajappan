@@ -31,7 +31,7 @@ public static class ExportRoomObjectsFBX
     };
 
     // ── Main export menu ──────────────────────────────────────────────────────
-    [MenuItem("Detective/Export Room Objects as FBX")]
+    [MenuItem("Tools/Detective/Export Room Objects as FBX")]
     public static void ExportAll()
     {
         // Guard: must be in room scene
@@ -117,7 +117,7 @@ public static class ExportRoomObjectsFBX
     }
 
     // ── Export a single selected object ───────────────────────────────────────
-    [MenuItem("Detective/Export Selected Object as FBX")]
+    [MenuItem("Tools/Detective/Export Selected Object as FBX")]
     public static void ExportSelected()
     {
         var go = Selection.activeGameObject;

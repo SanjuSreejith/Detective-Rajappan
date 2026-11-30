@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 public static class SetupMaidsRoom
 {
-    [MenuItem("Detective/Apply Maid's Room Style (Current Scene)")]
+    [MenuItem("Tools/Detective/Apply Maid's Room Style (Current Scene)")]
     public static void Setup()
     {
         Undo.IncrementCurrentGroup();

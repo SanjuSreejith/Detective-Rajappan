@@ -71,6 +71,20 @@ namespace RAPTOR
     }
 
     /// <summary>
+    /// Non-allocating per-workload diagnostics queried by the validation window or HUD.
+    /// </summary>
+    public struct RaptorWorkloadDiagnostics
+    {
+        public RaptorWorkloadHandle Handle;
+        public string WorkloadName;
+        public RaptorWorkloadPriority Priority;
+        public float IntervalSeconds;
+        public bool IsEnabled;
+        public long ExecutionCount;
+        public float MeasuredHz;
+    }
+
+    /// <summary>
     /// Cooperative, allocation-free workload scheduler that distributes non-critical CPU tasks
     /// across frames according to priority tiers, intervals, max-deferral deadlines, and a
     /// configurable soft execution budget.
@@ -95,6 +109,10 @@ namespace RAPTOR
             public float nextDueTime;
             public float deadlineTime;
             public float lastExecutionTime;
+            public long executionCount;
+            public float hzWindowStartTime;
+            public int hzWindowExecutions;
+            public float measuredHz;
             public int version;
             public int bucketPosition;
             public int lastEvaluatedTickId;
@@ -214,6 +232,10 @@ namespace RAPTOR
             slot.nextDueTime = initialDue;
             slot.deadlineTime = initialDeadline;
             slot.lastExecutionTime = referenceTime;
+            slot.executionCount = 0L;
+            slot.hzWindowStartTime = referenceTime;
+            slot.hzWindowExecutions = 0;
+            slot.measuredHz = 0f;
             slot.version = nextVersion;
             slot.lastEvaluatedTickId = isTicking ? currentTickId : 0;
             slot.inUse = true;
@@ -347,6 +369,80 @@ namespace RAPTOR
             return active;
         }
 
+        public bool TryGetWorkloadDiagnostics(RaptorWorkloadHandle handle, out RaptorWorkloadDiagnostics diagnostics)
+        {
+            if (!IsValidInternal(handle))
+            {
+                diagnostics = default;
+                return false;
+            }
+
+            ref WorkloadSlot slot = ref slots[handle.Index];
+            string wName = slot.workload == null || (slot.workload is UnityEngine.Object uo && uo == null)
+                ? "<DestroyedOrNull>"
+                : slot.workload.WorkloadName;
+
+            diagnostics = new RaptorWorkloadDiagnostics
+            {
+                Handle = handle,
+                WorkloadName = wName,
+                Priority = slot.priority,
+                IntervalSeconds = slot.intervalSeconds,
+                IsEnabled = slot.enabled,
+                ExecutionCount = slot.executionCount,
+                MeasuredHz = ComputeEffectiveHz(in slot)
+            };
+            return true;
+        }
+
+        public int GetActiveWorkloadDiagnosticsBatch(RaptorWorkloadDiagnostics[] buffer)
+        {
+            if (buffer == null || buffer.Length == 0)
+                return 0;
+
+            int written = 0;
+            for (int i = 0; i < slotCount && written < buffer.Length; i++)
+            {
+                ref WorkloadSlot slot = ref slots[i];
+                if (!slot.inUse || slot.pendingRemoval)
+                    continue;
+
+                string wName = slot.workload == null || (slot.workload is UnityEngine.Object uo && uo == null)
+                    ? "<DestroyedOrNull>"
+                    : slot.workload.WorkloadName;
+
+                buffer[written++] = new RaptorWorkloadDiagnostics
+                {
+                    Handle = new RaptorWorkloadHandle(i, slot.version),
+                    WorkloadName = wName,
+                    Priority = slot.priority,
+                    IntervalSeconds = slot.intervalSeconds,
+                    IsEnabled = slot.enabled,
+                    ExecutionCount = slot.executionCount,
+                    MeasuredHz = ComputeEffectiveHz(in slot)
+                };
+            }
+            return written;
+        }
+
+        private float ComputeEffectiveHz(in WorkloadSlot slot)
+        {
+            if (!slot.enabled)
+                return 0f;
+
+            float age = lastTickTime - slot.hzWindowStartTime;
+            if (age > 2.0f && slot.hzWindowExecutions == 0)
+                return 0f;
+
+            if (slot.measuredHz > 0f)
+                return slot.measuredHz;
+
+            if (age > 0.05f && slot.hzWindowExecutions > 0)
+                return slot.hzWindowExecutions / age;
+
+            return 0f;
+        }
+
         /// <summary>
         /// Executes scheduled workloads for the current frame cleanly without GC allocations.
         /// </summary>
@@ -426,6 +522,13 @@ namespace RAPTOR
                             if (!slot.inUse || slot.pendingRemoval || !slot.enabled || slot.lastEvaluatedTickId == currentTickId)
                                 continue;
 
+                            if (!IsWorkloadAlive(slot.workload))
+                            {
+                                slot.pendingRemoval = true;
+                                QueuePendingRemoval(idx);
+                                continue;
+                            }
+
                             if (unscaledTime < slot.nextDueTime)
                             {
                                 slot.lastEvaluatedTickId = currentTickId;
@@ -475,6 +578,13 @@ namespace RAPTOR
                                 if (!slot.inUse || slot.pendingRemoval || !slot.enabled || slot.lastEvaluatedTickId == currentTickId)
                                     continue;
 
+                                if (!IsWorkloadAlive(slot.workload))
+                                {
+                                    slot.pendingRemoval = true;
+                                    QueuePendingRemoval(idx);
+                                    continue;
+                                }
+
                                 if (slot.maxDeferralSeconds > 0f && unscaledTime >= slot.deadlineTime)
                                 {
                                     slot.lastEvaluatedTickId = currentTickId;
@@ -508,6 +618,13 @@ namespace RAPTOR
 
                             if (!slot.inUse || slot.pendingRemoval || !slot.enabled || slot.lastEvaluatedTickId == currentTickId)
                                 continue;
+
+                            if (!IsWorkloadAlive(slot.workload))
+                            {
+                                slot.pendingRemoval = true;
+                                QueuePendingRemoval(idx);
+                                continue;
+                            }
 
                             if (unscaledTime < slot.nextDueTime)
                             {
@@ -594,6 +711,20 @@ namespace RAPTOR
 
             slot.lastExecutionTime = unscaledTime;
             slot.hasRunOnce = true;
+            slot.executionCount++;
+            slot.hzWindowExecutions++;
+
+            float hzElapsed = unscaledTime - slot.hzWindowStartTime;
+            if (hzElapsed >= 0.5f)
+            {
+                slot.measuredHz = slot.hzWindowExecutions / hzElapsed;
+                slot.hzWindowStartTime = unscaledTime;
+                slot.hzWindowExecutions = 0;
+            }
+            else if (slot.measuredHz <= 0f && elapsedSinceLast > 0.0001f)
+            {
+                slot.measuredHz = 1f / elapsedSinceLast;
+            }
 
             if (slot.intervalSeconds > 0f)
             {
@@ -610,7 +741,7 @@ namespace RAPTOR
                 : float.MaxValue;
 
             IRaptorWorkload target = slot.workload;
-            if (target == null)
+            if (!IsWorkloadAlive(target))
                 return 0L;
 
             long cbStart = measureCallback ? timeProvider.GetTimestamp() : 0L;
@@ -619,6 +750,15 @@ namespace RAPTOR
                 target.ExecuteWorkload(elapsedSinceLast);
             }
             return measureCallback ? Math.Max(0L, timeProvider.GetTimestamp() - cbStart) : 0L;
+        }
+
+        private static bool IsWorkloadAlive(IRaptorWorkload workload)
+        {
+            if (workload == null)
+                return false;
+            if (workload is UnityEngine.Object unityObj && unityObj == null)
+                return false;
+            return true;
         }
 
         private bool IsValidInternal(RaptorWorkloadHandle handle)
