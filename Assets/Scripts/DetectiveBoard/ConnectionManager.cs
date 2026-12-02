@@ -182,16 +182,24 @@ public class ConnectionManager : MonoBehaviour
 
     public void RemoveConnection(ConnectionLine connection)
     {
+        string cardA = connection != null && connection.startPin != null ? connection.startPin.cardName : "";
+        string cardB = connection != null && connection.endPin != null ? connection.endPin.cardName : "";
+
         if (activeConnections.Contains(connection))
         {
             activeConnections.Remove(connection);
         }
         Destroy(connection.gameObject);
 
-        // Notify game manager of connection change
+        // Notify game manager of connection change (removing a connection never counts as a mistake)
         if (DetectiveGameManager.Instance != null)
         {
             DetectiveGameManager.Instance.OnConnectionsChanged();
+            DetectiveGameManager.Instance.ReactionTrigger?.NotifyConnectionRemoved(
+                DetectiveGameManager.Instance.ActiveBoardIndex,
+                DetectiveGameManager.Instance.GetActiveSuspectId(),
+                cardA,
+                cardB);
         }
     }
 

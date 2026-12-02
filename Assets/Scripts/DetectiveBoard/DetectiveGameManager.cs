@@ -3,10 +3,64 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using InvestigationDesigner.Runtime;
 using UIOutline = UnityEngine.UI.Outline;
 public class DetectiveGameManager : MonoBehaviour
 {
     public static DetectiveGameManager Instance { get; private set; }
+
+    [Header("Investigation Designer")]
+    [Tooltip("Optional CaseDefinitionSO. When unassigned, uses the legacy hardcoded clue database.")]
+    [SerializeField] private CaseDefinitionSO activeCaseDefinition;
+    [SerializeField] private InvestigationAudioSettingsSO audioSettings;
+    private InvestigationRuntimeAdapter runtimeAdapter;
+    public InvestigationRuntimeAdapter RuntimeAdapter => runtimeAdapter;
+
+    public void SetAudioSettings(InvestigationAudioSettingsSO settings)
+    {
+        audioSettings = settings;
+        InvestigationAudioSettingsService.ActiveSettings = settings;
+    }
+
+    private DialogueReactionTrigger reactionTrigger;
+    public DialogueReactionTrigger ReactionTrigger => EnsureReactionTrigger();
+    public int ActiveBoardIndex => activeBoardIndex;
+
+    public string GetActiveSuspectId()
+    {
+        if (activeBoardIndex >= 0 && activeBoardIndex < boardStates.Count)
+            return boardStates[activeBoardIndex].suspectId ?? "";
+        return "";
+    }
+
+    private DialogueReactionTrigger EnsureReactionTrigger()
+    {
+        if (reactionTrigger == null)
+        {
+            reactionTrigger = GetComponent<DialogueReactionTrigger>();
+            if (reactionTrigger == null)
+                reactionTrigger = gameObject.AddComponent<DialogueReactionTrigger>();
+            reactionTrigger.Initialize(this, activeCaseDefinition, correctAudioSource);
+        }
+        return reactionTrigger;
+    }
+
+    private string lastEvaluatedNewDeductionId = "";
+    private bool hasTriggeredVictory = false;
+    public bool HasTriggeredVictory => hasTriggeredVictory;
+
+    public void SetCaseDefinition(CaseDefinitionSO caseDef)
+    {
+        if (activeCaseDefinition == caseDef && runtimeAdapter != null && runtimeAdapter.IsInitialized)
+            return;
+
+        activeCaseDefinition = caseDef;
+        hasTriggeredVictory = false;
+        if (runtimeAdapter != null)
+            runtimeAdapter.Reset();
+        InitializeClueDatabase();
+        EnsureReactionTrigger().NotifyCaseSwitched(activeCaseDefinition);
+    }
 
     [Header("Game Data")]
     public List<ClueData> clueDatabase = new List<ClueData>();
@@ -747,6 +801,29 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void InitializeClueDatabase()
     {
+        clueDatabase.Clear();
+        clueLookup.Clear();
+
+        if (activeCaseDefinition != null)
+        {
+            if (runtimeAdapter == null)
+                runtimeAdapter = new InvestigationRuntimeAdapter();
+
+            if (!runtimeAdapter.IsInitialized)
+                runtimeAdapter.Initialize(activeCaseDefinition);
+
+            if (runtimeAdapter.IsInitialized)
+            {
+                DetectiveCaseBridge.PopulateClueDatabase(
+                    runtimeAdapter,
+                    clueDatabase,
+                    clueLookup,
+                    LoadSpriteSecure);
+                EnsureReactionTrigger().Initialize(this, activeCaseDefinition, correctAudioSource);
+                return;
+            }
+        }
+
         clueDatabase.Add(new ClueData
         {
             id = "EldestSonPhoto",
@@ -1490,6 +1567,11 @@ public class DetectiveGameManager : MonoBehaviour
 
     public bool IsConnectionCorrectForActiveBoard(string cardA, string cardB, int boardIndex)
     {
+        if (runtimeAdapter != null && runtimeAdapter.IsInitialized)
+        {
+            return runtimeAdapter.IsConnectionValidForBoard(cardA, cardB, boardIndex);
+        }
+
         string c1 = cardA;
         string c2 = cardB;
 
@@ -1513,6 +1595,32 @@ public class DetectiveGameManager : MonoBehaviour
         return false;
     }
 
+    public ConnectionOutcomeType ClassifyConnectionOutcome(string cardA, string cardB, int boardIndex)
+    {
+        if (IsConnectionCorrectForActiveBoard(cardA, cardB, boardIndex))
+            return ConnectionOutcomeType.Correct;
+
+        if (IsCardUseless(cardA) || IsCardUseless(cardB))
+            return ConnectionOutcomeType.Useless;
+
+        return ConnectionOutcomeType.Wrong;
+    }
+
+    private bool IsCardUseless(string cardId)
+    {
+        if (string.IsNullOrEmpty(cardId)) return false;
+        if (runtimeAdapter != null && runtimeAdapter.IsInitialized &&
+            runtimeAdapter.TryGetClue(cardId, out ClueDefinitionSO clueDef))
+        {
+            return clueDef.isUseless || clueDef.category == ClueCategory.Useless;
+        }
+        if (clueLookup != null && clueLookup.TryGetValue(cardId, out ClueData data))
+        {
+            return data.isUseless;
+        }
+        return false;
+    }
+
     public void CheckAndPlayConnectionAudio(string cardA, string cardB)
     {
         if (correctAudioSource == null || wrongAudioSource == null)
@@ -1524,16 +1632,76 @@ public class DetectiveGameManager : MonoBehaviour
             if (wrongObj != null) wrongAudioSource = wrongObj.GetComponent<AudioSource>();
         }
 
-        if (IsConnectionCorrectForActiveBoard(cardA, cardB, activeBoardIndex))
+        ConnectionOutcomeType outcome = ClassifyConnectionOutcome(cardA, cardB, activeBoardIndex);
+        bool isCorrect = outcome == ConnectionOutcomeType.Correct;
+        InvestigationAudioSettingsSO cfg = audioSettings != null ? audioSettings : InvestigationAudioSettingsService.ActiveSettings;
+
+        if (cfg != null)
         {
-            if (correctAudioSource != null) correctAudioSource.Play();
-            else Debug.LogWarning("[DetectiveGameManager] CorrectAudio Source not found in hierarchy.");
+            AudioSource targetSource = isCorrect
+                ? (correctAudioSource != null ? correctAudioSource : wrongAudioSource)
+                : (wrongAudioSource != null ? wrongAudioSource : correctAudioSource);
+            AudioClip legacyClip = targetSource != null ? targetSource.clip : null;
+            ResolvedAudioPlayback resolved = InvestigationAudioSettingsService.ResolveConnectionAudio(cfg, outcome, legacyClip);
+            if (resolved.shouldPlay && targetSource != null && resolved.clip != null)
+            {
+                targetSource.PlayOneShot(resolved.clip, resolved.volume);
+            }
         }
         else
         {
-            if (wrongAudioSource != null) wrongAudioSource.Play();
-            else Debug.LogWarning("[DetectiveGameManager] WrongAudio Source not found in hierarchy.");
+            if (isCorrect)
+            {
+                if (correctAudioSource != null) correctAudioSource.Play();
+                else Debug.LogWarning("[DetectiveGameManager] CorrectAudio Source not found in hierarchy.");
+            }
+            else
+            {
+                if (wrongAudioSource != null) wrongAudioSource.Play();
+                else Debug.LogWarning("[DetectiveGameManager] WrongAudio Source not found in hierarchy.");
+            }
         }
+
+        if (isCorrect)
+        {
+            DeductionRuleSO matchedRule = FindMatchingDeductionRule(cardA, cardB, activeBoardIndex);
+            bool isNewDeduction = matchedRule != null && matchedRule.deductionId == lastEvaluatedNewDeductionId;
+            lastEvaluatedNewDeductionId = "";
+            EnsureReactionTrigger().NotifyConnectionAttempt(
+                isCorrect: true,
+                cardA: cardA,
+                cardB: cardB,
+                boardIndex: activeBoardIndex,
+                suspectId: GetActiveSuspectId(),
+                completedDeduction: matchedRule,
+                isNewlyCompletedDeduction: isNewDeduction,
+                solvedDeductions: solvedDeductions);
+        }
+        else
+        {
+            lastEvaluatedNewDeductionId = "";
+            EnsureReactionTrigger().NotifyConnectionAttempt(
+                isCorrect: false,
+                cardA: cardA,
+                cardB: cardB,
+                boardIndex: activeBoardIndex,
+                suspectId: GetActiveSuspectId(),
+                solvedDeductions: solvedDeductions);
+        }
+    }
+
+    private DeductionRuleSO FindMatchingDeductionRule(string cardA, string cardB, int boardIndex)
+    {
+        if (runtimeAdapter == null || !runtimeAdapter.IsInitialized) return null;
+        var rules = runtimeAdapter.GetDeductionRules();
+        for (int i = 0; i < rules.Count; i++)
+        {
+            var r = rules[i];
+            if (r == null || r.boardIndex != boardIndex) continue;
+            if ((r.clueAId == cardA && r.clueBId == cardB) || (r.clueAId == cardB && r.clueBId == cardA))
+                return r;
+        }
+        return null;
     }
 
     private void SetupBoardElements()
@@ -3192,10 +3360,18 @@ public class DetectiveGameManager : MonoBehaviour
 
     public void ShowToast(string message)
     {
+        ShowToast(message, 6f);
+    }
+
+    public void ShowToast(string message, float customDurationSeconds)
+    {
+        if (notificationToast == null) return;
         notificationToast.text = message;
         notificationToast.gameObject.SetActive(true);
-        notificationTimer = 6f;
+        notificationTimer = Mathf.Max(0.5f, customDurationSeconds);
     }
+
+    public bool IsCardDragging { get; private set; }
 
     public void OnConnectionsChanged()
     {
@@ -3206,6 +3382,8 @@ public class DetectiveGameManager : MonoBehaviour
     // Called when dragging starts
     public void OnCardDragStarted(string cardId)
     {
+        IsCardDragging = true;
+        reactionTrigger?.NotifyBoardInteraction();
         // Do not auto-close or hide bag while dragging to keep dragging stable and smooth
     }
 
@@ -3363,6 +3541,7 @@ public class DetectiveGameManager : MonoBehaviour
     {
         if (loggedConnections.Contains(key)) return;
         loggedConnections.Add(key);
+        lastEvaluatedNewDeductionId = key;
         string timestamp = $"<color=#9A8860>[{System.DateTime.Now:HH:mm}]</color>\n";
         diaryEntries.Add(timestamp + narrativeEntry); // append to end of book
         
@@ -3566,6 +3745,7 @@ public class DetectiveGameManager : MonoBehaviour
             "<b>Akhil Rajappan (Youngest Son)</b>. The web of deception runs deeper than it appeared...");
 
         ShowToast("A new suspect has emerged! The Youngest Son board is now unlocked.");
+        EnsureReactionTrigger().NotifySuspectUnlocked("YoungestSonPhoto", 3);
     }
 
     private System.Collections.IEnumerator AnimateUnlockBounce(GameObject target)
@@ -3660,13 +3840,19 @@ public class DetectiveGameManager : MonoBehaviour
     {
         EvaluateAllBoardDeductions();
 
-        if (solvedDeductions.Count == 10 && accusedSuspectId == "YoungestSonPhoto")
+        VictoryEvaluationResult res = DetectiveCaseBridge.EvaluateVictory(
+            runtimeAdapter,
+            solvedDeductions,
+            accusedSuspectId,
+            alreadyTriggered: hasTriggeredVictory);
+
+        if (res.isVictoryAchieved)
         {
             EvaluateVictory();
         }
-        else
+        else if (!hasTriggeredVictory)
         {
-            if (!string.IsNullOrEmpty(accusedSuspectId) && accusedSuspectId != "YoungestSonPhoto")
+            if (res.failureReason == "WRONG_ACCUSED_SUSPECT" || res.failureReason == "LEGACY_ACCUSATION_MISMATCH")
             {
                 ShowToast("Detective: 'The evidence doesn't support this accusation. Look more carefully at the clues.'");
             }
@@ -3863,12 +4049,19 @@ public class DetectiveGameManager : MonoBehaviour
             temporarilyHiddenBag = false;
         }
 
+        IsCardDragging = false;
+        reactionTrigger?.NotifyBoardInteraction();
+
         SaveDetectiveBoard();
     }
 
     public static bool DoesClueBelongToBoard(string clueId, int boardIndex)
     {
         if (string.IsNullOrEmpty(clueId)) return false;
+        if (Instance != null && Instance.runtimeAdapter != null && Instance.runtimeAdapter.IsInitialized)
+        {
+            return Instance.runtimeAdapter.IsClueEligibleForBoard(clueId, boardIndex, Instance.isFourthBoardUnlocked);
+        }
         switch (boardIndex)
         {
             case 0: return clueId.StartsWith("B_") || clueId == "EldestSonPhoto";
@@ -3882,6 +4075,10 @@ public class DetectiveGameManager : MonoBehaviour
     public bool IsCardCorrectForBoard(string cardId, int boardIndex)
     {
         if (cardId.StartsWith("StickyNote")) return true;
+        if (runtimeAdapter != null && runtimeAdapter.IsInitialized)
+        {
+            return runtimeAdapter.IsClueOwnedByBoard(cardId, boardIndex);
+        }
         return DoesClueBelongToBoard(cardId, boardIndex);
     }
 
@@ -4082,6 +4279,7 @@ public class DetectiveGameManager : MonoBehaviour
         SaveDetectiveBoardToDisk();
 
         ShowToast($"Switched to {GetSuspectDisplayName(boardStates[targetIndex].suspectId)}'s board.");
+        EnsureReactionTrigger().NotifySuspectSwitched(GetActiveSuspectId(), activeBoardIndex);
     }
 
     private void SaveBoardState(int index)
@@ -4268,6 +4466,8 @@ public class DetectiveGameManager : MonoBehaviour
         PlayerPrefs.DeleteKey(SAVE_KEY);
         PlayerPrefs.Save();
         ClueManager.ClearDiscoveredClues();
+        hasTriggeredVictory = false;
+        EnsureReactionTrigger().NotifyInvestigationRestarted();
         ShowToast("Detective board save reset.");
     }
 
@@ -4470,7 +4670,23 @@ public class DetectiveGameManager : MonoBehaviour
                 int count = 0;
                 if (allowAll)
                 {
-                    count = 15;
+                    if (runtimeAdapter != null && runtimeAdapter.IsInitialized)
+                    {
+                        var completeClues = runtimeAdapter.GetCompleteClues();
+                        for (int cIdx = 0; cIdx < completeClues.Count; cIdx++)
+                        {
+                            var c = completeClues[cIdx];
+                            if (c != null && !c.isSuspect &&
+                                runtimeAdapter.IsClueVisibleOnBoard(c.clueId, i, isFourthBoardUnlocked, isDiscovered: false, testModeUnlockAll: true))
+                            {
+                                count++;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        count = 15;
+                    }
                 }
                 else
                 {
@@ -4516,7 +4732,13 @@ public class DetectiveGameManager : MonoBehaviour
                     "CASE FILE: MR. PILLAI (ESTATE MANAGER)",
                     "CASE FILE: AKHIL RAJAPPAN (YOUNGEST SON)"
                 };
-                if (activeBoardIndex >= 0 && activeBoardIndex < titles.Length)
+                if (runtimeAdapter != null && runtimeAdapter.IsInitialized &&
+                    runtimeAdapter.TryGetSuspectByBoardIndex(activeBoardIndex, out SuspectDefinitionSO activeSuspect) &&
+                    !string.IsNullOrEmpty(activeSuspect.boardTitle))
+                {
+                    titleTxt.text = activeSuspect.boardTitle;
+                }
+                else if (activeBoardIndex >= 0 && activeBoardIndex < titles.Length)
                 {
                     titleTxt.text = titles[activeBoardIndex];
                 }
@@ -4542,7 +4764,34 @@ public class DetectiveGameManager : MonoBehaviour
 
     private void EvaluateAllBoardDeductions()
     {
+        lastEvaluatedNewDeductionId = "";
         solvedDeductions.Clear();
+
+        if (runtimeAdapter != null && runtimeAdapter.IsInitialized)
+        {
+            for (int i = 0; i < boardStates.Count; i++)
+            {
+                List<string[]> connList = (i == activeBoardIndex)
+                    ? GetActiveConnectionsList()
+                    : boardStates[i].connections;
+
+                DetectiveCaseBridge.EvaluateBoardDeductions(
+                    runtimeAdapter,
+                    i,
+                    connList,
+                    solvedDeductions,
+                    AddDiaryEntry);
+            }
+
+            if (!isFourthBoardUnlocked && CheckFourthBoardUnlockCondition())
+            {
+                UnlockFourthBoard();
+            }
+
+            RefreshDiaryDisplay();
+            EvaluateVictory();
+            return;
+        }
 
         for (int i = 0; i < 4; i++)
         {
@@ -4737,14 +4986,21 @@ public class DetectiveGameManager : MonoBehaviour
     /// </summary>
     private void EvaluateVictory()
     {
-        if (solvedDeductions.Count == 10 && accusedSuspectId == "YoungestSonPhoto")
+        VictoryEvaluationResult res = DetectiveCaseBridge.EvaluateVictory(
+            runtimeAdapter,
+            solvedDeductions,
+            accusedSuspectId,
+            alreadyTriggered: hasTriggeredVictory);
+
+        if (res.isVictoryAchieved)
         {
+            hasTriggeredVictory = true;
             if (victoryPanel != null && !victoryPanel.activeSelf)
             {
                 victoryPanel.transform.SetAsLastSibling();
                 victoryPanel.SetActive(true);
 
-                string victoryStory = "<b>Case File: The Death of Mr. Rajappan — CLOSED</b>\n\n" +
+                string defaultStory = "<b>Case File: The Death of Mr. Rajappan — CLOSED</b>\n\n" +
                     "<b>The Truth:</b>\n" +
                     "Your detective board has laid bare the entire conspiracy. " +
                     "While Vikram (Eldest Son) broke into the safe to retrieve the will, Mr. Pillai (Manager) committed deed fraud, " +
@@ -4755,7 +5011,8 @@ public class DetectiveGameManager : MonoBehaviour
                     "The tea cup handle bore his DNA. The poison vial carried his fingerprints.\n\n" +
                     "<b>Congratulations, Detective Rajappan! The case is solved.</b>";
 
-                victoryText.text = victoryStory;
+                if (victoryText != null)
+                    victoryText.text = !string.IsNullOrWhiteSpace(res.victoryStory) ? res.victoryStory : defaultStory;
                 ShowToast("Excellent work, Detective! Case Solved!");
 
                 AddDiaryEntry("victory",
@@ -4775,6 +5032,12 @@ public class DetectiveGameManager : MonoBehaviour
         if (id == "YoungestSonPhoto") return "Akhil (Youngest Son)";
         if (id == "ManagerPhoto") return "Mr. Pillai (Manager)";
         if (id == "MaidPhoto") return "Sreeja (Maid)";
+        if (runtimeAdapter != null && runtimeAdapter.IsInitialized &&
+            runtimeAdapter.TryGetSuspect(id, out SuspectDefinitionSO susp) &&
+            !string.IsNullOrEmpty(susp.displayName))
+        {
+            return susp.displayName;
+        }
         return id;
     }
 

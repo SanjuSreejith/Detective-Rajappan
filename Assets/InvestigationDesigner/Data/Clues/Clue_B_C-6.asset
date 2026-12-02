@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6241d9f72a716c54fb6be713a4075acf, type: 3}
+  m_Name: Clue_B_C-6
+  m_EditorClassIdentifier: InvestigationDesigner.Runtime::InvestigationDesigner.Runtime.ClueDefinitionSO
+  clueId: B_C-6
+  displayName: Family Portrait With Wife & Child
+  category: 1
+  clueTag: B_C
+  isUseless: 0
+  isMainClue: 0
+  isSuspect: 0
+  shortDescription: A family photograph of him, his wife, and their child.
+  detailedTranscript: A framed studio portrait of Vikram, his wife, and their toddler
+    before the marriage fell apart. The glass has a crack across Vikram's face.
+  discoveryLocation: Vikram's Room - Dresser Drawer
+  detectiveNotes: A reminder of what he lost when his debts overwhelmed him.
+  artwork: {fileID: 1776069089, guid: 566f32907d89ff246b1467b88ccda683, type: 3}
+  artworkResourceName: photo_evidence
+  worldPrefab: {fileID: 6286296922582015758, guid: 067878b219baf5e4b967c4dcce01d9bc, type: 3}
+  assignedSuspectId: EldestSonPhoto
+  assignedBoardIndex: 0
+  visibilityOverride: 0
+  discoveryRequirementNote: 
+  canConnectToAnyPin: 1
+  defaultBoardPosition: {x: 0, y: 0}
+  dialogueEventGroupIds: []
+  authoringStatus: 0
+  authoringNotes: 

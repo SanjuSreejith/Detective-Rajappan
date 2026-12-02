@@ -5,8 +5,16 @@
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="RAPTOR.Tests.Editor.csproj" />
   <Project Path="RajappanRoomStudio.Tests.Editor.csproj" />
+<<<<<<< Updated upstream
   <Project Path="RAPTOR.Runtime.csproj" />
   <Project Path="RajappanRoomStudio.Editor.csproj" />
+=======
+  <Project Path="InvestigationDesigner.Editor.csproj" />
+  <Project Path="RAPTOR.Runtime.csproj" />
+  <Project Path="RajappanRoomStudio.Editor.csproj" />
+  <Project Path="InvestigationDesigner.Runtime.csproj" />
+  <Project Path="InvestigationDesigner.Tests.Editor.csproj" />
+>>>>>>> Stashed changes
   <Project Path="MeshCraft.ProBuilder.csproj" />
   <Project Path="DetectiveRajappan.PivotEditor.Tests.Editor.csproj" />
   <Project Path="DetectiveRajappan.PivotEditor.Editor.csproj" />

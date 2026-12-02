@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6241d9f72a716c54fb6be713a4075acf, type: 3}
+  m_Name: Clue_M_MC-1
+  m_EditorClassIdentifier: InvestigationDesigner.Runtime::InvestigationDesigner.Runtime.ClueDefinitionSO
+  clueId: M_MC-1
+  displayName: Mother's Signed Letter
+  category: 0
+  clueTag: M_MC
+  isUseless: 0
+  isMainClue: 1
+  isSuspect: 0
+  shortDescription: Important - A letter written by her mother with her mother's
+    name on it.
+  detailedTranscript: 'A letter from Sreeja''s mother: ''The gold belongs to our
+    family. Rajappan cheated your father after the robbery. Find the registry proof
+    in his bedroom.'''
+  discoveryLocation: Maid's Room - Hidden Behind Calendar
+  detectiveNotes: Sreeja's father was Rajappan's partner in crime, and Rajappan cheated
+    him out of his share!
+  artwork: {fileID: 1024705288, guid: aa65a1d445909df4685a9bad7b73e9db, type: 3}
+  artworkResourceName: letter
+  worldPrefab: {fileID: 6286296922582015758, guid: 23650e2a6d61d6c49b2ddf3d4633845d, type: 3}
+  assignedSuspectId: MaidPhoto
+  assignedBoardIndex: 1
+  visibilityOverride: 0
+  discoveryRequirementNote: 
+  canConnectToAnyPin: 1
+  defaultBoardPosition: {x: 0, y: 0}
+  dialogueEventGroupIds: []
+  authoringStatus: 0
+  authoringNotes: 

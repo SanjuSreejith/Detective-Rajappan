@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6241d9f72a716c54fb6be713a4075acf, type: 3}
+  m_Name: Clue_MM_C-1
+  m_EditorClassIdentifier: InvestigationDesigner.Runtime::InvestigationDesigner.Runtime.ClueDefinitionSO
+  clueId: MM_C-1
+  displayName: Father's Old Emotional Letter
+  category: 1
+  clueTag: MM_C
+  isUseless: 0
+  isMainClue: 0
+  isSuspect: 0
+  shortDescription: An old emotional letter written by his father.
+  detailedTranscript: A tearful letter from Pillai's deceased father describing how
+    their family land was lost to predatory village merchants and deceit.
+  discoveryLocation: Manager's Quarters - Wooden Box
+  detectiveNotes: Generational trauma. Pillai grew up watching his family ruined
+    by wealthy landowners.
+  artwork: {fileID: 1024705288, guid: aa65a1d445909df4685a9bad7b73e9db, type: 3}
+  artworkResourceName: letter
+  worldPrefab: {fileID: 6286296922582015758, guid: 8ba0af2db22529841b7dab87c8d84d7a, type: 3}
+  assignedSuspectId: ManagerPhoto
+  assignedBoardIndex: 2
+  visibilityOverride: 0
+  discoveryRequirementNote: 
+  canConnectToAnyPin: 1
+  defaultBoardPosition: {x: 0, y: 0}
+  dialogueEventGroupIds: []
+  authoringStatus: 0
+  authoringNotes: 

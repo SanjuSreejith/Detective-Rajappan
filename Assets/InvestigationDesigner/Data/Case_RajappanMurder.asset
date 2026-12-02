@@ -1,0 +1,190 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57a3c6a962a10734797ffd2d1b4b883f, type: 3}
+  m_Name: Case_RajappanMurder
+  m_EditorClassIdentifier: InvestigationDesigner.Runtime::InvestigationDesigner.Runtime.CaseDefinitionSO
+  caseId: rajappan_murder
+  caseTitle: 'CASE FILE: ARJUNAN''S MURDER'
+  description: 
+  caseVersion: 1.0.0
+  enabled: 1
+  defaultVisibilityPolicy: 0
+  enableCorrectDialogueGlobally: 1
+  autoInitializeOnStart: 1
+  suspects:
+  - {fileID: 11400000, guid: 67cb0d097cd7b8b4aa6b31463a677ce1, type: 2}
+  - {fileID: 11400000, guid: de456847bfb43e74c85b819ce95d95fb, type: 2}
+  - {fileID: 11400000, guid: 5dc2f9ec1a8512245b15c778bc46df27, type: 2}
+  - {fileID: 11400000, guid: 6de5c00bd94ef8b4a91baa0326ba9fbb, type: 2}
+  clues:
+  - {fileID: 11400000, guid: 2193362fdfc9c1a4481d76198bd1259e, type: 2}
+  - {fileID: 11400000, guid: 69a6eb0bbbe481746b34a25578457191, type: 2}
+  - {fileID: 11400000, guid: d8bb5dcf6fbbff447a4420be5569e944, type: 2}
+  - {fileID: 11400000, guid: c87c45b671b687b4caf83d0bf97d724e, type: 2}
+  - {fileID: 11400000, guid: 242ee85a8d68c1742a530a1a5235048a, type: 2}
+  - {fileID: 11400000, guid: cb6ec60b9177b6848a1c26cb51d82a6a, type: 2}
+  - {fileID: 11400000, guid: 340aeac94fb0f094487eb3c2c1bb768b, type: 2}
+  - {fileID: 11400000, guid: cb320f45fd6b30e448104a33578be9c4, type: 2}
+  - {fileID: 11400000, guid: 666b0a2abc564834baabefaab1a7ce6c, type: 2}
+  - {fileID: 11400000, guid: aeece02213c823049beabec6dbf7a7be, type: 2}
+  - {fileID: 11400000, guid: 0366f84c0f44d0d4c807c764a2d77c6c, type: 2}
+  - {fileID: 11400000, guid: 28a929442797aff48a306b10aefa843e, type: 2}
+  - {fileID: 11400000, guid: a4ae793d5623fe04da0a9ffae0f5cf05, type: 2}
+  - {fileID: 11400000, guid: 049cfadce450cf34ca9c7b427f83576f, type: 2}
+  - {fileID: 11400000, guid: da167c061d7d2814384c02b0d5744287, type: 2}
+  - {fileID: 11400000, guid: 61c0c75fc66688648832477e5624412a, type: 2}
+  - {fileID: 11400000, guid: 0ab6284b1fc2bf940acc27a0c9bfe84d, type: 2}
+  - {fileID: 11400000, guid: a3d53636fdd78764aae7ba7bd34c5dba, type: 2}
+  - {fileID: 11400000, guid: bf2f17d6e290eab4881390f73223f1e1, type: 2}
+  - {fileID: 11400000, guid: 8772629de15f4a54da5f7e19c7e0ab42, type: 2}
+  - {fileID: 11400000, guid: 9d98fd51e4e5f114786e5355b012f1aa, type: 2}
+  - {fileID: 11400000, guid: fac5f8d88818e494b8498a7b6cb186a6, type: 2}
+  - {fileID: 11400000, guid: 851df027f26384447b57daaaa7251e80, type: 2}
+  - {fileID: 11400000, guid: d58f566f65571fa449906dfacd11865e, type: 2}
+  - {fileID: 11400000, guid: c0af468acb19ab5469bf622af97a1ca1, type: 2}
+  - {fileID: 11400000, guid: dc72c06f28e0c09458521cb13be88eef, type: 2}
+  - {fileID: 11400000, guid: 314e451bf1e09b64b9921a17cfcac384, type: 2}
+  - {fileID: 11400000, guid: 19d4cf5b661c48d4dbc34c08fe505744, type: 2}
+  - {fileID: 11400000, guid: 38a7d6c194870054aad8bb53b8fafba1, type: 2}
+  - {fileID: 11400000, guid: 4ced401a7e83b3647b41389eae0cfd0e, type: 2}
+  - {fileID: 11400000, guid: eedafb01da8f9274e9a2674c8b414217, type: 2}
+  - {fileID: 11400000, guid: 3a737c8f686c39b4387972a93b01d54d, type: 2}
+  - {fileID: 11400000, guid: 87e8022de7ffef24794d01b3603c577c, type: 2}
+  - {fileID: 11400000, guid: 764436cafecff4e4f8b4325386358cc8, type: 2}
+  - {fileID: 11400000, guid: e66d9aa0dc137d3479b66fb482eb6eb6, type: 2}
+  - {fileID: 11400000, guid: 9d50510c3b0f34d4180a16d1719e095e, type: 2}
+  - {fileID: 11400000, guid: 73621413df8b67b4fb80db4d0a487b50, type: 2}
+  - {fileID: 11400000, guid: 6c5f6300d472fab459875a174098cec8, type: 2}
+  - {fileID: 11400000, guid: d5da77dedb8f89b4488726554e1648a7, type: 2}
+  - {fileID: 11400000, guid: 81c6af1ad0e7dfa49904f2781b8089f1, type: 2}
+  - {fileID: 11400000, guid: 30abe107fdef8274db7eb92dd533f104, type: 2}
+  - {fileID: 11400000, guid: 23775b7e212d63f488d661b208a11119, type: 2}
+  - {fileID: 11400000, guid: cd7b80c79cf3d4144aa83746c619ec51, type: 2}
+  - {fileID: 11400000, guid: 60758a5af8b5c444f835a940193f6fbb, type: 2}
+  - {fileID: 11400000, guid: 836f84170a00a524aa4627a82dd06c24, type: 2}
+  - {fileID: 11400000, guid: 1006cc46944a69d4ba489cd047cd513f, type: 2}
+  - {fileID: 11400000, guid: f38cbc2f79b50544facd7adc843b3916, type: 2}
+  - {fileID: 11400000, guid: e34f65755fa69c54594f2798b153a497, type: 2}
+  - {fileID: 11400000, guid: 627abcc670ee00842ad17df3563dd86d, type: 2}
+  - {fileID: 11400000, guid: 989c7dfef8192a646bb89d555af71d64, type: 2}
+  - {fileID: 11400000, guid: 41a9bcfb1b0337047b036e3ec4e778cb, type: 2}
+  - {fileID: 11400000, guid: b197008be8ac400449e7c718cd2a7eeb, type: 2}
+  deductions:
+  - {fileID: 11400000, guid: 8f64232a8cb3e724f90f04e77e9b0106, type: 2}
+  - {fileID: 11400000, guid: cb75668a3739f4e4d9caaedbc8e22ddb, type: 2}
+  - {fileID: 11400000, guid: d0ad807f33d264e41a836cc243d88040, type: 2}
+  - {fileID: 11400000, guid: 0117463f885a0094ca4b80632e40e8b8, type: 2}
+  - {fileID: 11400000, guid: bca6f66f726639b4e887b26c04b4558f, type: 2}
+  - {fileID: 11400000, guid: 5d97a31a1c34d3744a25b4e52506ea3e, type: 2}
+  - {fileID: 11400000, guid: 680668097e9ed874da0633acf50f3fc0, type: 2}
+  - {fileID: 11400000, guid: 21bda165c2e73f64d9d0308857732b7e, type: 2}
+  - {fileID: 11400000, guid: 27e2ae5894247f941b334328b2a9bce2, type: 2}
+  - {fileID: 11400000, guid: a9662cd265afb6a4cae23a8bff215fbf, type: 2}
+  - {fileID: 11400000, guid: 1feedcdb768bf51478ab78776b139653, type: 2}
+  - {fileID: 11400000, guid: d121396ec8c93934e810a1a394d2f8e9, type: 2}
+  - {fileID: 11400000, guid: 0f07c2e1467184247a4a0fef31825602, type: 2}
+  - {fileID: 11400000, guid: e83280207854040438798b1491cb902b, type: 2}
+  - {fileID: 11400000, guid: e6a01d292467f2844b53165bc9aa3511, type: 2}
+  dialogueGroups: []
+  boardDefinitions:
+  - boardIndex: 0
+    boardId: board_0_EldestSonPhoto
+    displayName: 'CASE FILE: VIKRAM RAJAPPAN (ELDEST SON)'
+    assignedSuspectId: EldestSonPhoto
+    startsUnlocked: 1
+    unlockLogicMode: 0
+    unlockConditions: []
+    layoutOverride: {fileID: 11400000, guid: 41d0442f9abd24c4295f896e70cab003, type: 2}
+    boardDialogueGroupIds: []
+    progressionStageId: 
+    clueFilterNote: 
+  - boardIndex: 1
+    boardId: board_1_MaidPhoto
+    displayName: 'CASE FILE: SREEJA (HOUSE MAID)'
+    assignedSuspectId: MaidPhoto
+    startsUnlocked: 1
+    unlockLogicMode: 0
+    unlockConditions: []
+    layoutOverride: {fileID: 11400000, guid: 41d0442f9abd24c4295f896e70cab003, type: 2}
+    boardDialogueGroupIds: []
+    progressionStageId: 
+    clueFilterNote: 
+  - boardIndex: 2
+    boardId: board_2_ManagerPhoto
+    displayName: 'CASE FILE: MR. PILLAI (ESTATE MANAGER)'
+    assignedSuspectId: ManagerPhoto
+    startsUnlocked: 1
+    unlockLogicMode: 0
+    unlockConditions: []
+    layoutOverride: {fileID: 11400000, guid: 41d0442f9abd24c4295f896e70cab003, type: 2}
+    boardDialogueGroupIds: []
+    progressionStageId: 
+    clueFilterNote: 
+  - boardIndex: 3
+    boardId: board_3_YoungestSonPhoto
+    displayName: 'CASE FILE: AKHIL RAJAPPAN (YOUNGEST SON)'
+    assignedSuspectId: YoungestSonPhoto
+    startsUnlocked: 0
+    unlockLogicMode: 0
+    unlockConditions: []
+    layoutOverride: {fileID: 11400000, guid: 41d0442f9abd24c4295f896e70cab003, type: 2}
+    boardDialogueGroupIds: []
+    progressionStageId: 
+    clueFilterNote: 
+  boardLayout: {fileID: 11400000, guid: 41d0442f9abd24c4295f896e70cab003, type: 2}
+  progression: {fileID: 11400000, guid: 354be6f68f7feba4c9349426a810782d, type: 2}
+  graph: {fileID: 11400000, guid: 8d9e6fc25ae395747b57d28f70e341e7, type: 2}
+  mistakeConfig:
+    scope: 1
+    countingBehavior: 0
+    repeatedPairCooldownSeconds: 10
+    resetOnSuspectSwitch: 0
+    resetOnCaseSwitch: 1
+    resetOnBoardReopen: 0
+    resetOnInvestigationRestart: 1
+    persistAcrossSessions: 0
+    persistenceKeyPrefix: ID_MistakeState_v1
+    thresholds:
+    - label: First Mistake
+      mistakeCount: 1
+      thresholdEventType: 1
+      priority: 10
+      targetDialogueGroupId: 
+    - label: Repeated Mistakes
+      mistakeCount: 3
+      thresholdEventType: 2
+      priority: 20
+      targetDialogueGroupId: 
+    - label: Frustration
+      mistakeCount: 5
+      thresholdEventType: 3
+      priority: 30
+      targetDialogueGroupId: 
+    - label: Strong Frustration
+      mistakeCount: 8
+      thresholdEventType: 13
+      priority: 40
+      targetDialogueGroupId: 
+    perSuspectOverrides: []
+    duplicateEventSuppressionSeconds: 0.15
+  maxReactionQueueCapacity: 8
+  idleDialogueConfig:
+    enabled: 0
+    initialIdleDelaySeconds: 12
+    minIdleIntervalSeconds: 18
+    maxIdleIntervalSeconds: 30
+    idleCooldownSeconds: 15
+    maxIdleReactionsPerSession: 5
+    defaultIdleGroupId: 
+    perSuspectIdleGroups: []
+    useFixedSeed: 0
+    randomSeed: 4242

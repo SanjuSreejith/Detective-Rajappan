@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6241d9f72a716c54fb6be713a4075acf, type: 3}
+  m_Name: Clue_B_MC-4
+  m_EditorClassIdentifier: InvestigationDesigner.Runtime::InvestigationDesigner.Runtime.ClueDefinitionSO
+  clueId: B_MC-4
+  displayName: Shop Bankruptcy Notice
+  category: 0
+  clueTag: B_MC
+  isUseless: 0
+  isMainClue: 1
+  isSuspect: 0
+  shortDescription: Important - A notice showing that his shop had gone bankrupt.
+  detailedTranscript: "Official insolvency and bank attachment notice declaring Vikram's
+    shop bankrupt, demanding immediate repayment of \u20B945 Lakhs."
+  discoveryLocation: Vikram's Room - Leather Bag
+  detectiveNotes: Total bankruptcy! Vikram was desperate for inheritance money immediately
+    to avoid prison.
+  artwork: {fileID: 1914584185, guid: df15400587bc9ac418674df7bfcd1db5, type: 3}
+  artworkResourceName: land_record
+  worldPrefab: {fileID: 6286296922582015758, guid: f42e5a7fb465a274eae1b289f22f19d8, type: 3}
+  assignedSuspectId: EldestSonPhoto
+  assignedBoardIndex: 0
+  visibilityOverride: 0
+  discoveryRequirementNote: 
+  canConnectToAnyPin: 1
+  defaultBoardPosition: {x: 0, y: 0}
+  dialogueEventGroupIds: []
+  authoringStatus: 0
+  authoringNotes: 

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6241d9f72a716c54fb6be713a4075acf, type: 3}
+  m_Name: Clue_Y_MC-7
+  m_EditorClassIdentifier: InvestigationDesigner.Runtime::InvestigationDesigner.Runtime.ClueDefinitionSO
+  clueId: Y_MC-7
+  displayName: 
+  category: 0
+  clueTag: Y_MC
+  isUseless: 0
+  isMainClue: 1
+  isSuspect: 0
+  shortDescription: 
+  detailedTranscript: 
+  discoveryLocation: 
+  detectiveNotes: 
+  artwork: {fileID: 0}
+  artworkResourceName: 
+  worldPrefab: {fileID: 6286296922582015758, guid: 892e1ae757671fa47b11596277cda34d, type: 3}
+  assignedSuspectId: YoungestSonPhoto
+  assignedBoardIndex: 3
+  visibilityOverride: 0
+  discoveryRequirementNote: 
+  canConnectToAnyPin: 1
+  defaultBoardPosition: {x: 0, y: 0}
+  dialogueEventGroupIds: []
+  authoringStatus: 1
+  authoringNotes: 'Needs Authoring: Created from prefab metadata only. Missing displayName,
+    descriptions, location, notes, or artwork.'

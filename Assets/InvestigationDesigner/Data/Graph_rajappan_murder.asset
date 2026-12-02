@@ -1,0 +1,1138 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3758da4ba7500540a97af8539f4a4dc, type: 3}
+  m_Name: Graph_rajappan_murder
+  m_EditorClassIdentifier: InvestigationDesigner.Runtime::InvestigationDesigner.Runtime.InvestigationGraphSO
+  graphVersion: 1
+  graphName: "CASE FILE: ARJUNAN'S MURDER \u2014 Graph"
+  caseId: rajappan_murder
+  viewPosition: {x: 356.8, y: 89.6, z: 0}
+  viewScale: {x: 0.43232757, y: 0.43232757, z: 1}
+  nodes:
+  - nodeGuid: dde218bd69ae4393bd3fe26713ac1298
+    nodeType: 1
+    title: Eldest Son - Vikram Rajappan
+    targetAssetId: EldestSonPhoto
+    position: {x: 0, y: 0}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 11400000, guid: 67cb0d097cd7b8b4aa6b31463a677ce1, type: 2}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 2b88221cc4ff4e8599b89a62f768bfea
+    nodeType: 1
+    title: Youngest Son - Akhil Rajappan
+    targetAssetId: YoungestSonPhoto
+    position: {x: 0, y: 185}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 11400000, guid: de456847bfb43e74c85b819ce95d95fb, type: 2}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 634cfec331db49a6a90307000bf270f2
+    nodeType: 1
+    title: Estate Manager - Mr. Pillai
+    targetAssetId: ManagerPhoto
+    position: {x: 0, y: 370}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 11400000, guid: 5dc2f9ec1a8512245b15c778bc46df27, type: 2}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 017cc5b168294cbc9ec8be882b29462c
+    nodeType: 1
+    title: House Maid - Sreeja
+    targetAssetId: MaidPhoto
+    position: {x: 0, y: 555}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 11400000, guid: 6de5c00bd94ef8b4a91baa0326ba9fbb, type: 2}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 292087a586f743e1a6770ee33c456d5a
+    nodeType: 0
+    title: Younger Son's Adoption Papers
+    targetAssetId: B_MC-1
+    position: {x: 0, y: 740}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 0366f84c0f44d0d4c807c764a2d77c6c, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 113dbd2b93dd4aeb892f6510f78e2373
+    nodeType: 3
+    title: 'Vikram: Adoption Papers'
+    targetAssetId: b_mc_1
+    position: {x: 660, y: 0}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: 8f64232a8cb3e724f90f04e77e9b0106, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 44ef57e76d004b66b5acb7809e213978
+    nodeType: 0
+    title: Diary of Hatred For Brother
+    targetAssetId: B_MC-2
+    position: {x: 0, y: 925}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 28a929442797aff48a306b10aefa843e, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 90948f9247c54e45b6a64190d02f314f
+    nodeType: 3
+    title: 'Vikram: Diary of Hatred'
+    targetAssetId: b_mc_2
+    position: {x: 660, y: 185}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: cb75668a3739f4e4d9caaedbc8e22ddb, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 0b5040a1a9ef460baee853d1791f2172
+    nodeType: 0
+    title: Biological Father Photograph
+    targetAssetId: B_MC-3
+    position: {x: 0, y: 1110}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: a4ae793d5623fe04da0a9ffae0f5cf05, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 2b4b92f6202640bd95e7f218c6a6d150
+    nodeType: 3
+    title: 'Vikram: Biological Father Photo'
+    targetAssetId: b_mc_3
+    position: {x: 660, y: 370}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: d0ad807f33d264e41a836cc243d88040, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 676f6d495d1642b5942951bfc582ad3f
+    nodeType: 0
+    title: Shop Bankruptcy Notice
+    targetAssetId: B_MC-4
+    position: {x: 0, y: 1295}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 049cfadce450cf34ca9c7b427f83576f, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: d521eb13600e4b0a8e7de4defc114300
+    nodeType: 3
+    title: 'Vikram: Shop Bankruptcy'
+    targetAssetId: b_mc_4
+    position: {x: 660, y: 555}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: 0117463f885a0094ca4b80632e40e8b8, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: d7415cd8323b49778819f2d55057b3c9
+    nodeType: 0
+    title: Torn Lawyer's Inheritance Letter
+    targetAssetId: B_MC-5
+    position: {x: 0, y: 1480}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: da167c061d7d2814384c02b0d5744287, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 3b098c9435d2488380623be8b462010c
+    nodeType: 3
+    title: 'Vikram: Torn Lawyer Letter'
+    targetAssetId: b_mc_5
+    position: {x: 660, y: 740}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: bca6f66f726639b4e887b26c04b4558f, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 22c2ff6935434598872ecf22ce6aad89
+    nodeType: 0
+    title: Mother's Signed Letter
+    targetAssetId: M_MC-1
+    position: {x: 0, y: 1665}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 30abe107fdef8274db7eb92dd533f104, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 3eef9752c7ee43908c32978a2450ba92
+    nodeType: 3
+    title: 'Sreeja: Mother''s Signed Letter'
+    targetAssetId: m_mc_1
+    position: {x: 660, y: 925}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: 5d97a31a1c34d3744a25b4e52506ea3e, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: e7fe4234748d4258976c3302b93af864
+    nodeType: 0
+    title: Mother's Letter on Father's Love
+    targetAssetId: M_MC-2
+    position: {x: 0, y: 1850}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 23775b7e212d63f488d661b208a11119, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: c4ff4109a6ea4ede979016db9da690c8
+    nodeType: 3
+    title: 'Sreeja: Father''s Love Letter'
+    targetAssetId: m_mc_2
+    position: {x: 660, y: 1110}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: 680668097e9ed874da0633acf50f3fc0, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: eca89be64ba342a48e259e342d66315c
+    nodeType: 0
+    title: 'Newspaper Cut: 200g Gold Heist'
+    targetAssetId: M_MC-3
+    position: {x: 0, y: 2035}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: cd7b80c79cf3d4144aa83746c619ec51, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: a05a8a10c0dd42f4ae998d6add588b08
+    nodeType: 3
+    title: 'Sreeja: 200g Gold Heist'
+    targetAssetId: m_mc_3
+    position: {x: 660, y: 1295}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: 21bda165c2e73f64d9d0308857732b7e, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 18ad8499831c4f1cad232ecdd9fc2ead
+    nodeType: 0
+    title: Family Photo Without Father
+    targetAssetId: M_MC-4
+    position: {x: 0, y: 2220}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 60758a5af8b5c444f835a940193f6fbb, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: de44fec2f1884e1ea2b0cbd8449bc82d
+    nodeType: 3
+    title: 'Sreeja: Family Photo Without Father'
+    targetAssetId: m_mc_4
+    position: {x: 660, y: 1480}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: 27e2ae5894247f941b334328b2a9bce2, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 72d68d2d015b407691f3db6dc53c78e2
+    nodeType: 0
+    title: Mother's Diary on Close Friend
+    targetAssetId: M_MC-5
+    position: {x: 0, y: 2405}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 836f84170a00a524aa4627a82dd06c24, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: fb9dac0f48ca40b78d9d458b43ca2f15
+    nodeType: 3
+    title: 'Sreeja: Mother''s Diary'
+    targetAssetId: m_mc_5
+    position: {x: 660, y: 1665}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: a9662cd265afb6a4cae23a8bff215fbf, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 42d766198fa6420b86187b924728e7df
+    nodeType: 0
+    title: Hidden Knife & Poison Bottle
+    targetAssetId: MM_MC-1
+    position: {x: 0, y: 2590}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: dc72c06f28e0c09458521cb13be88eef, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 8c3aed318f7c411cbc9dae0a343b6c9d
+    nodeType: 3
+    title: 'Pillai: Hidden Knife & Poison'
+    targetAssetId: mm_mc_1
+    position: {x: 660, y: 1850}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: 1feedcdb768bf51478ab78776b139653, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 2899ae9bda8e488ab3f49622c687c8c2
+    nodeType: 0
+    title: Land Fraud News Clipping
+    targetAssetId: MM_MC-2
+    position: {x: 0, y: 2775}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 314e451bf1e09b64b9921a17cfcac384, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: c7b0d24fedce44d3b63e399ba82764ad
+    nodeType: 3
+    title: 'Pillai: Land Fraud Clipping'
+    targetAssetId: mm_mc_2
+    position: {x: 660, y: 2035}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: d121396ec8c93934e810a1a394d2f8e9, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 803683e7df2348a4ac503214917b5586
+    nodeType: 0
+    title: Father's Heartbreaking Suicide Note
+    targetAssetId: MM_MC-3
+    position: {x: 0, y: 2960}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 19d4cf5b661c48d4dbc34c08fe505744, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: ff084ad8662e415faec828f77362b949
+    nodeType: 3
+    title: 'Pillai: Father''s Suicide Note'
+    targetAssetId: mm_mc_3
+    position: {x: 660, y: 2220}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: 0f07c2e1467184247a4a0fef31825602, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 56c7aa15cac740a684c2493f0f4d5a6b
+    nodeType: 0
+    title: Research Journal on Conspirators
+    targetAssetId: MM_MC-4
+    position: {x: 0, y: 3145}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 38a7d6c194870054aad8bb53b8fafba1, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 596d5f6ea94a459cbe56092018a5a7f0
+    nodeType: 3
+    title: 'Pillai: Research Journal'
+    targetAssetId: mm_mc_4
+    position: {x: 660, y: 2405}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: e83280207854040438798b1491cb902b, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: d79bdc0bdb004c50ae0b1f27725c31e8
+    nodeType: 0
+    title: Red-Crossed Victim Note
+    targetAssetId: MM_MC-5
+    position: {x: 0, y: 3330}
+    comment: 
+    clueAsset: {fileID: 11400000, guid: 4ced401a7e83b3647b41389eae0cfd0e, type: 2}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: 0a9a18ec5ce04b9bba5f058530d3d136
+    nodeType: 3
+    title: 'Pillai: Red-Crossed Victim Note'
+    targetAssetId: mm_mc_5
+    position: {x: 660, y: 2590}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 11400000, guid: e6a01d292467f2844b53165bc9aa3511, type: 2}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 0}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: 
+    progressionRequirementSummary: 
+  - nodeGuid: e07fa99b85fd4ce6ad7bdbace1b7c81a
+    nodeType: 7
+    title: Case Victory & Unlocks
+    targetAssetId: 
+    position: {x: 1650, y: 0}
+    comment: 
+    clueAsset: {fileID: 0}
+    secondaryClueAsset: {fileID: 0}
+    suspectAsset: {fileID: 0}
+    deductionAsset: {fileID: 0}
+    dialogueGroupAsset: {fileID: 0}
+    dialogueArrayAsset: {fileID: 0}
+    progressionAsset: {fileID: 11400000, guid: 354be6f68f7feba4c9349426a810782d, type: 2}
+    connectionType: EvidenceToSuspect
+    connectionConditionSummary: 
+    conditionType: ClueDiscovered
+    conditionTargetId: 
+    conditionRequiredValue: 
+    dialogueTriggerContext: 0
+    dialogueConditionId: 
+    eventCategory: DeductionCompleted
+    eventParameter: 
+    progressionStageId: 
+    unlockTargetId: YoungestSonPhoto
+    progressionRequirementSummary: 
+  edges:
+  - edgeGuid: 401960f72a4647c2ac49b7da5a990ef3
+    outputNodeGuid: 292087a586f743e1a6770ee33c456d5a
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: 113dbd2b93dd4aeb892f6510f78e2373
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: b3bb2b4bee8246b9bd2a4c3163e0f95c
+    outputNodeGuid: dde218bd69ae4393bd3fe26713ac1298
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: 113dbd2b93dd4aeb892f6510f78e2373
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: f01b8bab937e406c980083b61a311cdf
+    outputNodeGuid: 44ef57e76d004b66b5acb7809e213978
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: 90948f9247c54e45b6a64190d02f314f
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 79af633ef46840dfb4fd3611d52b66c6
+    outputNodeGuid: dde218bd69ae4393bd3fe26713ac1298
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: 90948f9247c54e45b6a64190d02f314f
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: 8c1e12f9d08942f9afcb40fe3d3fdda8
+    outputNodeGuid: 0b5040a1a9ef460baee853d1791f2172
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: 2b4b92f6202640bd95e7f218c6a6d150
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 564e336f74d343f68ae86d51fbfb9e7a
+    outputNodeGuid: dde218bd69ae4393bd3fe26713ac1298
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: 2b4b92f6202640bd95e7f218c6a6d150
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: 8a9a74d4243842cb8094e4ce373190ce
+    outputNodeGuid: 676f6d495d1642b5942951bfc582ad3f
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: d521eb13600e4b0a8e7de4defc114300
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 67a1649e5ec6438cac55710e5efebcf0
+    outputNodeGuid: dde218bd69ae4393bd3fe26713ac1298
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: d521eb13600e4b0a8e7de4defc114300
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: 50d13aff8022490ba9b068a76c5fdbe3
+    outputNodeGuid: d7415cd8323b49778819f2d55057b3c9
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: 3b098c9435d2488380623be8b462010c
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: d65807cca64744749586f04563223030
+    outputNodeGuid: dde218bd69ae4393bd3fe26713ac1298
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: 3b098c9435d2488380623be8b462010c
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: 77f99363e62d41e2971b23fb6cd2b227
+    outputNodeGuid: 22c2ff6935434598872ecf22ce6aad89
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: 3eef9752c7ee43908c32978a2450ba92
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 7b125676eb374ebd9c979ed62f1da315
+    outputNodeGuid: 017cc5b168294cbc9ec8be882b29462c
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: 3eef9752c7ee43908c32978a2450ba92
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: 74e34a126b7140bba16cd83445e798e5
+    outputNodeGuid: e7fe4234748d4258976c3302b93af864
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: c4ff4109a6ea4ede979016db9da690c8
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 3eaa1b1980b04c1fb83d1542a8e8509d
+    outputNodeGuid: 017cc5b168294cbc9ec8be882b29462c
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: c4ff4109a6ea4ede979016db9da690c8
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: de05677cabce4d17bfaec4babc529b7c
+    outputNodeGuid: eca89be64ba342a48e259e342d66315c
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: a05a8a10c0dd42f4ae998d6add588b08
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: ac4dc27c29fa4aad8c9bcfff35d38435
+    outputNodeGuid: 017cc5b168294cbc9ec8be882b29462c
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: a05a8a10c0dd42f4ae998d6add588b08
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: 425ab9891b734c7cb256ae0560587c65
+    outputNodeGuid: 18ad8499831c4f1cad232ecdd9fc2ead
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: de44fec2f1884e1ea2b0cbd8449bc82d
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: b46587439df64c54800ced45e4d1588e
+    outputNodeGuid: 017cc5b168294cbc9ec8be882b29462c
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: de44fec2f1884e1ea2b0cbd8449bc82d
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: 4e239d3d65b146c19edd49d074438764
+    outputNodeGuid: 72d68d2d015b407691f3db6dc53c78e2
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: fb9dac0f48ca40b78d9d458b43ca2f15
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: d131f1acb15548248b45f46bd0c4a050
+    outputNodeGuid: 017cc5b168294cbc9ec8be882b29462c
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: fb9dac0f48ca40b78d9d458b43ca2f15
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: f104e4ad54b24d378e6118542217bf05
+    outputNodeGuid: 42d766198fa6420b86187b924728e7df
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: 8c3aed318f7c411cbc9dae0a343b6c9d
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 8f95262d256a43c1a26061a50e41642c
+    outputNodeGuid: 634cfec331db49a6a90307000bf270f2
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: 8c3aed318f7c411cbc9dae0a343b6c9d
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: e7ef7fd00c5c45a28e237857f80397c1
+    outputNodeGuid: 2899ae9bda8e488ab3f49622c687c8c2
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: c7b0d24fedce44d3b63e399ba82764ad
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: cfd91f7f9b164f7eb699bf08f8c53a17
+    outputNodeGuid: 634cfec331db49a6a90307000bf270f2
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: c7b0d24fedce44d3b63e399ba82764ad
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: 47ac8442797e4861a8973ee6d14ebc2a
+    outputNodeGuid: 803683e7df2348a4ac503214917b5586
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: ff084ad8662e415faec828f77362b949
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 35fa0f99751642ce81da3645fced99a7
+    outputNodeGuid: 634cfec331db49a6a90307000bf270f2
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: ff084ad8662e415faec828f77362b949
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: a3ceed4a22a54d93b14746f41909e17e
+    outputNodeGuid: 56c7aa15cac740a684c2493f0f4d5a6b
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: 596d5f6ea94a459cbe56092018a5a7f0
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 4f76a43ea9c640248479a416afd6b1a7
+    outputNodeGuid: 634cfec331db49a6a90307000bf270f2
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: 596d5f6ea94a459cbe56092018a5a7f0
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  - edgeGuid: ab4a671c40654825bc2755a28af8d9bb
+    outputNodeGuid: d79bdc0bdb004c50ae0b1f27725c31e8
+    outputPortName: Clue Out
+    outputPortCategory: 0
+    inputNodeGuid: 0a9a18ec5ce04b9bba5f058530d3d136
+    inputPortName: Clue A In
+    inputPortCategory: 0
+    edgeType: Clue->Clue
+  - edgeGuid: 4f6db76cf7c04188b24d8eb8d5095434
+    outputNodeGuid: 634cfec331db49a6a90307000bf270f2
+    outputPortName: Suspect Out
+    outputPortCategory: 1
+    inputNodeGuid: 0a9a18ec5ce04b9bba5f058530d3d136
+    inputPortName: Suspect In
+    inputPortCategory: 1
+    edgeType: Suspect->Suspect
+  groups: []
+  stickyNotes: []

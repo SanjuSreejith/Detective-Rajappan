@@ -399,11 +399,24 @@ public class SceneToggleQ : MonoBehaviour
                 if (DetectiveGameManager.Instance != null)
                 {
                     DetectiveGameManager.Instance.SyncDiscoveredClues();
+                    DetectiveGameManager.Instance.ReactionTrigger?.NotifyBoardOpened(
+                        DetectiveGameManager.Instance.GetActiveSuspectId(),
+                        DetectiveGameManager.Instance.ActiveBoardIndex);
                 }
             }
-            else if (boardCamera != null)
+            else
             {
-                boardCamera.enabled = false;
+                if (boardCamera != null)
+                {
+                    boardCamera.enabled = false;
+                }
+
+                if (DetectiveGameManager.Instance != null)
+                {
+                    DetectiveGameManager.Instance.ReactionTrigger?.NotifyBoardClosed(
+                        DetectiveGameManager.Instance.GetActiveSuspectId(),
+                        DetectiveGameManager.Instance.ActiveBoardIndex);
+                }
             }
         }
 
