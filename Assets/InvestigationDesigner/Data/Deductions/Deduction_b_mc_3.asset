@@ -21,7 +21,7 @@ MonoBehaviour:
   requirementMode: 0
   targetSuspectId: EldestSonPhoto
   boardIndex: 0
-  deductionNarrative: 
+  deductionNarrative: 'VIKRAM''S BOARD: The old photograph reveals that Rajappan''s close associate was the biological father of Akhil. The family legacy was built on a stolen child.'
   diaryEntry: <color=#7EC8A0>VIKRAM'S BOARD:</color> The old photograph reveals that
     Rajappan's close associate was the <b>biological father of Akhil</b>. The family
     legacy was built on a stolen child.

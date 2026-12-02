@@ -23,6 +23,7 @@ namespace InvestigationDesigner.Editor
         private ObjectField graphAssetField;
         private TextField graphNameField;
         private TextField searchField;
+        private Toggle showDescriptionsToggle;
         private Label statusLabel;
         private VisualElement emptyStateBox;
         private TwoPaneSplitView mainSplit;
@@ -164,6 +165,18 @@ namespace InvestigationDesigner.Editor
             })
             { text = "MiniMap" });
 
+            showDescriptionsToggle = new Toggle("Show Descriptions")
+            {
+                value = false,
+                tooltip = "Globally show or hide node descriptions without overwriting individual node expand/collapse preferences."
+            };
+            showDescriptionsToggle.style.marginLeft = 6;
+            showDescriptionsToggle.RegisterValueChangedCallback(evt =>
+            {
+                graphView?.SetGlobalShowDescriptions(evt.newValue);
+            });
+            bar1.Add(showDescriptionsToggle);
+
             searchField = new TextField { label = "" };
             searchField.style.width = 140;
             searchField.tooltip = "Search nodes by name, ID, or type";
@@ -248,6 +261,7 @@ namespace InvestigationDesigner.Editor
             graphAssetField?.SetValueWithoutNotify(controller.Graph);
             graphNameField?.SetValueWithoutNotify(hasGraph ? controller.Graph.graphName : "");
             graphNameField?.SetEnabled(hasGraph);
+            showDescriptionsToggle?.SetValueWithoutNotify(graphView?.DisplayPreferences?.GlobalShowDescriptions ?? false);
 
             if (hasGraph)
             {

@@ -21,7 +21,7 @@ MonoBehaviour:
   requirementMode: 0
   targetSuspectId: ManagerPhoto
   boardIndex: 2
-  deductionNarrative: 
+  deductionNarrative: 'PILLAI''S BOARD: Rajappan''s name struck out in thick red ink! A hit-list note marking the victim for death.'
   diaryEntry: <color=#FFA07A>PILLAI'S BOARD:</color> Rajappan's name struck out in
     thick red ink! A hit-list note marking the victim for death.
   successAudio: {fileID: 0}

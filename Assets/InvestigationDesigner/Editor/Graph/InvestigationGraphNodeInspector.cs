@@ -24,6 +24,7 @@ namespace InvestigationDesigner.Editor
         private Label validationHeader;
         private InvestigationGraphNodeData selectedNode;
         private List<InvestigationGraphValidationIssue> currentIssues = new List<InvestigationGraphValidationIssue>();
+        private bool showNarrativeDetails;
 
         public InvestigationGraphNodeInspector(
             InvestigationGraphController controller,
@@ -287,6 +288,7 @@ namespace InvestigationDesigner.Editor
 
             if (node.deductionAsset != null)
             {
+                AddReadOnlyField("Title", string.IsNullOrWhiteSpace(node.deductionAsset.title) ? "(Untitled)" : node.deductionAsset.title);
                 AddReadOnlyField("Deduction ID", node.deductionAsset.deductionId);
                 AddReadOnlyField("Target Suspect", node.deductionAsset.targetSuspectId);
                 AddReadOnlyField("Required Clue A", node.deductionAsset.clueAId);
@@ -295,6 +297,8 @@ namespace InvestigationDesigner.Editor
                 if (node.deductionAsset.additionalClueIds != null && node.deductionAsset.additionalClueIds.Count > 0)
                     AddReadOnlyField("Additional Clues", string.Join(", ", node.deductionAsset.additionalClueIds));
                 AddReadOnlyField("Required For Victory", node.deductionAsset.requiredForVictory ? "Yes" : "No");
+
+                AddCollapsibleNarrativeSection(node.deductionAsset);
 
                 if (onOpenInDeductionDesigner != null)
                 {
@@ -481,6 +485,79 @@ namespace InvestigationDesigner.Editor
             var f = new TextField(label) { value = value ?? "" };
             f.SetEnabled(false);
             inspectorScroll.Add(f);
+        }
+
+        private void AddCollapsibleNarrativeSection(DeductionRuleSO rule)
+        {
+            if (rule == null) return;
+
+            bool hasDesc = !string.IsNullOrWhiteSpace(rule.description);
+            bool hasNarrative = !string.IsNullOrWhiteSpace(rule.deductionNarrative);
+            bool hasDiary = !string.IsNullOrWhiteSpace(rule.diaryEntry);
+
+            if (!hasDesc && !hasNarrative && !hasDiary)
+                return;
+
+            var foldout = new Foldout
+            {
+                text = "Narrative & Descriptions",
+                value = showNarrativeDetails,
+                name = "narrative-foldout"
+            };
+            foldout.style.marginTop = 8;
+            foldout.style.marginBottom = 4;
+            foldout.RegisterValueChangedCallback(evt => showNarrativeDetails = evt.newValue);
+
+            if (hasDesc)
+                AddNarrativeCard(foldout, "DESCRIPTION", rule.description, "full-description-text", false);
+
+            if (hasNarrative)
+                AddNarrativeCard(foldout, "DEDUCTION NARRATIVE", rule.deductionNarrative, "deduction-narrative-text", false);
+
+            if (hasDiary)
+                AddNarrativeCard(foldout, "DIARY ENTRY", rule.diaryEntry, "diary-entry-text", true);
+
+            inspectorScroll.Add(foldout);
+        }
+
+        private static void AddNarrativeCard(VisualElement parent, string heading, string bodyText, string textElementName, bool richText)
+        {
+            var card = new VisualElement();
+            card.style.backgroundColor = new Color(0.11f, 0.11f, 0.12f);
+            card.style.borderTopWidth = 1;
+            card.style.borderBottomWidth = 1;
+            card.style.borderLeftWidth = 1;
+            card.style.borderRightWidth = 1;
+            var borderColor = new Color(0.24f, 0.24f, 0.26f);
+            card.style.borderTopColor = borderColor;
+            card.style.borderBottomColor = borderColor;
+            card.style.borderLeftColor = borderColor;
+            card.style.borderRightColor = borderColor;
+            card.style.borderTopLeftRadius = 4;
+            card.style.borderTopRightRadius = 4;
+            card.style.borderBottomLeftRadius = 4;
+            card.style.borderBottomRightRadius = 4;
+            card.style.paddingTop = 6;
+            card.style.paddingBottom = 6;
+            card.style.paddingLeft = 8;
+            card.style.paddingRight = 8;
+            card.style.marginTop = 4;
+
+            var headerLabel = new Label(heading);
+            headerLabel.style.fontSize = 9.5f;
+            headerLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            headerLabel.style.color = new Color(0.58f, 0.62f, 0.68f);
+            headerLabel.style.marginBottom = 3;
+            card.Add(headerLabel);
+
+            var bodyLabel = new Label(bodyText) { name = textElementName };
+            bodyLabel.enableRichText = richText;
+            bodyLabel.style.whiteSpace = WhiteSpace.Normal;
+            bodyLabel.style.fontSize = 11f;
+            bodyLabel.style.color = new Color(0.88f, 0.88f, 0.90f);
+            card.Add(bodyLabel);
+
+            parent.Add(card);
         }
 
         private void MarkDirtyAndNotify(string nodeGuid)

@@ -26,18 +26,29 @@ namespace InvestigationDesigner.Editor
         private readonly Label summaryLabel;
         private readonly Label validationBadge;
         private readonly Image thumbnailImage;
+        private readonly Button descriptionToggleBtn;
+        private readonly VisualElement descriptionContainer;
+        private readonly Label descriptionLabel;
         private readonly Action<InvestigationGraphNodeView> onSelected;
+        private readonly InvestigationGraphDisplayPreferences displayPrefs;
+
+        public string PrimaryTitleText => title;
+        public string DisplayedDescriptionText => descriptionLabel != null ? descriptionLabel.text : "";
+        public bool IsDescriptionVisible => descriptionContainer != null && descriptionContainer.style.display == DisplayStyle.Flex;
 
         public InvestigationGraphNodeView(
             InvestigationGraphNodeData data,
-            Action<InvestigationGraphNodeView> onSelected)
+            Action<InvestigationGraphNodeView> onSelected,
+            InvestigationGraphDisplayPreferences displayPrefs = null)
         {
             NodeData = data;
             this.onSelected = onSelected;
+            this.displayPrefs = displayPrefs ?? new InvestigationGraphDisplayPreferences();
             viewDataKey = data.nodeGuid;
 
-            SetPosition(new Rect(data.position, new Vector2(230f, 160f)));
-            style.minWidth = 210f;
+            SetPosition(new Rect(data.position, new Vector2(240f, 160f)));
+            style.minWidth = 220f;
+            style.maxWidth = 280f;
 
             // Color-code header by node type
             titleContainer.style.backgroundColor = GetHeaderColor(data.nodeType);
@@ -76,9 +87,58 @@ namespace InvestigationDesigner.Editor
                 style = { fontSize = 10.5f, color = new Color(0.82f, 0.82f, 0.82f), whiteSpace = WhiteSpace.Normal }
             };
             body.Add(summaryLabel);
+
+            descriptionToggleBtn = new Button(ToggleDescription)
+            {
+                text = "▸ Description",
+                tooltip = "Expand or collapse node description"
+            };
+            descriptionToggleBtn.style.marginTop = 5;
+            descriptionToggleBtn.style.height = 18;
+            descriptionToggleBtn.style.fontSize = 10;
+            descriptionToggleBtn.style.unityTextAlign = TextAnchor.MiddleLeft;
+            descriptionToggleBtn.style.backgroundColor = new Color(0.22f, 0.24f, 0.27f);
+            descriptionToggleBtn.style.display = DisplayStyle.None;
+            body.Add(descriptionToggleBtn);
+
+            descriptionContainer = new VisualElement
+            {
+                style =
+                {
+                    marginTop = 4,
+                    paddingLeft = 6, paddingRight = 6, paddingTop = 5, paddingBottom = 5,
+                    backgroundColor = new Color(0.13f, 0.14f, 0.16f, 0.98f),
+                    borderLeftWidth = 2,
+                    borderLeftColor = new Color(0.45f, 0.72f, 0.55f),
+                    maxHeight = 110f,
+                    overflow = Overflow.Hidden,
+                    display = DisplayStyle.None
+                }
+            };
+            descriptionLabel = new Label
+            {
+                style =
+                {
+                    fontSize = 10.5f,
+                    color = new Color(0.88f, 0.90f, 0.86f),
+                    whiteSpace = WhiteSpace.Normal
+                }
+            };
+            descriptionContainer.Add(descriptionLabel);
+            body.Add(descriptionContainer);
+
             extensionContainer.Add(body);
 
             BuildTypedPorts();
+            RefreshContent();
+            RefreshExpandedState();
+            RefreshPorts();
+        }
+
+        public void ToggleDescription()
+        {
+            if (NodeData == null) return;
+            displayPrefs.ToggleNodeExpanded(NodeData.nodeGuid);
             RefreshContent();
             RefreshExpandedState();
             RefreshPorts();
@@ -128,22 +188,26 @@ namespace InvestigationDesigner.Editor
 
             Sprite thumb = null;
             string details = "";
+            string descriptionText = "";
 
             switch (NodeData.nodeType)
             {
                 case InvestigationNodeType.Clue:
                     if (NodeData.clueAsset != null)
                     {
-                        title = string.IsNullOrEmpty(NodeData.clueAsset.displayName)
-                            ? NodeData.clueAsset.clueId
-                            : NodeData.clueAsset.displayName;
-                        thumb = NodeData.clueAsset.artwork;
-                        string vis = NodeData.clueAsset.visibilityOverride == ClueVisibilityOverride.ShowOnAllSuspectBoards
+                        var clue = NodeData.clueAsset;
+                        title = !string.IsNullOrWhiteSpace(clue.displayName)
+                            ? clue.displayName
+                            : (!string.IsNullOrWhiteSpace(clue.clueId) ? clue.clueId : "Unassigned Clue");
+                        thumb = clue.artwork;
+                        string vis = clue.visibilityOverride == ClueVisibilityOverride.ShowOnAllSuspectBoards
                             ? "All Boards" : "Owner Board";
-                        details = $"ID: {NodeData.clueAsset.clueId}\nCat: {NodeData.clueAsset.category} • Owner: {NodeData.clueAsset.assignedSuspectId}\nVis: {vis}";
+                        details = $"ID: {clue.clueId}\nCat: {clue.category} • Owner: {clue.assignedSuspectId}\nVis: {vis}";
+                        descriptionText = clue.shortDescription ?? "";
                     }
                     else
                     {
+                        title = !string.IsNullOrWhiteSpace(NodeData.title) ? NodeData.title : "Clue Node";
                         details = "No ClueDefinitionSO assigned";
                     }
                     break;
@@ -151,12 +215,17 @@ namespace InvestigationDesigner.Editor
                 case InvestigationNodeType.Suspect:
                     if (NodeData.suspectAsset != null)
                     {
-                        title = NodeData.suspectAsset.displayName;
-                        thumb = NodeData.suspectAsset.portrait;
-                        details = $"ID: {NodeData.suspectAsset.suspectId}\nBoard Index: {NodeData.suspectAsset.boardIndex}";
+                        var susp = NodeData.suspectAsset;
+                        title = !string.IsNullOrWhiteSpace(susp.displayName)
+                            ? susp.displayName
+                            : (!string.IsNullOrWhiteSpace(susp.suspectId) ? susp.suspectId : "Unassigned Suspect");
+                        thumb = susp.portrait;
+                        details = $"ID: {susp.suspectId}\nBoard Index: {susp.boardIndex}";
+                        descriptionText = susp.shortDescription ?? "";
                     }
                     else
                     {
+                        title = !string.IsNullOrWhiteSpace(NodeData.title) ? NodeData.title : "Suspect Node";
                         details = "No SuspectDefinitionSO assigned";
                     }
                     break;
@@ -166,25 +235,31 @@ namespace InvestigationDesigner.Editor
                     string cB = NodeData.secondaryClueAsset != null ? NodeData.secondaryClueAsset.clueId : "(Suspect)";
                     string targ = NodeData.suspectAsset != null ? NodeData.suspectAsset.suspectId : "(None)";
                     details = $"Type: {NodeData.connectionType}\nClues: {cA} + {cB}\nSuspect: {targ}";
+                    descriptionText = NodeData.connectionConditionSummary ?? "";
                     break;
 
                 case InvestigationNodeType.Deduction:
                     if (NodeData.deductionAsset != null)
                     {
                         var rule = NodeData.deductionAsset;
-                        title = string.IsNullOrEmpty(rule.title)
-                            ? rule.deductionId
-                            : rule.title;
+                        title = !string.IsNullOrWhiteSpace(rule.title)
+                            ? rule.title
+                            : (!string.IsNullOrWhiteSpace(NodeData.title)
+                                ? NodeData.title
+                                : (!string.IsNullOrWhiteSpace(rule.deductionId) ? rule.deductionId : "Untitled Deduction"));
                         int extraCount = rule.additionalClueIds != null ? rule.additionalClueIds.Count : 0;
                         string pairStr = $"{rule.clueAId} ↔ {rule.clueBId}" + (extraCount > 0 ? $" (+{extraCount})" : "");
                         details = $"ID: {rule.deductionId}\nReq: {pairStr}\nMode: {rule.requirementMode}\nVictory Req: {(rule.requiredForVictory ? "Yes" : "No")}";
+                        descriptionText = rule.description ?? "";
                     }
                     else if (!string.IsNullOrEmpty(NodeData.targetAssetId))
                     {
+                        title = !string.IsNullOrWhiteSpace(NodeData.title) ? NodeData.title : NodeData.targetAssetId;
                         details = $"Missing/Deleted DeductionRuleSO\nLast ID: {NodeData.targetAssetId}";
                     }
                     else
                     {
+                        title = !string.IsNullOrWhiteSpace(NodeData.title) ? NodeData.title : "Deduction Node";
                         details = "No DeductionRuleSO assigned";
                     }
                     break;
@@ -194,8 +269,20 @@ namespace InvestigationDesigner.Editor
                     break;
 
                 case InvestigationNodeType.Dialogue:
+                    if (NodeData.dialogueGroupAsset != null)
+                    {
+                        title = !string.IsNullOrWhiteSpace(NodeData.dialogueGroupAsset.groupName)
+                            ? NodeData.dialogueGroupAsset.groupName
+                            : (!string.IsNullOrWhiteSpace(NodeData.dialogueGroupAsset.groupId) ? NodeData.dialogueGroupAsset.groupId : title);
+                    }
+                    else if (NodeData.dialogueArrayAsset != null)
+                    {
+                        title = !string.IsNullOrWhiteSpace(NodeData.dialogueArrayAsset.displayName)
+                            ? NodeData.dialogueArrayAsset.displayName
+                            : (!string.IsNullOrWhiteSpace(NodeData.dialogueArrayAsset.arrayId) ? NodeData.dialogueArrayAsset.arrayId : title);
+                    }
                     string grpName = NodeData.dialogueGroupAsset != null ? NodeData.dialogueGroupAsset.groupId : "(None)";
-                    details = $"Trigger: {NodeData.dialogueTriggerContext}\nGroup: {grpName}";
+                    details = $"Trigger: {NodeData.dialogueTriggerContext}\nGroup ID: {grpName}";
                     break;
 
                 case InvestigationNodeType.Event:
@@ -203,6 +290,14 @@ namespace InvestigationDesigner.Editor
                     break;
 
                 case InvestigationNodeType.Progression:
+                    if (NodeData.progressionAsset != null)
+                    {
+                        title = !string.IsNullOrWhiteSpace(NodeData.title)
+                            ? NodeData.title
+                            : (!string.IsNullOrWhiteSpace(NodeData.progressionAsset.victoryHeader)
+                                ? NodeData.progressionAsset.victoryHeader
+                                : NodeData.progressionAsset.name);
+                    }
                     string progName = NodeData.progressionAsset != null ? NodeData.progressionAsset.name : "(None)";
                     details = $"Asset: {progName}\nStage: {(string.IsNullOrEmpty(NodeData.progressionStageId) ? "-" : NodeData.progressionStageId)}\nUnlock: {NodeData.unlockTargetId}";
                     break;
@@ -219,6 +314,22 @@ namespace InvestigationDesigner.Editor
             }
 
             summaryLabel.text = details;
+
+            bool hasDescription = !string.IsNullOrWhiteSpace(descriptionText);
+            if (hasDescription)
+            {
+                bool showDesc = displayPrefs != null && displayPrefs.IsNodeDescriptionVisible(NodeData.nodeGuid);
+                descriptionToggleBtn.style.display = DisplayStyle.Flex;
+                descriptionToggleBtn.text = showDesc ? "▾ Description" : "▸ Description";
+                descriptionLabel.text = descriptionText;
+                descriptionContainer.style.display = showDesc ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            else
+            {
+                descriptionToggleBtn.style.display = DisplayStyle.None;
+                descriptionLabel.text = "";
+                descriptionContainer.style.display = DisplayStyle.None;
+            }
         }
 
         public void SetValidationIssues(List<InvestigationGraphValidationIssue> nodeIssues)

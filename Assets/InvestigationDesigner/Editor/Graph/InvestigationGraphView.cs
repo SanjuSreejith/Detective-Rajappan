@@ -32,6 +32,8 @@ namespace InvestigationDesigner.Editor
         private MiniMap miniMap;
         private bool suppressGraphCallbacks;
 
+        public InvestigationGraphDisplayPreferences DisplayPreferences { get; } = new InvestigationGraphDisplayPreferences();
+
         public InvestigationGraphView(
             InvestigationGraphController controller,
             Action<InvestigationGraphNodeView> onNodeSelected,
@@ -169,7 +171,32 @@ namespace InvestigationDesigner.Editor
             if (nodeViews.TryGetValue(nodeGuid, out var view))
             {
                 view.RefreshContent();
+                view.RefreshExpandedState();
+                view.RefreshPorts();
             }
+        }
+
+        public void SetGlobalShowDescriptions(bool show)
+        {
+            DisplayPreferences.SetGlobalShowDescriptions(show);
+            RefreshAllNodeContents();
+        }
+
+        public void RefreshAllNodeContents()
+        {
+            foreach (var view in nodeViews.Values)
+            {
+                if (view == null) continue;
+                view.RefreshContent();
+                view.RefreshExpandedState();
+                view.RefreshPorts();
+            }
+        }
+
+        public InvestigationGraphNodeView GetNodeView(string nodeGuid)
+        {
+            if (string.IsNullOrEmpty(nodeGuid)) return null;
+            return nodeViews.TryGetValue(nodeGuid, out var view) ? view : null;
         }
 
         public void ApplyValidationIssues(List<InvestigationGraphValidationIssue> issues)
@@ -360,7 +387,7 @@ namespace InvestigationDesigner.Editor
 
         private InvestigationGraphNodeView CreateNodeView(InvestigationGraphNodeData data)
         {
-            var view = new InvestigationGraphNodeView(data, onNodeSelected);
+            var view = new InvestigationGraphNodeView(data, onNodeSelected, DisplayPreferences);
             nodeViews[data.nodeGuid] = view;
             AddElement(view);
             return view;

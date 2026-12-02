@@ -15,14 +15,14 @@ MonoBehaviour:
   graphVersion: 1
   graphName: "CASE FILE: ARJUNAN'S MURDER \u2014 Graph"
   caseId: rajappan_murder
-  viewPosition: {x: 356.8, y: 89.6, z: 0}
-  viewScale: {x: 0.43232757, y: 0.43232757, z: 1}
+  viewPosition: {x: 136.8, y: 172.8, z: 0}
+  viewScale: {x: 0.57175326, y: 0.57175326, z: 1}
   nodes:
   - nodeGuid: dde218bd69ae4393bd3fe26713ac1298
     nodeType: 1
     title: Eldest Son - Vikram Rajappan
     targetAssetId: EldestSonPhoto
-    position: {x: 0, y: 0}
+    position: {x: 6.399994, y: -43.199997}
     comment: 
     clueAsset: {fileID: 0}
     secondaryClueAsset: {fileID: 0}
@@ -47,7 +47,7 @@ MonoBehaviour:
     nodeType: 1
     title: Youngest Son - Akhil Rajappan
     targetAssetId: YoungestSonPhoto
-    position: {x: 0, y: 185}
+    position: {x: -28.800003, y: 180.00002}
     comment: 
     clueAsset: {fileID: 0}
     secondaryClueAsset: {fileID: 0}
@@ -147,7 +147,7 @@ MonoBehaviour:
     nodeType: 3
     title: 'Vikram: Adoption Papers'
     targetAssetId: b_mc_1
-    position: {x: 660, y: 0}
+    position: {x: 667.2, y: -91.2}
     comment: 
     clueAsset: {fileID: 0}
     secondaryClueAsset: {fileID: 0}
