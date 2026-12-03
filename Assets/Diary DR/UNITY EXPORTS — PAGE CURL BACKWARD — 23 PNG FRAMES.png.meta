@@ -1,0 +1,674 @@
+fileFormatVersion: 2
+guid: 582709b0ed66bb44ebf074531617068d
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_0"
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ea3ea8c89ecde83428c4ad21f8556040
+      internalID: 1674877298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_1"
+      rect:
+        serializedVersion: 2
+        x: 1988
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e80e9703fa9aa6d49b94dc3b86ef2c37
+      internalID: 675196836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_2"
+      rect:
+        serializedVersion: 2
+        x: 3976
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be805049d2453af4d8d7efd802bcd2af
+      internalID: -423401653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_3"
+      rect:
+        serializedVersion: 2
+        x: 5964
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f45b722fe56558e459dcca2cff86be70
+      internalID: -1013852477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_4"
+      rect:
+        serializedVersion: 2
+        x: 7952
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 004b65f249157bf479f86e244e6db938
+      internalID: 1054176403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_5"
+      rect:
+        serializedVersion: 2
+        x: 9940
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 902fa2b9371b83143a6e1c92707f13f4
+      internalID: 1561984782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_6"
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 293a154ca8b6ec64bb830d9e2671e4bf
+      internalID: -1979618307
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_7"
+      rect:
+        serializedVersion: 2
+        x: 1988
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 949bb952d3fa48646bb0a8711711da97
+      internalID: 1420581687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_8"
+      rect:
+        serializedVersion: 2
+        x: 3976
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 51d0e232ffc408747bac83219f466bff
+      internalID: -1877637932
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_9"
+      rect:
+        serializedVersion: 2
+        x: 5964
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b418940fa8a3c2a4a8e8b94979e6895b
+      internalID: 1096669592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_10"
+      rect:
+        serializedVersion: 2
+        x: 7952
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa1bb4e76fdecbb48a6fadca2bda097e
+      internalID: 1669510990
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_11"
+      rect:
+        serializedVersion: 2
+        x: 9940
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 354fddfc9d460ec4db490e102b99ff4a
+      internalID: -1571589859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_12"
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d863ea00a781d0f4aa95b11778017758
+      internalID: -863114754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_13"
+      rect:
+        serializedVersion: 2
+        x: 1988
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9ac0a6170e9f9c4fb246ae1e1630c0a
+      internalID: 1754166939
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_14"
+      rect:
+        serializedVersion: 2
+        x: 3976
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e6a97d19d36213479c96433783201b0
+      internalID: 617221829
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_15"
+      rect:
+        serializedVersion: 2
+        x: 5964
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 242b9596e223b6d4b828d081554cf4fd
+      internalID: -2002408586
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_16"
+      rect:
+        serializedVersion: 2
+        x: 7952
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 817833c312e80c24f89978892393b9ed
+      internalID: -1868150032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_17"
+      rect:
+        serializedVersion: 2
+        x: 9940
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06eb899426d97ad49bfb00f55ac50322
+      internalID: 1353558498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_18"
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8de812bcb67ecb94d92779fa58e960af
+      internalID: 732840679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_19"
+      rect:
+        serializedVersion: 2
+        x: 1988
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 78eac9a5eecdf9947ab90867540372c6
+      internalID: -403517861
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_20"
+      rect:
+        serializedVersion: 2
+        x: 3976
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4bd82b3f3c848ce4ab69293d9d9e98f9
+      internalID: -484759084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_21"
+      rect:
+        serializedVersion: 2
+        x: 5964
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0401d2fbd9768c34eab01ab8299f14f7
+      internalID: 693434681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_22"
+      rect:
+        serializedVersion: 2
+        x: 7952
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9bd698ed05251f647877774c59f1a86b
+      internalID: 251864619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: dac434570fa56754197684d976cb5f1f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":6.0,"y":4.0},"gridSpriteSize":{"x":1988.0,"y":1160.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_0": 1674877298
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_1": 675196836
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_10": 1669510990
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_11": -1571589859
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_12": -863114754
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_13": 1754166939
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_14": 617221829
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_15": -2002408586
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_16": -1868150032
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_17": 1353558498
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_18": 732840679
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_19": -403517861
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_2": -423401653
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_20": -484759084
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_21": 693434681
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_22": 251864619
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_3": -1013852477
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_4": 1054176403
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_5": 1561984782
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_6": -1979618307
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_7": 1420581687
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_8": -1877637932
+      "UNITY EXPORTS \u2014 PAGE CURL BACKWARD \u2014 23 PNG FRAMES_9": 1096669592
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

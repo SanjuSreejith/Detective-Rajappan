@@ -15,8 +15,8 @@ MonoBehaviour:
   graphVersion: 1
   graphName: "CASE FILE: ARJUNAN'S MURDER \u2014 Graph"
   caseId: rajappan_murder
-  viewPosition: {x: 136.8, y: 172.8, z: 0}
-  viewScale: {x: 0.57175326, y: 0.57175326, z: 1}
+  viewPosition: {x: 176.8, y: 212, z: 0}
+  viewScale: {x: 0.49717674, y: 0.49717674, z: 1}
   nodes:
   - nodeGuid: dde218bd69ae4393bd3fe26713ac1298
     nodeType: 1
