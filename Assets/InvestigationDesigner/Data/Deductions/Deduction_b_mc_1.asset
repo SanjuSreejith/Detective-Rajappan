@@ -21,7 +21,9 @@ MonoBehaviour:
   requirementMode: 0
   targetSuspectId: EldestSonPhoto
   boardIndex: 0
-  deductionNarrative: 'VIKRAM''S BOARD: The secret adoption papers in Rajappan''s locker confirm that Akhil is not a biological son. Vikram held the legal proof to disinherit his brother.'
+  deductionNarrative: 'VIKRAM''S BOARD: The secret adoption papers in Rajappan''s
+    locker confirm that Akhil is not a biological son. Vikram held the legal proof
+    to disinherit his brother.'
   diaryEntry: <color=#7EC8A0>VIKRAM'S BOARD:</color> The secret adoption papers in
     Rajappan's locker confirm that <b>Akhil is not a biological son</b>. Vikram held
     the legal proof to disinherit his brother.
