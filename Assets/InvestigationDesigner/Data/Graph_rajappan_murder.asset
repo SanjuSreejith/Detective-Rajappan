@@ -15,8 +15,8 @@ MonoBehaviour:
   graphVersion: 1
   graphName: "CASE FILE: ARJUNAN'S MURDER \u2014 Graph"
   caseId: rajappan_murder
-  viewPosition: {x: 176.8, y: 212, z: 0}
-  viewScale: {x: 0.49717674, y: 0.49717674, z: 1}
+  viewPosition: {x: 302.4, y: -234.4, z: 0}
+  viewScale: {x: 0.2842624, y: 0.2842624, z: 1}
   nodes:
   - nodeGuid: dde218bd69ae4393bd3fe26713ac1298
     nodeType: 1
@@ -47,7 +47,7 @@ MonoBehaviour:
     nodeType: 1
     title: Youngest Son - Akhil Rajappan
     targetAssetId: YoungestSonPhoto
-    position: {x: -28.800003, y: 180.00002}
+    position: {x: 1192.7999, y: 296.8}
     comment: 
     clueAsset: {fileID: 0}
     secondaryClueAsset: {fileID: 0}
@@ -122,7 +122,7 @@ MonoBehaviour:
     nodeType: 0
     title: Younger Son's Adoption Papers
     targetAssetId: B_MC-1
-    position: {x: 0, y: 740}
+    position: {x: 0, y: 722.39996}
     comment: 
     clueAsset: {fileID: 11400000, guid: 0366f84c0f44d0d4c807c764a2d77c6c, type: 2}
     secondaryClueAsset: {fileID: 0}
@@ -272,7 +272,7 @@ MonoBehaviour:
     nodeType: 0
     title: Shop Bankruptcy Notice
     targetAssetId: B_MC-4
-    position: {x: 0, y: 1295}
+    position: {x: 0, y: 1260.8}
     comment: 
     clueAsset: {fileID: 11400000, guid: 049cfadce450cf34ca9c7b427f83576f, type: 2}
     secondaryClueAsset: {fileID: 0}
@@ -547,7 +547,7 @@ MonoBehaviour:
     nodeType: 3
     title: 'Sreeja: Family Photo Without Father'
     targetAssetId: m_mc_4
-    position: {x: 660, y: 1480}
+    position: {x: 648.8, y: 1464}
     comment: 
     clueAsset: {fileID: 0}
     secondaryClueAsset: {fileID: 0}
@@ -597,7 +597,7 @@ MonoBehaviour:
     nodeType: 3
     title: 'Sreeja: Mother''s Diary'
     targetAssetId: m_mc_5
-    position: {x: 660, y: 1665}
+    position: {x: 660, y: 1664.8}
     comment: 
     clueAsset: {fileID: 0}
     secondaryClueAsset: {fileID: 0}
@@ -872,7 +872,7 @@ MonoBehaviour:
     nodeType: 7
     title: Case Victory & Unlocks
     targetAssetId: 
-    position: {x: 1650, y: 0}
+    position: {x: 1192.7999, y: -51.199997}
     comment: 
     clueAsset: {fileID: 0}
     secondaryClueAsset: {fileID: 0}

@@ -1,0 +1,674 @@
+fileFormatVersion: 2
+guid: 855160b65568a6241a4a08bce4e160fd
+TextureImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_0"
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b3860239df3d0f942bcf94c1bba0779a
+      internalID: -1832946253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_1"
+      rect:
+        serializedVersion: 2
+        x: 1988
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6b795ec20b1c4742a279999fc65411b
+      internalID: 1366312032
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_2"
+      rect:
+        serializedVersion: 2
+        x: 3976
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f8501d2601e205e4ba615c981c3c2529
+      internalID: -1651450579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_3"
+      rect:
+        serializedVersion: 2
+        x: 5964
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 068c23221f63fb943adf64120edbbe9c
+      internalID: -1077228794
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_4"
+      rect:
+        serializedVersion: 2
+        x: 7952
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 43a5e30d0d5294c4b820bb2c834217df
+      internalID: 1191554075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_5"
+      rect:
+        serializedVersion: 2
+        x: 9940
+        y: 3480
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 00ed85520d351fa478ccc1f51b4a267f
+      internalID: -331836902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_6"
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 35cc901885f570b4198acf33921e30df
+      internalID: -1370903645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_7"
+      rect:
+        serializedVersion: 2
+        x: 1988
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc956b30688a4ac46ae62edda240d859
+      internalID: -1919367154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_8"
+      rect:
+        serializedVersion: 2
+        x: 3976
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 398eae71835fbfc49bedf38a92a0237a
+      internalID: -1157189797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_9"
+      rect:
+        serializedVersion: 2
+        x: 5964
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ff97cf7b90fce7141ade8ac5e7576438
+      internalID: 290253193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_10"
+      rect:
+        serializedVersion: 2
+        x: 7952
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36a68c30811698d41be04b16e356177a
+      internalID: -606722172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_11"
+      rect:
+        serializedVersion: 2
+        x: 9940
+        y: 2320
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e71296a48db87946b747d6640b5b25a
+      internalID: 550202470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_12"
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e0c5e8f09e6ff794ca8470442b31539c
+      internalID: -1131136319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_13"
+      rect:
+        serializedVersion: 2
+        x: 1988
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a4a00487f3f4298459432a641738f2ba
+      internalID: 1733513261
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_14"
+      rect:
+        serializedVersion: 2
+        x: 3976
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2dde3b974974d9d4a87a3ec5e82ee52c
+      internalID: 1508652594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_15"
+      rect:
+        serializedVersion: 2
+        x: 5964
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d4a93b6bb48568d408aac313b4a0ea4c
+      internalID: 1541919417
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_16"
+      rect:
+        serializedVersion: 2
+        x: 7952
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7fd20a69c295a6a43ae93490e18779b1
+      internalID: 781930982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_17"
+      rect:
+        serializedVersion: 2
+        x: 9940
+        y: 1160
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: af64b638425321e41ab2d58e056bc72c
+      internalID: 1491352291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_18"
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1a90946989d6647488aafb4463510f93
+      internalID: -1917894445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_19"
+      rect:
+        serializedVersion: 2
+        x: 1988
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d260179f3bafc944bb6cc1459a450a8
+      internalID: -252227675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_20"
+      rect:
+        serializedVersion: 2
+        x: 3976
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7c8910d14318bf44ab78ddb34db1f865
+      internalID: -1431046063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_21"
+      rect:
+        serializedVersion: 2
+        x: 5964
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ba2c58edb1d1e404480fa39f5c8eb52e
+      internalID: -1856448667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_22"
+      rect:
+        serializedVersion: 2
+        x: 7952
+        y: 0
+        width: 1988
+        height: 1160
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 533d337f8c1ec4b4196226823bc7c91a
+      internalID: -954634345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 927b8244d5c53fc41b15a70aa203dc63
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":6.0,"y":4.0},"gridSpriteSize":{"x":1988.0,"y":1160.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_0": -1832946253
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_1": 1366312032
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_10": -606722172
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_11": 550202470
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_12": -1131136319
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_13": 1733513261
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_14": 1508652594
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_15": 1541919417
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_16": 781930982
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_17": 1491352291
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_18": -1917894445
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_19": -252227675
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_2": -1651450579
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_20": -1431046063
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_21": -1856448667
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_22": -954634345
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_3": -1077228794
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_4": 1191554075
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_5": -331836902
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_6": -1370903645
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_7": -1919367154
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_8": -1157189797
+      "ILLUSTRATED DIARY \xB7 PAGE TURN FORWARD \xB7 23 PNG POSES_9": 290253193
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -140,6 +140,15 @@ public class DetectiveGameManager : MonoBehaviour
 
     public static GameObject GetBoardObject()
     {
+        if (Instance != null && Instance.hudCanvas != null)
+        {
+            Transform b = Instance.hudCanvas.transform.Find("Board");
+            if (b != null) return b.gameObject;
+        }
+
+        if (Instance != null && !Instance.gameObject.activeInHierarchy)
+            return null;
+
         GameObject hud = GameObject.Find("HUDCanvas");
         if (hud != null)
         {
@@ -161,6 +170,7 @@ public class DetectiveGameManager : MonoBehaviour
 
     // Fourth board progressive unlock
     private bool isFourthBoardUnlocked = false;
+    private bool isRestoringBoardState = false;
     private GameObject fourthSwitchBtnObj;
     private UIOutline fourthSwitchBtnBorder;
 
@@ -306,6 +316,10 @@ public class DetectiveGameManager : MonoBehaviour
         {
             if (obj != null && obj.scene.isLoaded && System.Array.IndexOf(legacyDummyClues, obj.name) >= 0)
             {
+                // Never destroy the Physical Diary UI object under DiaryPanel
+                if (obj.name == "Diary" && obj.transform.parent != null && obj.transform.parent.name == "DiaryPanel")
+                    continue;
+
                 DestroyImmediate(obj);
             }
         }
@@ -323,6 +337,8 @@ public class DetectiveGameManager : MonoBehaviour
             }
         }
 
+
+        DiaryManager.EnsureInstance();
 
         // Try to bind to existing HUD Canvas in the scene instead of creating it
         GameObject existingHUDCanvas = GameObject.Find("HUDCanvas");
@@ -347,8 +363,11 @@ public class DetectiveGameManager : MonoBehaviour
                 notificationToast.fontStyle = FontStyles.Bold;
                 notificationToast.color = new Color(1f, 0.9f, 0.5f, 1f);
                 notificationToast.alignment = TextAlignmentOptions.Center;
-                notificationToast.outlineWidth = 0.2f;
-                notificationToast.outlineColor = new Color(0.08f, 0.06f, 0.04f, 1f);
+                if (notificationToast.fontSharedMaterial != null)
+                {
+                    notificationToast.outlineWidth = 0.2f;
+                    notificationToast.outlineColor = new Color(0.08f, 0.06f, 0.04f, 1f);
+                }
             }
             
             notebookPanel = hudCanvas.transform.Find("NotebookPanel")?.gameObject;
@@ -431,12 +450,35 @@ public class DetectiveGameManager : MonoBehaviour
             Transform toggleBtnTransform = hudCanvas.transform.Find("ToggleNotebookButton");
             if (toggleBtnTransform != null)
             {
+                TextMeshProUGUI toggleLabel = toggleBtnTransform.GetComponentInChildren<TextMeshProUGUI>(true);
+                if (toggleLabel != null && toggleLabel.text == "CASE LOGS")
+                {
+                    toggleLabel.text = "DIARY";
+                }
+
                 Button toggleBtn = toggleBtnTransform.GetComponent<Button>();
                 if (toggleBtn != null)
                 {
+                    DiaryUIController diaryUI = hudCanvas.GetComponentInChildren<DiaryUIController>(true);
+                    if (diaryUI == null)
+                        diaryUI = FindFirstObjectByType<DiaryUIController>(FindObjectsInactive.Include);
+#if UNITY_EDITOR
+                    if (diaryUI == null)
+                    {
+                        diaryUI = CreateEditorFallbackPhysicalDiary(hudCanvas.transform);
+                    }
+#endif
+                    if (diaryUI != null && notebookPanel != null)
+                    {
+                        notebookPanel.SetActive(false);
+                    }
                     toggleBtn.onClick.RemoveAllListeners();
                     toggleBtn.onClick.AddListener(() => {
-                        if (notebookPanel != null)
+                        if (diaryUI != null)
+                        {
+                            diaryUI.ShowDiaryPanel();
+                        }
+                        else if (notebookPanel != null)
                         {
                             notebookPanel.transform.SetAsLastSibling();
                             ToggleNotebook();
@@ -1809,6 +1851,10 @@ public class DetectiveGameManager : MonoBehaviour
             GameObject dObj = GameObject.Find(dummyName);
             if (dObj != null)
             {
+                // Never destroy the Physical Diary UI object under DiaryPanel
+                if (dObj.name == "Diary" && dObj.transform.parent != null && dObj.transform.parent.name == "DiaryPanel")
+                    continue;
+
                 DestroyImmediate(dObj);
             }
         }
@@ -2782,7 +2828,7 @@ public class DetectiveGameManager : MonoBehaviour
 
         // Keep notebook panel active, CanvasGroup handles visibility
 
-        // CASE LOGS Toggle Button (Now a closed diary icon)
+        // DIARY Toggle Button (formerly CASE LOGS)
         GameObject toggleBtnObj = new GameObject("ToggleNotebookButton");
         toggleBtnObj.transform.SetParent(hudCanvas.transform, false);
         RectTransform toggleRect = toggleBtnObj.AddComponent<RectTransform>();
@@ -2797,12 +2843,17 @@ public class DetectiveGameManager : MonoBehaviour
             toggleImg.color = Color.white;
         } else {
             toggleImg.color = new Color(0.12f, 0.12f, 0.12f, 0.9f);
-            CreateUIText(toggleBtnObj.transform, "ToggleText", "DETECTIVE DIARY", defaultFont, 14, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 25f), true);
+            CreateUIText(toggleBtnObj.transform, "ToggleText", "DIARY", defaultFont, 14, Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 25f), true);
         }
 
         Button toggleBtn = toggleBtnObj.AddComponent<Button>();
         toggleBtn.onClick.AddListener(() => {
-            if (notebookPanel != null)
+            DiaryUIController diaryUI = hudCanvas != null ? hudCanvas.GetComponentInChildren<DiaryUIController>(true) : null;
+            if (diaryUI != null)
+            {
+                diaryUI.ShowDiaryPanel();
+            }
+            else if (notebookPanel != null)
             {
                 notebookPanel.transform.SetAsLastSibling();
                 ToggleNotebook();
@@ -3375,6 +3426,7 @@ public class DetectiveGameManager : MonoBehaviour
 
     public void OnConnectionsChanged()
     {
+        if (isRestoringBoardState) return;
         EvaluateAllBoardDeductions();
         SaveDetectiveBoard();
     }
@@ -3544,6 +3596,19 @@ public class DetectiveGameManager : MonoBehaviour
         lastEvaluatedNewDeductionId = key;
         string timestamp = $"<color=#9A8860>[{System.DateTime.Now:HH:mm}]</color>\n";
         diaryEntries.Add(timestamp + narrativeEntry); // append to end of book
+
+        // Forward confirmed deductions and meaningful connection observations (never raw clue logs) to DiaryManager
+        if (!string.IsNullOrEmpty(key) && !key.StartsWith("clue_discovery_") && !string.IsNullOrEmpty(narrativeEntry))
+        {
+            DiaryManager.EnsureInstance();
+            if (DiaryManager.Instance != null)
+            {
+                if (key.StartsWith("conn_"))
+                    DiaryManager.Instance.RecordConnectionObservation(key, narrativeEntry);
+                else
+                    DiaryManager.Instance.RecordDeductionEntry(key, narrativeEntry);
+            }
+        }
         
         // Auto-turn to the last page when a new entry is added so player sees it
         int maxPages = Mathf.Max(1, Mathf.CeilToInt(diaryEntries.Count / 2f));
@@ -4137,6 +4202,21 @@ public class DetectiveGameManager : MonoBehaviour
 
     public void ToggleNotebook()
     {
+        DiaryUIController diaryUI = hudCanvas != null
+            ? hudCanvas.GetComponentInChildren<DiaryUIController>(true)
+            : null;
+        if (diaryUI == null)
+            diaryUI = FindFirstObjectByType<DiaryUIController>(FindObjectsInactive.Include);
+
+        if (diaryUI != null)
+        {
+            if (diaryUI.IsPanelVisible())
+                diaryUI.CloseDiary();
+            else
+                diaryUI.ShowDiaryPanel();
+            return;
+        }
+
         isNotebookOpen = !isNotebookOpen;
         if (notebookToggleCoroutine != null) StopCoroutine(notebookToggleCoroutine);
         
@@ -4269,9 +4349,17 @@ public class DetectiveGameManager : MonoBehaviour
         }
 
         SaveBoardState(activeBoardIndex);
-        ClearBoard();
-        activeBoardIndex = targetIndex;
-        LoadBoardState(activeBoardIndex);
+        isRestoringBoardState = true;
+        try
+        {
+            ClearBoard();
+            activeBoardIndex = targetIndex;
+            LoadBoardState(activeBoardIndex);
+        }
+        finally
+        {
+            isRestoringBoardState = false;
+        }
         UpdateSwitcherHighlights();
         EvaluateAllBoardDeductions();
         UpdateAccuseButtonVisuals(); // Refresh accuse button states after board switch
@@ -4573,11 +4661,13 @@ public class DetectiveGameManager : MonoBehaviour
             {
                 p.ClearAllConnections();
             }
-            
+
+            ConnectionManager.Instance.ClearAllConnectionsImmediate();
+
             ConnectionLine[] lines = FindObjectsOfType<ConnectionLine>();
             foreach (ConnectionLine line in lines)
             {
-                Destroy(line.gameObject);
+                if (line != null) Destroy(line.gameObject);
             }
         }
 
@@ -4614,40 +4704,49 @@ public class DetectiveGameManager : MonoBehaviour
     private void LoadBoardState(int index)
     {
         if (index < 0 || index >= boardStates.Count) return;
-        
-        BoardState state = boardStates[index];
-        accusedSuspectId = state.accusedSuspectId;
 
-        // Restore cards and handle uniqueness/visibility across all boards
-        UpdateCardVisibilityState();
-
-        // Restore connections
-        if (ConnectionManager.Instance != null)
+        isRestoringBoardState = true;
+        try
         {
-            foreach (var conn in state.connections)
+            BoardState state = boardStates[index];
+            accusedSuspectId = state.accusedSuspectId;
+
+            // Restore cards and handle uniqueness/visibility across all boards
+            UpdateCardVisibilityState();
+
+            // Restore connections (iterate over a copy without re-saving mid-restore)
+            if (ConnectionManager.Instance != null && state.connections != null)
             {
-                if (conn == null || conn.Length < 2) continue;
-                GameObject card1 = FindCardAnywhere(conn[0]);
-                GameObject card2 = FindCardAnywhere(conn[1]);
-                if (card1 != null && card2 != null)
+                List<string[]> connectionsCopy = new List<string[]>(state.connections);
+                foreach (var conn in connectionsCopy)
                 {
-                    Pin pin1 = card1.GetComponentInChildren<Pin>();
-                    Pin pin2 = card2.GetComponentInChildren<Pin>();
-                    if (pin1 != null && pin2 != null)
+                    if (conn == null || conn.Length < 2) continue;
+                    GameObject card1 = FindCardAnywhere(conn[0]);
+                    GameObject card2 = FindCardAnywhere(conn[1]);
+                    if (card1 != null && card2 != null)
                     {
-                        ConnectionManager.Instance.CreateConnection(pin1, pin2, false);
+                        Pin pin1 = card1.GetComponentInChildren<Pin>();
+                        Pin pin2 = card2.GetComponentInChildren<Pin>();
+                        if (pin1 != null && pin2 != null)
+                        {
+                            ConnectionManager.Instance.CreateConnection(pin1, pin2, false);
+                        }
                     }
                 }
             }
-        }
 
-        if (bagTray != null)
-        {
-            ScrollRect sr = bagTray.GetComponent<ScrollRect>();
-            if (sr != null) sr.horizontalNormalizedPosition = 0f;
+            if (bagTray != null)
+            {
+                ScrollRect sr = bagTray.GetComponent<ScrollRect>();
+                if (sr != null) sr.horizontalNormalizedPosition = 0f;
+            }
+
+            UpdateBagCounter();
         }
-        
-        UpdateBagCounter();
+        finally
+        {
+            isRestoringBoardState = false;
+        }
     }
 
     private void UpdateSwitcherHighlights()
@@ -5439,4 +5538,138 @@ public class DetectiveGameManager : MonoBehaviour
     {
         // Glow highlights removed as requested
     }
+
+#if UNITY_EDITOR
+    private DiaryUIController CreateEditorFallbackPhysicalDiary(Transform hudParent)
+    {
+        if (hudParent == null) return null;
+
+        GameObject diaryPanel = new GameObject("DiaryPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
+        diaryPanel.transform.SetParent(hudParent, false);
+        RectTransform panelRect = diaryPanel.GetComponent<RectTransform>();
+        panelRect.anchorMin = Vector2.zero;
+        panelRect.anchorMax = Vector2.one;
+        panelRect.offsetMin = Vector2.zero;
+        panelRect.offsetMax = Vector2.zero;
+
+        Image panelDimmer = diaryPanel.GetComponent<Image>();
+        panelDimmer.color = new Color(0f, 0f, 0f, 0.72f);
+        panelDimmer.raycastTarget = true;
+
+        CanvasGroup cg = diaryPanel.GetComponent<CanvasGroup>();
+        cg.alpha = 0f;
+        cg.interactable = false;
+        cg.blocksRaycasts = false;
+
+        GameObject diaryObj = new GameObject("Diary", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Animator));
+        diaryObj.transform.SetParent(diaryPanel.transform, false);
+        RectTransform diaryRect = diaryObj.GetComponent<RectTransform>();
+        diaryRect.anchorMin = new Vector2(0.5f, 0.5f);
+        diaryRect.anchorMax = new Vector2(0.5f, 0.5f);
+        diaryRect.sizeDelta = new Vector2(900f, 540f);
+        diaryRect.anchoredPosition = Vector2.zero;
+
+        Image diaryImg = diaryObj.GetComponent<Image>();
+        diaryImg.preserveAspect = true;
+        foreach (Object obj in UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Diary DR/UNITY EXPORTS — COVER OPEN/CLOSE · 7 PNG POSES.png"))
+        {
+            if (obj is Sprite s) { diaryImg.sprite = s; break; }
+        }
+
+        Animator diaryAnim = diaryObj.GetComponent<Animator>();
+        diaryAnim.runtimeAnimatorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+            "Assets/Diary DR/UNITY EXPORTS — COVER OPEN/Diary.controller");
+
+        GameObject openBtnObj = CreateFallbackButton(diaryObj.transform, "OpenDiaryButton", "OPEN DIARY",
+            new Vector2(0.5f, 0.12f), new Vector2(180f, 44f), new Color(0.18f, 0.13f, 0.09f, 0.92f));
+
+        GameObject contentRoot = new GameObject("DiaryContentRoot", typeof(RectTransform));
+        contentRoot.transform.SetParent(diaryObj.transform, false);
+        RectTransform contentRect = contentRoot.GetComponent<RectTransform>();
+        contentRect.anchorMin = Vector2.zero;
+        contentRect.anchorMax = Vector2.one;
+        contentRect.offsetMin = Vector2.zero;
+        contentRect.offsetMax = Vector2.zero;
+
+        TextMeshProUGUI leftTxt = CreateFallbackText(contentRoot.transform, "LeftPageText", "",
+            new Vector2(0.14f, 0.18f), new Vector2(0.47f, 0.84f), 16, new Color(0.18f, 0.13f, 0.08f, 1f), TextAlignmentOptions.TopLeft);
+        TextMeshProUGUI rightTxt = CreateFallbackText(contentRoot.transform, "RightPageText", "",
+            new Vector2(0.53f, 0.18f), new Vector2(0.86f, 0.84f), 16, new Color(0.18f, 0.13f, 0.08f, 1f), TextAlignmentOptions.TopLeft);
+        TextMeshProUGUI pageNumTxt = CreateFallbackText(contentRoot.transform, "PageNumberText", "Page 1 / 1",
+            new Vector2(0.4f, 0.06f), new Vector2(0.6f, 0.13f), 15, new Color(0.25f, 0.18f, 0.12f, 1f), TextAlignmentOptions.Center);
+
+        GameObject prevBtnObj = CreateFallbackButton(contentRoot.transform, "PreviousPageButton", "< PREV",
+            new Vector2(0.14f, 0.09f), new Vector2(110f, 36f), new Color(0.24f, 0.17f, 0.11f, 0.9f));
+        GameObject nextBtnObj = CreateFallbackButton(contentRoot.transform, "NextPageButton", "NEXT >",
+            new Vector2(0.86f, 0.09f), new Vector2(110f, 36f), new Color(0.24f, 0.17f, 0.11f, 0.9f));
+        GameObject closeBtnObj = CreateFallbackButton(contentRoot.transform, "CloseDiaryButton", "CLOSE",
+            new Vector2(0.92f, 0.92f), new Vector2(100f, 36f), new Color(0.55f, 0.16f, 0.16f, 0.95f));
+        contentRoot.SetActive(false);
+
+        GameObject pageObj = new GameObject("Page", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Animator));
+        pageObj.transform.SetParent(diaryObj.transform, false);
+        RectTransform pageRect = pageObj.GetComponent<RectTransform>();
+        pageRect.anchorMin = Vector2.zero;
+        pageRect.anchorMax = Vector2.one;
+        pageRect.offsetMin = Vector2.zero;
+        pageRect.offsetMax = Vector2.zero;
+
+        Image pageImg = pageObj.GetComponent<Image>();
+        pageImg.preserveAspect = true;
+        pageImg.raycastTarget = false;
+        foreach (Object obj in UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Diary DR/ILLUSTRATED DIARY · PAGE TURN FORWARD · 23 PNG POSES.png"))
+        {
+            if (obj is Sprite s) { pageImg.sprite = s; break; }
+        }
+
+        Animator pageAnim = pageObj.GetComponent<Animator>();
+        pageAnim.runtimeAnimatorController = UnityEditor.AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+            "Assets/Diary DR/Page.controller");
+        pageObj.SetActive(false);
+
+        GameObject controllerObj = new GameObject("DiaryController");
+        controllerObj.transform.SetParent(hudParent, false);
+        DiaryUIController controller = controllerObj.AddComponent<DiaryUIController>();
+        controller.ConfigureReferences(
+            diaryPanel, cg, diaryAnim, pageAnim, pageObj, contentRoot,
+            openBtnObj.GetComponent<Button>(), closeBtnObj.GetComponent<Button>(),
+            nextBtnObj.GetComponent<Button>(), prevBtnObj.GetComponent<Button>(),
+            leftTxt, rightTxt, pageNumTxt);
+
+        Debug.LogWarning("[DetectiveGameManager] DiaryPanel was not found in the open scene (reload D Board.unity to see it in the Hierarchy). Created runtime fallback Physical Diary.");
+        return controller;
+    }
+
+    private static GameObject CreateFallbackButton(Transform parent, string name, string label, Vector2 anchor, Vector2 size, Color bgColor)
+    {
+        GameObject btnObj = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        btnObj.transform.SetParent(parent, false);
+        RectTransform rect = btnObj.GetComponent<RectTransform>();
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = size;
+        btnObj.GetComponent<Image>().color = bgColor;
+        CreateFallbackText(btnObj.transform, "Text", label, Vector2.zero, Vector2.one, 15, Color.white, TextAlignmentOptions.Center);
+        return btnObj;
+    }
+
+    private static TextMeshProUGUI CreateFallbackText(Transform parent, string name, string text, Vector2 anchorMin, Vector2 anchorMax, float fontSize, Color color, TextAlignmentOptions alignment)
+    {
+        GameObject txtObj = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        txtObj.transform.SetParent(parent, false);
+        RectTransform rect = txtObj.GetComponent<RectTransform>();
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        TextMeshProUGUI tmp = txtObj.GetComponent<TextMeshProUGUI>();
+        tmp.text = text;
+        tmp.fontSize = fontSize;
+        tmp.color = color;
+        tmp.alignment = alignment;
+        tmp.textWrappingMode = TextWrappingModes.Normal;
+        return tmp;
+    }
+#endif
 }

@@ -11,6 +11,20 @@ public class ConnectionManager : MonoBehaviour
     public Material redStringMaterial;
     public float stringWidth = 0.02f;
 
+    [Header("UI String Customization")]
+    public Sprite stringSprite;
+    public Image.Type stringImageType = Image.Type.Tiled;
+    public float pixelsPerUnitMultiplier = 1f;
+    public bool useMaterialOnDrawnLines = false;
+    public Material drawnLineMaterial;
+    public float stringWidthPixels = 6f;
+    [Range(2, 20)]
+    public int segmentCount = 6;
+    public float sagAmountMultiplier = 0.08f;
+    public float maxSagPixels = 25f;
+    public Color stringColor = new Color(0.92f, 0.12f, 0.12f, 1f);
+    public Color hoverColor = new Color(1f, 0.85f, 0.15f, 1f);
+
     private List<ConnectionLine> activeConnections = new List<ConnectionLine>();
     public List<ConnectionLine> GetActiveConnections() { return activeConnections; }
     private Pin selectedPin;
@@ -37,20 +51,7 @@ public class ConnectionManager : MonoBehaviour
             redStringMaterial = Resources.Load<Material>("RedMaterial");
         }
 
-        if (redStringMaterial != null)
-        {
-            Shader unlitShader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (unlitShader == null) unlitShader = Shader.Find("Sprites/Default");
-            if (unlitShader != null)
-            {
-                redStringMaterial.shader = unlitShader;
-            }
-            redStringMaterial.color = Color.red;
-            if (redStringMaterial.HasProperty("_BaseColor"))
-            {
-                redStringMaterial.SetColor("_BaseColor", Color.red);
-            }
-        }
+        // Preserve redStringMaterial's assigned shader (e.g. DetectiveRajappan/ChalkNoise) and properties.
 
         // Set up a temporary LineRenderer for drawing state
         GameObject tempObj = new GameObject("TempConnectionLine");
@@ -164,7 +165,21 @@ public class ConnectionManager : MonoBehaviour
         GameObject lineObj = new GameObject($"Connection_{start.cardName}_To_{end.cardName}");
         lineObj.transform.parent = transform;
         ConnectionLine connection = lineObj.AddComponent<ConnectionLine>();
-        
+
+        // Apply Inspector customization settings
+        connection.stringSprite = stringSprite;
+        connection.stringImageType = stringImageType;
+        connection.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+        connection.stringMaterial = useMaterialOnDrawnLines
+            ? (drawnLineMaterial != null ? drawnLineMaterial : redStringMaterial)
+            : null;
+        connection.stringWidthPixels = stringWidthPixels;
+        connection.segmentCount = Mathf.Clamp(segmentCount, 2, 20);
+        connection.sagAmountMultiplier = sagAmountMultiplier;
+        connection.maxSagPixels = maxSagPixels;
+        connection.stringColor = stringColor;
+        connection.hoverColor = hoverColor;
+
         // Use materials from manager
         connection.Setup(start, end, redStringMaterial, stringWidth);
         activeConnections.Add(connection);
@@ -178,6 +193,17 @@ public class ConnectionManager : MonoBehaviour
                 DetectiveGameManager.Instance.CheckAndPlayConnectionAudio(start.cardName, end.cardName);
             }
         }
+    }
+
+    public void ClearAllConnectionsImmediate()
+    {
+        for (int i = activeConnections.Count - 1; i >= 0; i--)
+        {
+            ConnectionLine line = activeConnections[i];
+            if (line != null)
+                Destroy(line.gameObject);
+        }
+        activeConnections.Clear();
     }
 
     public void RemoveConnection(ConnectionLine connection)

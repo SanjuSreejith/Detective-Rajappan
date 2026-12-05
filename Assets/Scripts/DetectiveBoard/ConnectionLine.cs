@@ -11,13 +11,26 @@ public class ConnectionLine : MonoBehaviour
 
     private LineRenderer lineRenderer;
     private List<RectTransform> uiSegments = new List<RectTransform>();
+    private List<Image> uiSegmentImages = new List<Image>();
     private Transform uiContainer;
+    private Vector2[] cachedUiPoints;
+    private Vector3 lastStartPos = new Vector3(float.NaN, float.NaN, float.NaN);
+    private Vector3 lastEndPos = new Vector3(float.NaN, float.NaN, float.NaN);
 
     [Header("Visual Settings")]
-    public int segmentCount = 15;
+    [Range(2, 20)]
+    public int segmentCount = 6;
     public float sagAmountMultiplier = 0.08f;
+    public float maxSagPixels = 25f;
     public float stringWidthPixels = 6f; // Thickness of the red string in UI pixels
     public Color stringColor = new Color(0.92f, 0.12f, 0.12f, 1f); // Vibrant detective red
+    public Color hoverColor = new Color(1f, 0.85f, 0.15f, 1f);
+
+    [Header("String Texture")]
+    public Sprite stringSprite;
+    public Image.Type stringImageType = Image.Type.Tiled;
+    public float pixelsPerUnitMultiplier = 1f;
+    public Material stringMaterial;
 
     private void Awake()
     {
@@ -75,26 +88,45 @@ public class ConnectionLine : MonoBehaviour
 
             segObj.AddComponent<CanvasRenderer>();
             Image img = segObj.AddComponent<Image>();
+            img.sprite = stringSprite;
+            img.type = stringSprite != null ? stringImageType : Image.Type.Simple;
+            img.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+            img.material = stringMaterial;
             img.color = stringColor;
             img.raycastTarget = true; // Interactive: can be clicked to snip/remove connection!
+            img.maskable = false;
 
             ConnectionLineSegment segHandler = segObj.AddComponent<ConnectionLineSegment>();
             segHandler.parentLine = this;
 
             uiSegments.Add(rt);
+            uiSegmentImages.Add(img);
         }
+    }
+
+    public void ApplyVisualSettings()
+    {
+        for (int i = 0; i < uiSegmentImages.Count; i++)
+        {
+            Image img = uiSegmentImages[i];
+            if (img == null) continue;
+            img.sprite = stringSprite;
+            img.type = stringSprite != null ? stringImageType : Image.Type.Simple;
+            img.pixelsPerUnitMultiplier = pixelsPerUnitMultiplier;
+            img.material = stringMaterial;
+            img.color = stringColor;
+        }
+        lastStartPos = new Vector3(float.NaN, float.NaN, float.NaN);
+        UpdateLinePositions();
     }
 
     public void SetHovered(bool hovered)
     {
-        Color c = hovered ? new Color(1f, 0.85f, 0.15f, 1f) : stringColor;
-        for (int i = 0; i < uiSegments.Count; i++)
+        Color c = hovered ? hoverColor : stringColor;
+        for (int i = 0; i < uiSegmentImages.Count; i++)
         {
-            if (uiSegments[i] != null)
-            {
-                Image img = uiSegments[i].GetComponent<Image>();
-                if (img != null) img.color = c;
-            }
+            if (uiSegmentImages[i] != null)
+                uiSegmentImages[i].color = c;
         }
     }
 
@@ -135,26 +167,35 @@ public class ConnectionLine : MonoBehaviour
         Vector3 w0 = startPin.GetPinTipWorldPosition();
         Vector3 w2 = endPin.GetPinTipWorldPosition();
 
+        // Skip Bezier + Canvas layout rebuild if neither pin moved
+        if ((w0 - lastStartPos).sqrMagnitude < 0.0001f && (w2 - lastEndPos).sqrMagnitude < 0.0001f)
+            return;
+
+        lastStartPos = w0;
+        lastEndPos = w2;
+
         Vector2 p0 = WorldToCanvasPoint(canvasRect, canvas, uiCamera, w0);
         Vector2 p2 = WorldToCanvasPoint(canvasRect, canvas, uiCamera, w2);
 
         float distance = Vector2.Distance(p0, p2);
-        float sagHeight = Mathf.Min(distance * sagAmountMultiplier, 25f);
+        float sagHeight = Mathf.Min(distance * sagAmountMultiplier, maxSagPixels);
         Vector2 p1 = Vector2.Lerp(p0, p2, 0.5f) + Vector2.down * sagHeight;
 
-        Vector2[] uiPoints = new Vector2[segmentCount];
+        if (cachedUiPoints == null || cachedUiPoints.Length != segmentCount)
+            cachedUiPoints = new Vector2[segmentCount];
+
         for (int i = 0; i < segmentCount; i++)
         {
             float t = i / (float)(segmentCount - 1);
-            uiPoints[i] = CalculateQuadraticBezierPoint2D(t, p0, p1, p2);
+            cachedUiPoints[i] = CalculateQuadraticBezierPoint2D(t, p0, p1, p2);
         }
 
         // Position UI Segments along the 2D curve
         for (int i = 0; i < uiSegments.Count; i++)
         {
-            if (i >= uiPoints.Length - 1) break;
-            Vector2 segStart = uiPoints[i];
-            Vector2 segEnd = uiPoints[i + 1];
+            if (i >= cachedUiPoints.Length - 1) break;
+            Vector2 segStart = cachedUiPoints[i];
+            Vector2 segEnd = cachedUiPoints[i + 1];
 
             Vector2 center = (segStart + segEnd) * 0.5f;
             Vector2 dir = segEnd - segStart;
